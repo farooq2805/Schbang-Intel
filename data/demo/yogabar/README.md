@@ -1,0 +1,54 @@
+# Demo dataset: yogabar
+
+`dataset.json` is a complete `Dataset` (`lib/model/rows.ts`, notes in `lib/model/notes.ts`) for the demo client, captured on 21 Dec 2026 (`asOf: "2026-12-21"`). It is built from the prototype's recorded Apify outputs by a builder script kept outside the repo (`scratchpad/build_fixture.py`), so it carries exactly the data the prototype used. `golden.json` is the prototype's final view data; `buildDashboard(dataset)` must reproduce it (see `lib/insights/golden.test.ts`).
+
+Served by `lib/data/demo-store.ts` when Supabase is not configured. Images live in `public/demo/yogabar/` and are referenced as `/demo/yogabar/<file>`.
+
+## Ids
+
+| Thing | Id |
+|---|---|
+| client | `c-yogabar`, slug `yogabar`, share token `demo` |
+| brands | `b-yogabar` (client, sort 0), `b-wholetruth`, `b-muscleblaze`, `b-ritebite`, `b-trueelements` |
+| AI answers | `ai-<question index>-<engine>` |
+| runs | `run-demo-1` … `run-demo-8` (synthetic run log, one per source, no cost) |
+
+## Rows and the prototype
+
+| Table | Rows | Source | Notes |
+|---|---|---|---|
+| igProfiles | 5 | `ig_summary.json` | `median_eng`, `er`, `video_share`, `posts_per_week`, first/last post date stored as the prototype computed them (sample = latest 12 posts). |
+| igPosts | 28 | `posts_files.json` + `postdet.json` | Client: latest 12 posts. Competitors: their top 4 of the latest 12 (the prototype's sample note: "numbers skew high"). `likes`/`comments` come from `posts_files.json` (a few differ by 1–6 from `postdet.json`; the prototype used these). `music` is null for "Original audio" or no song; `plays`/`duration_s` null for non-video. `latest_comments` text is unstripped. |
+| metaAds | 93 | `fb2.json` then `fb.json`, de-duplicated by `ad_archive_id` in that order | Order is the prototype's de-dup order (it matters for tie-breaks such as the most common CTA). 72 ads are on a tracked brand's own page (`page_name === brand.meta_page_name`); the other 21 are retailer/other advertisers (Bigbasket, HyugaLife, Snapmint, …) that the keyword searches returned; they carry the `brand_id` of the brand whose search found them. **Insights must filter brand ads by `page_name === meta_page_name`**; the others feed the "retailers are bidding in your category" insight. `body` is cut to 300 characters, as the prototype's `ads.json` did. Catalogue titles that were template placeholders (`{{product.name}}`) are stored as `""`. `platforms` are title-cased (`Audience_Network`). `image_path` set for the 25 ads with a saved creative (`a0.jpg`–`a24.jpg`). |
+| googleAds | 145 | `gads_brand.json` | All rows (29 client, 57 The Whole Truth, 59 MuscleBlaze; RiteBite and True Elements have none). `headlines` = de-duplicated variation headlines + descriptions (the prototype shows only those ≤ 60 chars, first 6). `image_path` for the 13 creatives in `gimg_files.json` that have a file (`g7`, `g9`, `g13` have none). |
+| aiAnswers | 24 | `ai_rows.json` + `ai.json` | 8 questions × 3 engines; row order as in `ai_rows.json`, `client.ai_questions` in first-appearance order. `answer_md` is the full answer from `ai.json` (`ai_rows.json` held a 700-char prefix; the prototype shows the first 360 chars after stripping `[n]`, `**` and `#`). `client_mentioned` = actor's `brand_mentioned` OR client name in `brands_named` (the prototype's rule; 15 of 24). `brands_named` is the actor's list as-is (the client may be missing from it while `client_mentioned` is true). `engine_label` is the clean name (ChatGPT, Perplexity, Gemini). |
+| taggedPosts | 105 | `tagged.json` | Brand from the input URL. `plays` = `videoPlayCount` or `igPlayCount` or 0. `paid_partnership` is the raw flag only (1 post); the prototype also treats captions with `#ad`, `#sponsored`, `#collab`, `#paidpartnership` as paid (3 in total): do that in insights. Two posts tag two brands, so `(id, brand_id)` is the key. |
+| creators | 100 | `creators.json` | Only the `CreatorRow` columns. 96 are owners of tagged posts; 4 extra profiles were scraped and are unused. |
+| web | 1 | prototype's homepage scan of yogabars.in | `html_kb` 683, `script_tags` 246, `image_tags` 174, `response_ms` 670, martech list of 6, `products_count` 58 (Shopify `products.json`). No competitor web rows (the prototype had none). |
+
+## Meta "ads live" counts (`page_total_active`, `page_total_capped`)
+
+`page_total_active` is the scraper's `total` for the search that returned the ad. `page_total_capped` is `true` when that search was a **keyword** search (`q=<brand>`): its total counts every ad naming the brand, retailers included, so it is not a page count. The prototype's "Meta ads live" figure is reproduced by:
+
+> for a brand's own-page ads, take the max `page_total_active` of rows with `page_total_capped = false`; if there are none, take the max of the capped rows and show it with `*`.
+
+This gives 103, 754\*, 627, 137\*, 16 (the prototype's footnote: "*counts are ads that name the brand, including retailer ads"). The builder asserts it.
+
+## What the rows cannot express
+
+These prototype figures or texts have no column; they are either in `notes` or must stay as computed or copy in insights:
+
+- **Notes (analyst copy, in `notes`)**: overview headline, winning/losing figures, positioning, competitor profiles (better/borrow/weak/watch), FY25 finance (revenue ₹201.7 Cr, marketing ₹49 Cr, net loss ₹69.5 Cr), "What the business data says" cards (`webInsights`, copied from the prototype's rendered text incl. "12 of 22 ads point to quick commerce"), growth plan, 90-day roadmap, footer sources.
+- `notes.aiFixes` holds a fix for **every** question the client loses on at least one engine (5), keyed by exact question text. The prototype matched its fix table by 30-char prefix and fell back to "Publish answer-style content for this question and earn citations on the sources above." for unmatched questions; that fallback is stored explicitly for those questions. Keep the fallback in code for new questions.
+- "Products on yogabars.in: 20 added in 2025": `products_count` holds only the total (58); the per-year split (from Shopify `created_at`) is not stored.
+- "Server response 0.67 s from our test location", "Homepage HTML before images and scripts": shown from `web` row; the sub-labels ("heavy for mobile") are copy.
+- Hard-coded prototype copy with no notes field (port as computed text or generic copy): Google insights ("Bursts, not always-on" with 3×/12×, "RiteBite and True Elements are absent"), the fourth social insight (RiteBite volleyball backlash), the third AI insight (ChatGPT ranks you first least often), the "Pure 25g Protein. No Junk. has run 325" mention, Meta stat tiles ("Catalogue + dynamic ads 82%, 18 of 22", "Ads that lead with protein grams 6 of 12", "Longest-running ad 325 days"), the influencer "SCHBANG MOVE" text and the "All RiteBite. Yoga Bar: none" sub-label, and the overview stat sub-labels ("#1 of 5 brands", "MuscleBlaze runs 627", "median 46 days live").
+- Google "57+/59+": the prototype marked a brand's count with `+` when it had ≥ 55 ads (the pull stopped near 60). There is no per-row cap flag; use that threshold.
+- The prototype's "Plays vs followers" and ER per post use `followers_at_capture`; comment themes, post themes, tags ("why it works"), creator category and tier are computed in insights from captions, comments and creator bios.
+
+## Rebuild
+
+```bash
+python3 -I /tmp/claude-0/s/958940456073/scratchpad/build_fixture.py
+npx tsx --test lib/data/demo-store.test.ts
+```

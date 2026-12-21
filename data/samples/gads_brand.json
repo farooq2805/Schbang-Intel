@@ -1,0 +1,497 @@
+[
+ {
+  "adLibraryUrl": "https://adstransparency.google.com/advertiser/AR00977907600249061377/creative/CR07684200695934746625",
+  "advertiserId": "AR00977907600249061377",
+  "advertiserName": "Sproutlife Foods private Limited",
+  "creativeId": "CR07684200695934746625",
+  "creativeRegions": [
+   "India"
+  ],
+  "firstShown": "2026-06-30T16:06:59.077Z",
+  "format": "IMAGE",
+  "lastShown": "2026-07-10T02:29:31.030Z",
+  "numServedDays": 9,
+  "previewUrl": "https://tpc.googlesyndication.com/archive/simgad/481086944488119949",
+  "regionStats": [
+   {
+    "regionCode": "IN",
+    "regionName": "India",
+    "lastShown": "2026-07-09"
+   }
+  ],
+  "startUrl": "https://adstransparency.google.com/?domain=yogabars.in&region=IN",
+  "variations": [
+   {
+    "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/481086944488119949"
+   }
+  ],
+  "brand": "Yoga Bar"
+ },
+ {
+  "adLibraryUrl": "https://adstransparency.google.com/advertiser/AR00977907600249061377/creative/CR12579291162180845569",
+  "advertiserId": "AR00977907600249061377",
+  "advertiserName": "Sproutlife Foods private Limited",
+  "creativeId": "CR12579291162180845569",
+  "creativeRegions": [
+   "India"
+  ],
+  "firstShown": "2026-12-04T11:31:33.970Z",
+  "format": "TEXT",
+  "lastShown": "2026-12-21T04:11:48.043Z",
+  "numServedDays": 17,
+  "previewUrl": "https://tpc.googlesyndication.com/archive/simgad/15233010656807157151",
+  "regionStats": [
+   {
+    "regionCode": "IN",
+    "regionName": "India",
+    "lastShown": "2026-12-20"
+   }
+  ],
+  "startUrl": "https://adstransparency.google.com/?domain=yogabars.in&region=IN",
+  "variations": [
+   {
+    "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/15233010656807157151"
+   }
+  ],
+  "brand": "Yoga Bar"
+ },
+ {
+  "adLibraryUrl": "https://adstransparency.google.com/advertiser/AR00977907600249061377/creative/CR02544408247570268161",
+  "advertiserId": "AR00977907600249061377",
+  "advertiserName": "Sproutlife Foods private Limited",
+  "creativeId": "CR02544408247570268161",
+  "creativeRegions": [
+   "India"
+  ],
+  "firstShown": "2026-06-29T21:58:42.241Z",
+  "format": "VIDEO",
+  "lastShown": "2026-08-21T04:51:38.110Z",
+  "numServedDays": 46,
+  "previewUrl": "https://i.ytimg.com/vi/rkeNJUwfawE/hqdefault.jpg",
+  "regionStats": [
+   {
+    "regionCode": "IN",
+    "regionName": "India",
+    "lastShown": "2026-08-20"
+   }
+  ],
+  "startUrl": "https://adstransparency.google.com/?domain=yogabars.in&region=IN",
+  "variations": [
+   {
+    "clickUrl": "https://www.yogabars.in",
+    "cta": "Shop now",
+    "description": "Light & easy to digest. Our fermented protein is dairy-free & gut-friendly",
+    "videoUrl": "https://www.youtube.com/watch?v=rkeNJUwfawE"
+   },
+   {
+    "clickUrl": "https://www.yogabars.in",
+    "headline": "Best Yeast Protein",
+    "videoUrl": "https://www.youtube.com/watch?v=Qaz0k6M8P3M"
+   },
+   {
+    "clickUrl": "https://www.yogabars.in",
+    "headline": "Tired of Bloating? Try This",
+    "videoUrl": "https://www.youtube.com/watch?v=sME5S77Fnwo"
+   }
+  ],
+  "brand": "Yoga Bar"
+ },
+ {
+  "adLibraryUrl": "https://adstransparency.google.com/advertiser/AR17629164819481362433/creative/CR02589884572481093633",
+  "advertiserId": "AR17629164819481362433",
+  "advertiserName": "BRIGHT LIFECARE PRIVATE LIMITED",
+  "creativeId": "CR02589884572481093633",
+  "creativeRegions": [
+   "Australia",
+   "Bangladesh",
+   "Canada",
+   "France",
+   "Germany",
+   "India",
+   "Ireland",
+   "Italy",
+   "Kuwait",
+   "Latvia",
+   "Malta",
+   "Nepal",
+   "Netherlands",
+   "Oman",
+   "Poland",
+   "Portugal",
+   "Qatar",
+   "Romania",
+   "Saudi Arabia",
+   "Singapore",
+   "Spain",
+   "Sweden",
+   "United Arab Emirates",
+   "United Kingdom",
+   "United States"
+  ],
+  "firstShown": "2025-05-29T09:56:50.198Z",
+  "format": "TEXT",
+  "lastShown": "2026-12-21T11:12:04.056Z",
+  "numServedDays": 572,
+  "previewUrl": "https://tpc.googlesyndication.com/archive/simgad/16139400967690745021",
+  "regionStats": [
+   {
+    "regionCode": "AE",
+    "regionName": "United Arab Emirates",
+    "lastShown": "2026-12-21"
+   },
+   {
+    "regionCode": "AU",
+    "regionName": "Australia",
+    "lastShown": "2026-12-20"
+   },
+   {
+    "regionCode": "BD",
+    "regionName": "Bangladesh",
+    "lastShown": "2026-12-21"
+   },
+   {
+    "regionCode": "CA",
+    "regionName": "Canada",
+    "lastShown": "2026-12-20"
+   },
+   {
+    "regionCode": "DE",
+    "regionName": "Germany",
+    "firstShown": "2025-06-02",
+    "lastShown": "2026-12-20",
+    "impressions": {
+     "lowerBound": 0,
+     "upperBound": 1000
+    },
+    "surfaceServingStats": [
+     {
+      "surfaceCode": "SEARCH",
+      "surfaceName": "Google Search",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     },
+     {
+      "surfaceCode": "YOUTUBE",
+      "surfaceName": "YouTube",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     }
+    ]
+   },
+   {
+    "regionCode": "ES",
+    "regionName": "Spain",
+    "firstShown": "2025-06-11",
+    "lastShown": "2026-12-19",
+    "impressions": {
+     "lowerBound": 0,
+     "upperBound": 1000
+    },
+    "surfaceServingStats": [
+     {
+      "surfaceCode": "SEARCH",
+      "surfaceName": "Google Search",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     }
+    ]
+   },
+   {
+    "regionCode": "FR",
+    "regionName": "France",
+    "firstShown": "2025-06-02",
+    "lastShown": "2026-12-19",
+    "impressions": {
+     "lowerBound": 0,
+     "upperBound": 1000
+    },
+    "surfaceServingStats": [
+     {
+      "surfaceCode": "SEARCH",
+      "surfaceName": "Google Search",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     }
+    ]
+   },
+   {
+    "regionCode": "GB",
+    "regionName": "United Kingdom",
+    "lastShown": "2026-12-20"
+   },
+   {
+    "regionCode": "IE",
+    "regionName": "Ireland",
+    "firstShown": "2025-05-30",
+    "lastShown": "2026-12-21",
+    "impressions": {
+     "lowerBound": 0,
+     "upperBound": 1000
+    },
+    "surfaceServingStats": [
+     {
+      "surfaceCode": "SEARCH",
+      "surfaceName": "Google Search",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     }
+    ]
+   },
+   {
+    "regionCode": "IN",
+    "regionName": "India",
+    "lastShown": "2026-12-21"
+   },
+   {
+    "regionCode": "IT",
+    "regionName": "Italy",
+    "firstShown": "2025-06-04",
+    "lastShown": "2026-12-18",
+    "impressions": {
+     "lowerBound": 0,
+     "upperBound": 1000
+    },
+    "surfaceServingStats": [
+     {
+      "surfaceCode": "SEARCH",
+      "surfaceName": "Google Search",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     }
+    ]
+   },
+   {
+    "regionCode": "KW",
+    "regionName": "Kuwait",
+    "lastShown": "2026-12-20"
+   },
+   {
+    "regionCode": "LV",
+    "regionName": "Latvia",
+    "firstShown": "2025-06-13",
+    "lastShown": "2026-12-06",
+    "impressions": {
+     "lowerBound": 0,
+     "upperBound": 1000
+    },
+    "surfaceServingStats": [
+     {
+      "surfaceCode": "SEARCH",
+      "surfaceName": "Google Search",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     }
+    ]
+   },
+   {
+    "regionCode": "MT",
+    "regionName": "Malta",
+    "firstShown": "2025-06-08",
+    "lastShown": "2026-12-21",
+    "impressions": {
+     "lowerBound": 0,
+     "upperBound": 1000
+    },
+    "surfaceServingStats": [
+     {
+      "surfaceCode": "SEARCH",
+      "surfaceName": "Google Search",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     }
+    ]
+   },
+   {
+    "regionCode": "NL",
+    "regionName": "Netherlands",
+    "firstShown": "2025-05-31",
+    "lastShown": "2026-12-20",
+    "impressions": {
+     "lowerBound": 0,
+     "upperBound": 1000
+    },
+    "surfaceServingStats": [
+     {
+      "surfaceCode": "SEARCH",
+      "surfaceName": "Google Search",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     },
+     {
+      "surfaceCode": "YOUTUBE",
+      "surfaceName": "YouTube",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     }
+    ]
+   },
+   {
+    "regionCode": "NP",
+    "regionName": "Nepal",
+    "lastShown": "2026-12-20"
+   },
+   {
+    "regionCode": "OM",
+    "regionName": "Oman",
+    "lastShown": "2026-12-20"
+   },
+   {
+    "regionCode": "PL",
+    "regionName": "Poland",
+    "firstShown": "2025-06-05",
+    "lastShown": "2026-12-20",
+    "impressions": {
+     "lowerBound": 0,
+     "upperBound": 1000
+    },
+    "surfaceServingStats": [
+     {
+      "surfaceCode": "SEARCH",
+      "surfaceName": "Google Search",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     }
+    ]
+   },
+   {
+    "regionCode": "PT",
+    "regionName": "Portugal",
+    "firstShown": "2025-06-08",
+    "lastShown": "2026-12-08",
+    "impressions": {
+     "lowerBound": 0,
+     "upperBound": 1000
+    },
+    "surfaceServingStats": [
+     {
+      "surfaceCode": "SEARCH",
+      "surfaceName": "Google Search",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     }
+    ]
+   },
+   {
+    "regionCode": "QA",
+    "regionName": "Qatar",
+    "lastShown": "2026-12-20"
+   },
+   {
+    "regionCode": "RO",
+    "regionName": "Romania",
+    "firstShown": "2025-06-19",
+    "lastShown": "2026-12-13",
+    "impressions": {
+     "lowerBound": 0,
+     "upperBound": 1000
+    },
+    "surfaceServingStats": [
+     {
+      "surfaceCode": "SEARCH",
+      "surfaceName": "Google Search",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     },
+     {
+      "surfaceCode": "YOUTUBE",
+      "surfaceName": "YouTube",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     }
+    ]
+   },
+   {
+    "regionCode": "SA",
+    "regionName": "Saudi Arabia",
+    "lastShown": "2026-12-21"
+   },
+   {
+    "regionCode": "SE",
+    "regionName": "Sweden",
+    "firstShown": "2025-06-07",
+    "lastShown": "2026-12-15",
+    "impressions": {
+     "lowerBound": 0,
+     "upperBound": 1000
+    },
+    "surfaceServingStats": [
+     {
+      "surfaceCode": "SEARCH",
+      "surfaceName": "Google Search",
+      "impressions": {
+       "lowerBound": 0,
+       "upperBound": 1000
+      }
+     }
+    ]
+   },
+   {
+    "regionCode": "SG",
+    "regionName": "Singapore",
+    "lastShown": "2026-12-20"
+   },
+   {
+    "regionCode": "US",
+    "regionName": "United States",
+    "lastShown": "2026-12-20"
+   }
+  ],
+  "startUrl": "https://adstransparency.google.com/?domain=muscleblaze.com&region=IN",
+  "targeting": {
+   "targetingCategory": {
+    "demographics": {
+     "included": true,
+     "excluded": false
+    },
+    "geography": {
+     "included": true,
+     "excluded": false
+    },
+    "contextual": {
+     "included": true,
+     "excluded": true
+    }
+   }
+  },
+  "variations": [
+   {
+    "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/16139400967690745021"
+   },
+   {
+    "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/9356393461907461757"
+   },
+   {
+    "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/450049839228181180"
+   }
+  ],
+  "brand": "MuscleBlaze"
+ }
+]

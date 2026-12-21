@@ -1,15 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
-import { LINK_HEADER, isDemoDeploy, wantsMarkdown } from "@/lib/agent-discovery";
+import {
+  ADMIN_COOKIE,
+  CLIENT_COOKIE_TTL_S,
+  clientCookieName,
+  createClientCookie,
+  verifyAdminSession,
+} from "@/lib/server/auth";
 
 /**
- * Best-effort IP rate limiting for all /api/* routes (Next.js 16 "proxy",
- * formerly middleware).
+ * Next.js 16 "proxy" (formerly middleware): admin gating, client-link cookies,
+ * noindex headers and best-effort IP rate limiting for /api/*.
  *
- * Every route is unauthenticated and several trigger paid Bright Data /
- * OpenRouter / Gemini calls, so without a throttle a single client can run up
- * the deployer's bill. This is in-memory (per instance on serverless, not a
- * global counter) — it stops bursts, not a determined distributed attacker. For
- * hard guarantees, front it with a shared store (Upstash, Vercel KV).
+ * Admin: /admin/** and /api/admin/** (except the login page and route) need a
+ * valid signed session cookie (HMAC-SHA256 over Web Crypto, see
+ * lib/server/auth.ts). Route handlers and the admin layout check it again.
+ *
+ * Client links: a visit to /c/<slug>?t=<token> stores a signed cookie holding
+ * the token's hash, so the link keeps working after navigation. The proxy does
+ * not look the token up (no database here): app/c/[slug]/page.tsx decides with
+ * authorizeClient(), and a cookie for a wrong token simply never matches.
+ *
+ * Rate limiting: several routes trigger paid Apify runs, so without a throttle
+ * a single client can run up the bill. This is in-memory (per instance on
+ * serverless, not a global counter): it stops bursts, not a determined
+ * distributed attacker. For hard guarantees, front it with a shared store
+ * (Upstash, Vercel KV).
  *
  * The client IP comes from headers a platform sets (x-vercel-forwarded-for,
  * x-real-ip) before the client-controlled x-forwarded-for. Off Vercel, a client
@@ -20,56 +35,32 @@ import { LINK_HEADER, isDemoDeploy, wantsMarkdown } from "@/lib/agent-discovery"
 type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
 
-// Per-path budgets (requests per window). The expensive pipelines get tighter caps.
+// Per-path budgets (requests per window). Paid or sensitive routes get tighter caps.
 const LIMITS: Record<string, { limit: number; windowMs: number }> = {
-  "/api/bulk-sro": { limit: 4, windowMs: 60_000 },
-  "/api/scrape": { limit: 20, windowMs: 60_000 },
-  "/api/brightdata-platforms": { limit: 12, windowMs: 60_000 },
-  "/api/sro-analyze": { limit: 20, windowMs: 60_000 },
-  "/api/rank-signal": { limit: 6, windowMs: 60_000 },
-  // Token-gated, but one check_visibility call fans out to every AI engine.
-  "/api/mcp": { limit: 30, windowMs: 60_000 },
+  "/api/admin/login": { limit: 10, windowMs: 60_000 },
+  "/api/admin/refresh": { limit: 6, windowMs: 60_000 },
+  "/api/cron/refresh": { limit: 4, windowMs: 60_000 },
 };
-const DEFAULT_LIMIT = { limit: 30, windowMs: 60_000 };
+const DEFAULT_LIMIT = { limit: 60, windowMs: 60_000 };
 
-export const config = { matcher: ["/api/:path*", "/", "/demo"] };
+export const config = { matcher: ["/api/:path*", "/admin/:path*", "/admin", "/c/:path*"] };
 
-export function proxy(req: NextRequest) {
-  const path = req.nextUrl.pathname;
-
-  // Agent discovery for the public demo deploy only (see lib/agent-discovery.ts).
-  if (path === "/" || path === "/demo") {
-    if (!isDemoDeploy()) return NextResponse.next();
-    if (wantsMarkdown(req.headers.get("accept"))) {
-      const res = NextResponse.rewrite(new URL("/index.md", req.url));
-      res.headers.set("Vary", "Accept");
-      return res;
-    }
-    const res = NextResponse.next();
-    res.headers.set("Vary", "Accept");
-    if (path === "/") res.headers.set("Link", LINK_HEADER);
-    return res;
-  }
-
-  // Public demo deploy: never reach a paid route (the deployer's keys would bill).
-  if (isDemoDeploy()) {
-    return NextResponse.json(
-      { error: "Live API calls are disabled on this demo." },
-      { status: 403 },
-    );
-  }
-
-  const rule = LIMITS[path] ?? DEFAULT_LIMIT;
-
+function clientIp(req: NextRequest): string {
   // The first x-forwarded-for entry is client-supplied and spoofable; the last
   // one is appended by the nearest proxy.
   const xff = req.headers.get("x-forwarded-for")?.split(",").pop()?.trim();
-  const ip =
+  return (
     req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
     req.headers.get("x-real-ip")?.trim() ||
     xff ||
-    "unknown";
-  const key = `${ip}:${path}`;
+    "unknown"
+  );
+}
+
+/** Returns a 429 response when over budget, else null. */
+function rateLimit(req: NextRequest, path: string): NextResponse | null {
+  const rule = LIMITS[path] ?? DEFAULT_LIMIT;
+  const key = `${clientIp(req)}:${path}`;
   const now = Date.now();
 
   const bucket = buckets.get(key);
@@ -79,9 +70,8 @@ export function proxy(req: NextRequest) {
     if (buckets.size > 10_000) {
       for (const [k, b] of buckets) if (b.resetAt <= now) buckets.delete(k);
     }
-    return NextResponse.next();
+    return null;
   }
-
   if (bucket.count >= rule.limit) {
     const retryAfter = Math.ceil((bucket.resetAt - now) / 1000);
     return NextResponse.json(
@@ -89,7 +79,62 @@ export function proxy(req: NextRequest) {
       { status: 429, headers: { "Retry-After": String(retryAfter) } },
     );
   }
-
   bucket.count += 1;
+  return null;
+}
+
+const isSecure = (req: NextRequest) => req.nextUrl.protocol === "https:" || process.env.NODE_ENV === "production";
+
+function noindex(res: NextResponse): NextResponse {
+  res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return res;
+}
+
+export async function proxy(req: NextRequest) {
+  const path = req.nextUrl.pathname;
+
+  if (path.startsWith("/api/")) {
+    const limited = rateLimit(req, path);
+    if (limited) return limited;
+    if (path.startsWith("/api/admin/") && path !== "/api/admin/login" && path !== "/api/admin/logout") {
+      const ok = await verifyAdminSession(req.cookies.get(ADMIN_COOKIE)?.value);
+      if (!ok) {
+        return noindex(NextResponse.json({ error: "Not signed in." }, { status: 401 }));
+      }
+    }
+    return path.startsWith("/api/admin") ? noindex(NextResponse.next()) : NextResponse.next();
+  }
+
+  if (path === "/admin" || path.startsWith("/admin/")) {
+    if (path !== "/admin/login") {
+      const ok = await verifyAdminSession(req.cookies.get(ADMIN_COOKIE)?.value);
+      if (!ok) {
+        const url = req.nextUrl.clone();
+        url.pathname = "/admin/login";
+        url.search = "";
+        url.searchParams.set("next", path);
+        return noindex(NextResponse.redirect(url));
+      }
+    }
+    return noindex(NextResponse.next());
+  }
+
+  if (path.startsWith("/c/")) {
+    const res = noindex(NextResponse.next());
+    const slug = path.split("/")[2] ?? "";
+    const t = req.nextUrl.searchParams.get("t");
+    const secret = process.env.SESSION_SECRET;
+    if (t && t.length <= 256 && secret && /^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) {
+      res.cookies.set(clientCookieName(slug), await createClientCookie(slug, t, secret), {
+        httpOnly: true,
+        secure: isSecure(req),
+        sameSite: "lax",
+        path: `/c/${slug}`,
+        maxAge: CLIENT_COOKIE_TTL_S,
+      });
+    }
+    return res;
+  }
+
   return NextResponse.next();
 }

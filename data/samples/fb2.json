@@ -1,0 +1,611 @@
+[
+ {
+  "ad_archive_id": "1889890055163725",
+  "collation_count": 2,
+  "collation_id": "722134749942520",
+  "is_active": true,
+  "page_id": "489081634454102",
+  "page_is_deleted": false,
+  "snapshot": {
+   "branded_content": null,
+   "page_id": "489081634454102",
+   "page_is_deleted": false,
+   "page_profile_uri": "https://www.facebook.com/MuscleBlaze/",
+   "root_reshared_post": null,
+   "byline": null,
+   "disclaimer_label": null,
+   "page_name": "MuscleBlaze",
+   "page_profile_picture_url": "https://scontent-vie1-1.xx.fbcdn.net/v/t39.35426-6/476834441_1545935632737655_117917093333144237_n.jpg",
+   "event": null,
+   "caption": "www.muscleblaze.com/Fish-Oil",
+   "cta_text": "Shop now",
+   "cards": [
+    {
+     "body": "🤔 Are You Committed To Reaching Your Peak Fitness Potential?⚡ It's Time To Supercharge Your Journey With MuscleBlaze Fish Oil, Trusted By Ajith.🛒Order Now.",
+     "cta_type": "SHOP_NOW",
+     "caption": "www.muscleblaze.com/Fish-Oil",
+     "link_description": "🛍️Shop Now",
+     "link_url": "https://mbl.app.link/jjy3idoVuNb?%243p=a_facebook&~ad_id={{ad.id}}&~ad_name={{ad.name}}&~ad_set_id={{adset.id}}&~ad_set_name={{adset.name}}&~campaign={{campaign.name}}&~campaign_id={{campaign.id}}",
+     "title": "Helps In Optimal Functioning Of   ✅Heart  ✅Brain  ✅Eyes",
+     "cta_text": "Shop Now",
+     "video_hd_url": "https://video-vie1-1.xx.fbcdn.net/o1/v/t2/f2/m412/AQOm5kb_FDQ3TR0xjDKITSA2hTl_2OVlV7abljku2RZWnpBhXvs3Kzd5hkVy4aNZdmGH9rbv7N4m6pDGFp5SLJU.mp4",
+     "video_preview_image_url": "https://scontent-vie1-1.xx.fbcdn.net/v/t39.35426-6/476794215_1141140177135074_3950630810858599085_n.jpg",
+     "video_sd_url": "https://video-vie1-1.xx.fbcdn.net/o1/v/t2/f2/m412/AQOk4NAWiDtYUqaD1jihB9PK_GXE1-BpNKH7RYtCB8VXNN_RaMMnW-H5pdH52QbinAyzkE0CyWx2UMiREM57UE4.mp4",
+     "watermarked_video_hd_url": "",
+     "watermarked_video_sd_url": "",
+     "image_crops": [],
+     "original_image_url": null,
+     "resized_image_url": null,
+     "watermarked_resized_image_url": null
+    },
+    {
+     "body": "🤔 Are You Committed To Reaching Your Peak Fitness Potential?⚡ It's Time To Supercharge Your Journey With MuscleBlaze Fish Oil, Trusted By Ajith.🛒Order Now.",
+     "cta_type": "SHOP_NOW",
+     "caption": "www.muscleblaze.com/Fish-Oil",
+     "link_description": "🛍️Shop Now",
+     "link_url": "https://mbl.app.link/jjy3idoVuNb?%243p=a_facebook&~ad_id={{ad.id}}&~ad_name={{ad.name}}&~ad_set_id={{adset.id}}&~ad_set_name={{adset.name}}&~campaign={{campaign.name}}&~campaign_id={{campaign.id}}",
+     "title": "Helps In Optimal Functioning Of   ✅Heart  ✅Brain  ✅Eyes",
+     "cta_text": "Shop Now",
+     "video_hd_url": "https://video-vie1-1.xx.fbcdn.net/o1/v/t2/f2/m412/AQMac80kDBLflUSRCsnclZ0NHFWUx9-Tl9iHZoC7YGdnq3yhXKVhClBBlasDOEYIA5ww-XFPJbHgapgcgGYS-aaI.mp4",
+     "video_preview_image_url": "https://scontent-vie1-1.xx.fbcdn.net/v/t39.35426-6/476798018_1664062557811092_2415154831759923774_n.jpg",
+     "video_sd_url": "https://video-vie1-1.xx.fbcdn.net/o1/v/t2/f2/m412/AQNvZ786-wBG2JrilTiz0ciMkEBY6JLfpYTSRszXc9DV3sdS3WpYQ28ZKa7aosyBMjdLvfYkppNX1ER6FnyrQTQ.mp4",
+     "watermarked_video_hd_url": "",
+     "watermarked_video_sd_url": "",
+     "image_crops": [],
+     "original_image_url": null,
+     "resized_image_url": null,
+     "watermarked_resized_image_url": null
+    }
+   ],
+   "body": {
+    "text": "{{product.brand}}"
+   },
+   "cta_type": "SHOP_NOW",
+   "display_format": "DCO",
+   "link_description": "{{product.description}}",
+   "link_url": "https://mbl.app.link/jjy3idoVuNb?%243p=a_facebook&~ad_id={{ad.id}}&~ad_name={{ad.name}}&~ad_set_id={{adset.id}}&~ad_set_name={{adset.name}}&~campaign={{campaign.name}}&~campaign_id={{campaign.id}}",
+   "images": [],
+   "page_categories": [
+    "Vitamins/supplements"
+   ],
+   "page_like_count": 567816,
+   "title": "{{product.name}}",
+   "videos": [],
+   "is_reshared": false,
+   "extra_links": [],
+   "extra_texts": [],
+   "extra_images": [],
+   "extra_videos": [],
+   "country_iso_code": null,
+   "brazil_tax_id": null,
+   "additional_info": null,
+   "ec_certificates": []
+  },
+  "has_user_reported": false,
+  "report_count": null,
+  "menu_items": [],
+  "state_media_run_label": null,
+  "page_name": "MuscleBlaze",
+  "impressions_with_index": {
+   "impressions_text": null,
+   "impressions_index": -1
+  },
+  "gated_type": "ELIGIBLE",
+  "categories": [
+   "UNKNOWN"
+  ],
+  "is_aaa_eligible": false,
+  "contains_digital_created_media": false,
+  "reach_estimate": null,
+  "currency": "",
+  "spend": null,
+  "end_date": 1797840000,
+  "publisher_platform": [
+   "FACEBOOK",
+   "INSTAGRAM",
+   "AUDIENCE_NETWORK",
+   "MESSENGER"
+  ],
+  "start_date": 1739260800,
+  "contains_sensitive_content": false,
+  "total_active_time": null,
+  "regional_regulation_data": {
+   "finserv": {
+    "is_deemed_finserv": false,
+    "is_limited_delivery": false
+   },
+   "tw_anti_scam": {
+    "is_limited_delivery": false
+   }
+  },
+  "is_transparency_by_location_eligible": false,
+  "hide_data_status": "NONE",
+  "fev_info": null,
+  "ad_id": null,
+  "targeted_or_reached_countries": [],
+  "url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IN&view_all_page_id=489081634454102&media_type=all",
+  "total": 627,
+  "position": 1,
+  "ads_count": 2,
+  "start_date_formatted": "2025-02-11 08:00:00",
+  "end_date_formatted": "2026-12-21 08:00:00",
+  "ad_library_url": "https://www.facebook.com/ads/library/?id=1889890055163725"
+ },
+ {
+  "ad_archive_id": "25162329396779019",
+  "collation_count": 1,
+  "collation_id": "748427644604267",
+  "is_active": true,
+  "page_id": "336994479721509",
+  "page_is_deleted": false,
+  "snapshot": {
+   "branded_content": null,
+   "page_id": "336994479721509",
+   "page_is_deleted": false,
+   "page_profile_uri": "https://www.facebook.com/yogabars/",
+   "root_reshared_post": null,
+   "byline": null,
+   "disclaimer_label": null,
+   "page_name": "Yogabars",
+   "page_profile_picture_url": "https://scontent.fpoj7-1.fna.fbcdn.net/v/t39.35426-6/623010431_1845983989441370_7723434296296904244_n.jpg",
+   "event": null,
+   "caption": "fb.com",
+   "cta_text": "Learn more",
+   "cards": [],
+   "body": {
+    "text": "💥 25g Plant Protein. One Scoop. Zero Bloat.\nMost plant proteins = underdosed, chalky & hard to digest.\nYogaBar Pro Clean fixes it all:\n✔️ 25g Complete Protein\n✔️ Smooth Texture\n✔️ Gut-Friendly Herbs\n✔️ No Bloating. No Junk.\n\n👉 Why settle for less?"
+   },
+   "cta_type": "LEARN_MORE",
+   "display_format": "IMAGE",
+   "link_description": null,
+   "link_url": "https://fb.com/canvas_doc/3965950900383163",
+   "images": [
+    {
+     "image_crops": [],
+     "original_image_url": "https://scontent.fpoj7-1.fna.fbcdn.net/v/t39.35426-6/623062117_1345759643904802_6001256986462840150_n.jpg",
+     "resized_image_url": "https://scontent.fpoj7-1.fna.fbcdn.net/v/t39.35426-6/623074028_908249698387587_776894438811729748_n.jpg",
+     "watermarked_resized_image_url": ""
+    }
+   ],
+   "page_categories": [
+    "Grocery Store"
+   ],
+   "page_like_count": 37541,
+   "title": "Pure 25g Protein. No Junk. No Bloat.",
+   "videos": [],
+   "is_reshared": false,
+   "extra_links": [
+    "https://www.yogabars.in/collections/plant-protein"
+   ],
+   "extra_texts": [],
+   "extra_images": [
+    {
+     "original_image_url": "https://scontent.fpoj7-1.fna.fbcdn.net/v/t39.35426-6/623962750_906152795280789_3769863714163808486_n.jpg",
+     "resized_image_url": "https://scontent.fpoj7-1.fna.fbcdn.net/v/t39.35426-6/623962750_906152795280789_3769863714163808486_n.jpg",
+     "image_crops": []
+    }
+   ],
+   "extra_videos": [],
+   "country_iso_code": null,
+   "brazil_tax_id": null,
+   "additional_info": null,
+   "ec_certificates": []
+  },
+  "has_user_reported": false,
+  "report_count": null,
+  "menu_items": [],
+  "state_media_run_label": null,
+  "page_name": "Yogabars",
+  "impressions_with_index": {
+   "impressions_text": null,
+   "impressions_index": -1
+  },
+  "gated_type": "ELIGIBLE",
+  "categories": [
+   "UNKNOWN"
+  ],
+  "is_aaa_eligible": false,
+  "contains_digital_created_media": false,
+  "reach_estimate": null,
+  "currency": "",
+  "spend": null,
+  "end_date": 1797840000,
+  "publisher_platform": [
+   "FACEBOOK",
+   "INSTAGRAM",
+   "AUDIENCE_NETWORK",
+   "MESSENGER",
+   "THREADS"
+  ],
+  "start_date": 1769760000,
+  "contains_sensitive_content": false,
+  "total_active_time": null,
+  "regional_regulation_data": {
+   "finserv": {
+    "is_deemed_finserv": false,
+    "is_limited_delivery": false
+   },
+   "tw_anti_scam": {
+    "is_limited_delivery": false
+   }
+  },
+  "is_transparency_by_location_eligible": false,
+  "hide_data_status": "NONE",
+  "fev_info": null,
+  "ad_id": null,
+  "targeted_or_reached_countries": [],
+  "url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IN&view_all_page_id=336994479721509&media_type=all",
+  "total": 103,
+  "position": 2,
+  "ads_count": 1,
+  "start_date_formatted": "2026-01-30 08:00:00",
+  "end_date_formatted": "2026-12-21 08:00:00",
+  "ad_library_url": "https://www.facebook.com/ads/library/?id=25162329396779019"
+ },
+ {
+  "ad_archive_id": "1036582799503824",
+  "collation_count": 2,
+  "collation_id": "1533380768610344",
+  "is_active": true,
+  "page_id": "1546458945602376",
+  "page_is_deleted": false,
+  "snapshot": {
+   "branded_content": null,
+   "page_id": "1546458945602376",
+   "page_is_deleted": false,
+   "page_profile_uri": "https://www.facebook.com/trueelements.in/",
+   "root_reshared_post": null,
+   "byline": null,
+   "disclaimer_label": null,
+   "page_name": "True Elements",
+   "page_profile_picture_url": "https://scontent-arn2-1.xx.fbcdn.net/v/t39.35426-6/932885653_2168661770406104_4839047924139528151_n.jpg",
+   "event": null,
+   "caption": null,
+   "cta_text": null,
+   "cards": [],
+   "body": {
+    "text": "From breakfast bowls to winter treats, discover delicious ways to enjoy True Elements Seeds every day."
+   },
+   "cta_type": null,
+   "display_format": "VIDEO",
+   "link_description": null,
+   "link_url": null,
+   "images": [],
+   "page_categories": [
+    "Grocery Store"
+   ],
+   "page_like_count": 7991,
+   "title": null,
+   "videos": [
+    {
+     "video_hd_url": "https://video-arn2-1.xx.fbcdn.net/o1/v/t2/f2/m366/AQPVp_pt0t83D2kBSdsjyfvTRKZI6KS0r5fo2aW88iwJMG6JlBBnEjVedyDYpt99MbCnjsU4IPm-LV6-EpmdzOie70Mhr7t-PtMoc38M3ag17Q.mp4",
+     "video_preview_image_url": "https://scontent-arn2-1.xx.fbcdn.net/v/t39.35426-6/934778539_1767630748299259_4020140713187085319_n.jpg",
+     "video_sd_url": "https://video-arn2-1.xx.fbcdn.net/o1/v/t2/f2/m412/AQO-FxSKhTZOjSa-AJoXpVLAkCv1AcIsZtq2dc9HOYmwqU9P9OOkalhC0d_b9T5SdmIepp7NzKbwdC5wgtY8NXWifyB5APHhhr21VlXZnw.mp4",
+     "watermarked_video_hd_url": null,
+     "watermarked_video_sd_url": null
+    }
+   ],
+   "is_reshared": false,
+   "extra_links": [],
+   "extra_texts": [],
+   "extra_images": [],
+   "extra_videos": [],
+   "country_iso_code": null,
+   "brazil_tax_id": null,
+   "additional_info": null,
+   "ec_certificates": []
+  },
+  "has_user_reported": false,
+  "report_count": null,
+  "menu_items": [],
+  "state_media_run_label": null,
+  "page_name": "True Elements",
+  "impressions_with_index": {
+   "impressions_text": null,
+   "impressions_index": -1
+  },
+  "gated_type": "ELIGIBLE",
+  "categories": [
+   "UNKNOWN"
+  ],
+  "is_aaa_eligible": false,
+  "contains_digital_created_media": false,
+  "reach_estimate": null,
+  "currency": "",
+  "spend": null,
+  "end_date": 1797840000,
+  "publisher_platform": [
+   "FACEBOOK",
+   "INSTAGRAM"
+  ],
+  "start_date": 1796803200,
+  "contains_sensitive_content": false,
+  "total_active_time": null,
+  "regional_regulation_data": {
+   "finserv": {
+    "is_deemed_finserv": false,
+    "is_limited_delivery": false
+   },
+   "tw_anti_scam": {
+    "is_limited_delivery": false
+   }
+  },
+  "is_transparency_by_location_eligible": false,
+  "hide_data_status": "NONE",
+  "fev_info": null,
+  "ad_id": null,
+  "targeted_or_reached_countries": [],
+  "url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IN&view_all_page_id=1546458945602376&media_type=all",
+  "total": 16,
+  "position": 1,
+  "ads_count": 2,
+  "start_date_formatted": "2026-12-09 08:00:00",
+  "end_date_formatted": "2026-12-21 08:00:00",
+  "ad_library_url": "https://www.facebook.com/ads/library/?id=1036582799503824"
+ },
+ {
+  "ad_archive_id": "4311198452542311",
+  "collation_count": null,
+  "collation_id": null,
+  "is_active": true,
+  "page_id": "336994479721509",
+  "page_is_deleted": false,
+  "snapshot": {
+   "branded_content": null,
+   "page_id": "336994479721509",
+   "page_is_deleted": false,
+   "page_profile_uri": "https://www.facebook.com/yogabars/",
+   "root_reshared_post": null,
+   "byline": null,
+   "disclaimer_label": null,
+   "page_name": "Yogabars",
+   "page_profile_picture_url": "https://scontent.fpoj7-1.fna.fbcdn.net/v/t39.35426-6/622189735_1424095459199923_7402478007993690040_n.jpg",
+   "event": null,
+   "caption": "yogabars.in",
+   "cta_text": "Shop now",
+   "cards": [
+    {
+     "body": "Yoga Bar—clean protein your way: scoop, sip, or snack 💪",
+     "cta_type": "SHOP_NOW",
+     "caption": "yogabars.in",
+     "link_description": "India's most loved nutrition-led food company. Muesli, Protein Bars, Energy Bars, Peanut Butters, and Gluten Free Oats that are friggin' delicious. All natural. No preservatives. Loaded with protein and fibre. Social Distancing from processed food and sugar. Free and Fast Delivery in India. Buy Now!",
+     "link_url": "https://www.yogabars.in/products/21g-protein-muesli-choco-almond-350g?utm_content=Facebook_UA&utm_source=facebook&variant=42816766574764",
+     "title": "Protein Muesli Choco Almond 350g",
+     "cta_text": "Shop Now",
+     "video_hd_url": null,
+     "video_preview_image_url": null,
+     "video_sd_url": null,
+     "watermarked_video_hd_url": null,
+     "watermarked_video_sd_url": null,
+     "image_crops": [],
+     "original_image_url": "https://scontent.fpoj7-1.fna.fbcdn.net/v/t39.35426-6/619899157_1937748787167868_4068522063919918043_n.jpg",
+     "resized_image_url": "https://scontent.fpoj7-1.fna.fbcdn.net/v/t39.35426-6/619899157_1937748787167868_4068522063919918043_n.jpg",
+     "watermarked_resized_image_url": ""
+    },
+    {
+     "body": "Yoga Bar—clean protein your way: scoop, sip, or snack 💪",
+     "cta_type": "SHOP_NOW",
+     "caption": "yogabars.in",
+     "link_description": "India's most loved nutrition-led food company. Muesli, Protein Bars, Energy Bars, Peanut Butters, and Gluten Free Oats that are friggin' delicious. All natural. No preservatives. Loaded with protein and fibre. Social Distancing from processed food and sugar. Free and Fast Delivery in India. Buy Now!",
+     "link_url": "https://www.yogabars.in/products/variety-pack-protein-bar-pack-of-5?utm_content=Facebook_UA&utm_source=facebook&variant=42816784728236",
+     "title": "Variety Pack 20g Protein Bar Box (Pack of 5) 350g",
+     "cta_text": "Shop Now",
+     "video_hd_url": null,
+     "video_preview_image_url": null,
+     "video_sd_url": null,
+     "watermarked_video_hd_url": null,
+     "watermarked_video_sd_url": null,
+     "image_crops": [],
+     "original_image_url": "https://scontent.fpoj7-1.fna.fbcdn.net/v/t39.35426-6/625753336_983803701484791_5689500423282162607_n.jpg",
+     "resized_image_url": "https://scontent.fpoj7-1.fna.fbcdn.net/v/t39.35426-6/625753336_983803701484791_5689500423282162607_n.jpg",
+     "watermarked_resized_image_url": ""
+    }
+   ],
+   "body": {
+    "text": "Yoga Bar—clean protein your way: scoop, sip, or snack 💪"
+   },
+   "cta_type": "SHOP_NOW",
+   "display_format": "DPA",
+   "link_description": null,
+   "link_url": "http://www.yogabars.in/",
+   "images": [],
+   "page_categories": [
+    "Grocery Store"
+   ],
+   "page_like_count": 37541,
+   "title": "{{product.name}}",
+   "videos": [],
+   "is_reshared": false,
+   "extra_links": [],
+   "extra_texts": [],
+   "extra_images": [],
+   "extra_videos": [],
+   "country_iso_code": null,
+   "brazil_tax_id": null,
+   "additional_info": null,
+   "ec_certificates": []
+  },
+  "has_user_reported": false,
+  "report_count": null,
+  "menu_items": [],
+  "state_media_run_label": null,
+  "page_name": "Yogabars",
+  "impressions_with_index": {
+   "impressions_text": null,
+   "impressions_index": -1
+  },
+  "gated_type": "ELIGIBLE",
+  "categories": [
+   "UNKNOWN"
+  ],
+  "is_aaa_eligible": false,
+  "contains_digital_created_media": false,
+  "reach_estimate": null,
+  "currency": "",
+  "spend": null,
+  "end_date": 1797840000,
+  "publisher_platform": [
+   "FACEBOOK",
+   "INSTAGRAM",
+   "AUDIENCE_NETWORK",
+   "MESSENGER"
+  ],
+  "start_date": 1773126000,
+  "contains_sensitive_content": false,
+  "total_active_time": null,
+  "regional_regulation_data": {
+   "finserv": {
+    "is_deemed_finserv": false,
+    "is_limited_delivery": false
+   },
+   "tw_anti_scam": {
+    "is_limited_delivery": false
+   }
+  },
+  "is_transparency_by_location_eligible": false,
+  "hide_data_status": "NONE",
+  "fev_info": null,
+  "ad_id": null,
+  "targeted_or_reached_countries": [],
+  "url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IN&view_all_page_id=336994479721509&media_type=all",
+  "total": 103,
+  "position": 1,
+  "ads_count": 1,
+  "start_date_formatted": "2026-03-10 07:00:00",
+  "end_date_formatted": "2026-12-21 08:00:00",
+  "ad_library_url": "https://www.facebook.com/ads/library/?id=4311198452542311"
+ },
+ {
+  "ad_archive_id": "2180846609146308",
+  "collation_count": null,
+  "collation_id": null,
+  "is_active": true,
+  "page_id": "139311472851666",
+  "page_is_deleted": false,
+  "snapshot": {
+   "branded_content": null,
+   "page_id": "139311472851666",
+   "page_is_deleted": false,
+   "page_profile_uri": "https://www.facebook.com/Bigbasketcom/",
+   "root_reshared_post": null,
+   "byline": null,
+   "disclaimer_label": null,
+   "page_name": "Bigbasket",
+   "page_profile_picture_url": "https://scontent.fiev4-1.fna.fbcdn.net/v/t39.35426-6/544639416_1517724335903295_7646344887194145759_n.jpg",
+   "event": null,
+   "caption": "itunes.apple.com",
+   "cta_text": "Install now",
+   "cards": [
+    {
+     "body": "Shop from over 30,000+ products & get groceries delivered at your doorstep. Install the bigbasket app & shop now",
+     "cta_type": "INSTALL_MOBILE_APP",
+     "caption": "itunes.apple.com",
+     "link_description": "Littles Comfy Baby Diaper Pants - M 32 pcs",
+     "link_url": "https://www.bigbasket.com/pd/40238640/littles-comfy-baby-pant-style-diapers-with-wetness-indicator-up-to-12-hours-absorption-m-32-pcs/?z=MzE0OTkyNTYxNQ&utm_source=facebook&utm_medium=cpc&utm_campaign=Bangalore-PLA/",
+     "title": "Littles Comfy Baby Diaper Pants - M 32 pcs",
+     "cta_text": "Install Now",
+     "video_hd_url": null,
+     "video_preview_image_url": null,
+     "video_sd_url": null,
+     "watermarked_video_hd_url": null,
+     "watermarked_video_sd_url": null,
+     "image_crops": [],
+     "original_image_url": "https://scontent.fiev4-1.fna.fbcdn.net/v/t39.35426-6/543042890_4099525353648779_7178454506688816771_n.jpg",
+     "resized_image_url": "https://scontent.fiev4-1.fna.fbcdn.net/v/t39.35426-6/543042890_4099525353648779_7178454506688816771_n.jpg",
+     "watermarked_resized_image_url": ""
+    },
+    {
+     "body": "Shop from over 30,000+ products & get groceries delivered at your doorstep. Install the bigbasket app & shop now",
+     "cta_type": "INSTALL_MOBILE_APP",
+     "caption": "itunes.apple.com",
+     "link_description": "bb Popular Phool Makhana 100 g Pouch",
+     "link_url": "https://www.bigbasket.com/pd/40133681/bb-popular-phool-makhana-100-g-pouch/?z=MzE0OTkyNTYxNQ&utm_source=facebook&utm_medium=cpc&utm_campaign=Bangalore-PLA/",
+     "title": "bb Popular Phool Makhana 100 g Pouch",
+     "cta_text": "Install Now",
+     "video_hd_url": null,
+     "video_preview_image_url": null,
+     "video_sd_url": null,
+     "watermarked_video_hd_url": null,
+     "watermarked_video_sd_url": null,
+     "image_crops": [],
+     "original_image_url": "https://scontent.fiev4-1.fna.fbcdn.net/v/t39.35426-6/543408340_801299372476651_2095511922140042473_n.jpg",
+     "resized_image_url": "https://scontent.fiev4-1.fna.fbcdn.net/v/t39.35426-6/543408340_801299372476651_2095511922140042473_n.jpg",
+     "watermarked_resized_image_url": ""
+    }
+   ],
+   "body": {
+    "text": "Shop from over 30,000+ products & get groceries delivered at your doorstep. Install the bigbasket app & shop now"
+   },
+   "cta_type": "INSTALL_MOBILE_APP",
+   "display_format": "DPA",
+   "link_description": null,
+   "link_url": "http://itunes.apple.com/app/id660683603",
+   "images": [],
+   "page_categories": [
+    "Shopping"
+   ],
+   "page_like_count": 831136,
+   "title": "{{product.name}}",
+   "videos": [],
+   "is_reshared": false,
+   "extra_links": [],
+   "extra_texts": [],
+   "extra_images": [],
+   "extra_videos": [],
+   "country_iso_code": null,
+   "brazil_tax_id": null,
+   "additional_info": null,
+   "ec_certificates": []
+  },
+  "has_user_reported": false,
+  "report_count": null,
+  "menu_items": [],
+  "state_media_run_label": null,
+  "page_name": "Bigbasket",
+  "impressions_with_index": {
+   "impressions_text": null,
+   "impressions_index": -1
+  },
+  "gated_type": "ELIGIBLE",
+  "categories": [
+   "UNKNOWN"
+  ],
+  "is_aaa_eligible": false,
+  "contains_digital_created_media": false,
+  "reach_estimate": null,
+  "currency": "",
+  "spend": null,
+  "end_date": 1797840000,
+  "publisher_platform": [
+   "FACEBOOK",
+   "INSTAGRAM",
+   "AUDIENCE_NETWORK",
+   "MESSENGER",
+   "THREADS"
+  ],
+  "start_date": 1788764400,
+  "contains_sensitive_content": false,
+  "total_active_time": null,
+  "regional_regulation_data": {
+   "finserv": {
+    "is_deemed_finserv": false,
+    "is_limited_delivery": false
+   },
+   "tw_anti_scam": {
+    "is_limited_delivery": false
+   }
+  },
+  "is_transparency_by_location_eligible": false,
+  "hide_data_status": "NONE",
+  "fev_info": null,
+  "ad_id": null,
+  "targeted_or_reached_countries": [],
+  "url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IN&q=True%20Elements&search_type=keyword_exact_phrase&media_type=all",
+  "total": 123,
+  "position": 1,
+  "ads_count": 1,
+  "start_date_formatted": "2026-09-07 07:00:00",
+  "end_date_formatted": "2026-12-21 08:00:00",
+  "ad_library_url": "https://www.facebook.com/ads/library/?id=2180846609146308"
+ }
+]

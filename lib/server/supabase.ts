@@ -24,7 +24,7 @@ export function getServerSupabase(): SupabaseClient | null {
 
   cached = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { "x-client-info": "geo-aeo-tracker/server" } },
+    global: { headers: { "x-client-info": "schbang-intel/server" } },
   });
   return cached;
 }

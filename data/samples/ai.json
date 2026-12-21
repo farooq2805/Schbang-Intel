@@ -1,0 +1,471 @@
+[
+ {
+  "row_type": "answer",
+  "query": "Best plant protein powder brands in India",
+  "engine": "chatgpt",
+  "engine_label": "ChatGPT (web)",
+  "route": "web",
+  "read_mode": "queued",
+  "repeat": 1,
+  "reads_in_run": 1,
+  "status": "answered",
+  "status_detail": null,
+  "charged": true,
+  "scraped_at": "2026-12-21T11:48:47Z",
+  "answered_at": "2026-12-21 11:48:47 +00:00",
+  "country": "IN",
+  "location_code": 2356,
+  "language_code": "en",
+  "task_id": "6b291211-bddc-83ea-91c5-c183306759f7",
+  "model": "gpt-6",
+  "web_search": null,
+  "check_url": "https://chatgpt.com/?prompt=best%20plant%20protein%20powder%20brands%20in%20india",
+  "answer_markdown": "If you're looking for good plant-based protein powders in India, I'd shortlist **The Whole Truth, Cosmix, Origin Nutrition, TrueBasics, Nakpro and AS-IT-IS**.\n\nThese are worth considering based on protein content, ingredient quality, amino acid profile, testing transparency and value for money.\n\n## Top 7 plant protein brands in India\n\n**1. The Whole Truth**\n(Best clean-label choice)\n- Around 24g protein per serving.\n- Pea and brown rice protein blend.\n- Real-food ingredients and flavouring.\n- Premium pricing.\nBest for people who prioritise ingredient transparency.\n\n---\n\n**2. Cosmix**\n(Best overall shortlist)\n- Around 24g protein per serving.\n- Pea and rice protein isolate.\n- Digestive herbs in the formula.\n- Good option for people who dislike conventional protein flavours.\n\n---\n\n**3. Origin Nutrition**\n- Around 25g protein per serving.\n- Pea and pumpkin seed protein.\n- Informed Choice certification cited for its product.\n- Good option if testing credentials matter to you.\n\n---\n\n**4. TrueBasics**\n- 24g protein per serving.\n- Pea and brown rice blend.\n- Discloses EAA and BCAA quantities.\n- HAP Safe batch testing protocol.\nA particularly interesting option for protein quality and testing transparency.\n\n---\n\n**5. Nakpro**\n(Best budget blend)\n- Around 25g protein per serving.\n- Pea and brown rice blend.\n- Generally affordable.\n- Check the batch testing report before buying.\n\n---\n\n**6. AS-IT-IS Nutrition**\n(Best budget isolate)\n- Around 29g protein per serving.\n- Single-ingredient pea protein isolate.\n- No added flavour or sweetener in the unflavoured version.\n- Earthy taste and potentially grainy texture.\n\n---\n\n**7. OZiva**\n- Pea-based protein formulations.\n- Some blends include digestive enzymes.\n- Convenient flavours.\n- Check protein content carefully because formulations vary.\n\nProtein values are approximate and depend on the specific product and flavour. Sources: ([HealthKart](https://www.healthkart.com/connect/6-best-plant-protein-in-india-2026-top-plant-proteins-ranked/), [Realign wellness](https://www.realignwellness.in/blogs/all/best-plant-protein-powders-in-india), [shoppers.town](https://www.shoppers.town/guides/best-plant-protein-powder-in-india), [Healthkart](https://www.healthkart.com/best-sellers/plant-proteins?navKey=SCT-sn-pt-pptn))\n\n## My comparison\n\n| Brand | Protein/serving | Best for |\n|---|---:|---|\n| The Whole Truth | 24g | Clean ingredients |\n| Cosmix | 24g | Everyday use |\n| Origin Nutrition | 25g | Testing credentials |\n| TrueBasics | 24g | Amino acid transparency |\n| Nakpro | 25g | Budget |\n| AS-IT-IS | 29g | High protein per scoop |\n| OZiva | Varies | Wellness-focused formula |\n\n## What I would look for before buying\n\n1. At least 22–25g protein per serving.\n2. Preferably a pea + brown rice blend for a balanced amino acid profile.\n3. Batch-specific third-party testing for heavy metals and contaminants.\n4. Minimal added sugar.\n5. Avoid products that rely heavily on amino spiking or hide their ingredient quantities.\n\n---\n\n## Let me narrow it down to the best one for you\n\nThe best choice depends on your goal and budget.\n\n**1. What's your main goal?**\n\n- Muscle gain and recovery\n- Weight loss and maintaining muscle\n- Daily protein supplementation\n- General health and fitness\n\n---\n\n**2. What's your budget per kg?**\n\n- Under ₹1,000\n- ₹1,000–₹1,500\n- ₹1,500–₹2,500\n- ₹2,500+\n\n---\n\n**3. What matters most in ingredients?**\n\n- No artificial sweeteners\n- Minimal ingredients\n- Easy digestion\n- Maximum protein per rupee\n\n---\n\n**4. Dietary preference**\n\n- 100% vegan\n- Vegetarian (dairy is okay)\n- Either is fine\n\nI can then narrow this down to three products worth spending your money on, rather than simply recommending the most popular brands.",
+  "answer_chars": 3716,
+  "item_types": [
+   "chat_gpt_text",
+   "chat_gpt_images",
+   "chat_gpt_table"
+  ],
+  "answer_sections": [
+   {
+    "type": "text",
+    "markdown": "If you're looking for good plant-based protein powders in India, I'd shortlist **The Whole Truth, Cosmix, Origin Nutrition, TrueBasics, Nakpro and AS-IT-IS**.\n\nThese are worth considering based on protein content, ingredient quality, amino acid profile, testing transparency and value for money.\n\n## Top 7 plant protein brands in India\n\n",
+    "sources": []
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.healthkart.com/connect/6-best-plant-protein-in-india-2026-top-plant-proteins-ranked/",
+    "domain": "healthkart.com",
+    "title": "6 Best Plant Protein in India (2026): Top Plant Proteins Ranked · HealthKart",
+    "snippet": "Diet & Nutrition 12 MIN READ 5669 VIEWS October 16, 2026  6 BEST PLANT PROTEIN IN INDIA (2026): TOP PLANT PROTEINS RANKED  Written By Rahul Bhat  Medically Reviewed By Dr. Aarti Nehra  Editorial Proc...",
+    "source_name": null,
+    "publication_date": "2026-10-16 00:00:00 +00:00"
+   },
+   {
+    "url": "https://www.realignwellness.in/blogs/all/best-plant-protein-powders-in-india",
+    "domain": "realignwellness.in",
+    "title": "15 Best Plant Protein Powders in India (2026)",
+    "snippet": "Find your need, then read that brand's section for the fine print.  Your need  | Brand that fits  | Why Women's everyday nutrition  | Realign  | Shatavari extract plus fibre, positioned as a daily ess...",
+    "source_name": null,
+    "publication_date": "2026-12-04 00:00:00 +00:00"
+   },
+   {
+    "url": "https://www.shoppers.town/guides/best-plant-protein-powder-in-india",
+    "domain": "shoppers.town",
+    "title": "Best Plant Protein Powder in India (2026): 5 Compared",
+    "snippet": "The lowest price  | Nakpro Plant Protein  | ₹1,329 for 1 kg (28 servings)  | Check price The best taste  | Nutrabay Gold Hydrolyzed Pea Protein (Cold Coffee)  | ₹1,439 for 1 kg (25 servings)  | Check...",
+    "source_name": null,
+    "publication_date": "2026-12-14 00:00:00 +00:00"
+   }
+  ],
+  "sources_count": 4,
+  "cited_domains": [
+   "healthkart.com",
+   "realignwellness.in",
+   "shoppers.town"
+  ],
+  "search_results": [
+   {
+    "url": "https://www.healthkart.com/connect/6-best-plant-protein-in-india-2026-top-plant-proteins-ranked/",
+    "domain": "healthkart.com",
+    "title": "6 Best Plant Protein in India (2026): Top Plant Proteins Ranked · HealthKart",
+    "description": "Diet & Nutrition 12 MIN READ 5669 VIEWS October 16, 2026  6 BEST PLANT PROTEIN IN INDIA (2026): TOP PLANT PROTEINS RANKED  Written By Rahul Bhat  Medically Reviewed By Dr. Aarti Nehra  Editorial Proc..."
+   },
+   {
+    "url": "https://www.healthkart.com/best-sellers/plant-proteins?navKey=SCT-sn-pt-pptn",
+    "domain": "healthkart.com",
+    "title": "Best Plant-Based Protein Powder in India 2026 | HealthKart",
+    "description": "BEST PLANT PROTEIN POWDER PRICE LIST IN INDIA - HEALTHKART  Best Plant Protein Products  | Price  | Customer Avg Rating (on a scale of 5) --- | --- | --- TrueBasics Clean Plant Protein, 2.2 lb Chocol..."
+   },
+   {
+    "url": "https://www.realignwellness.in/blogs/all/best-plant-protein-powders-in-india",
+    "domain": "realignwellness.in",
+    "title": "15 Best Plant Protein Powders in India (2026)",
+    "description": "Find your need, then read that brand's section for the fine print.  Your need  | Brand that fits  | Why Women's everyday nutrition  | Realign  | Shatavari extract plus fibre, positioned as a daily ess..."
+   },
+   {
+    "url": "https://www.realignwellness.in/blogs/all/plant-protein-vs-whey-protein",
+    "domain": "realignwellness.in",
+    "title": "Plant Protein vs. Whey Protein: Which Is best for Muscle?",
+    "description": "Best for: an everyday dairy-free, no-added-sugar shake in a chocolate flavour.  Realign Chocolate Protein gives 26 g of protein per 38 g scoop, from pea protein concentrate and brown rice protein. It..."
+   },
+   {
+    "url": "https://www.shoppers.town/guides/best-plant-protein-powder-in-india",
+    "domain": "shoppers.town",
+    "title": "Best Plant Protein Powder in India (2026): 5 Compared",
+    "description": "The lowest price  | Nakpro Plant Protein  | ₹1,329 for 1 kg (28 servings)  | Check price The best taste  | Nutrabay Gold Hydrolyzed Pea Protein (Cold Coffee)  | ₹1,439 for 1 kg (25 servings)  | Check..."
+   },
+   {
+    "url": "https://nutrabox.in/collections/best-vegan-plant-protein-powder-for-bodybuilding/products/plant-based-protein-100-vegan-organic-for-bodybuilding",
+    "domain": "nutrabox.in",
+    "title": "Buy Plant Based Protein Online - Nutrabox India",
+    "description": "Image: nutrabox plant protein chocolate  Image: Nutrabox Plant Protein is Trustified Certified and the report stated 25.9g protein per serving while the claim on the pack was 24.5g protein per servin..."
+   },
+   {
+    "url": "https://www.proteinthela.com/list/best-plant-protein-powder-india/",
+    "domain": "proteinthela.com",
+    "title": "Best Plant Protein Powder in India (2026): Ranked by Protein",
+    "description": "BEST PLANT PROTEIN POWDER IN INDIA (2026)  9 products  Image: A chocolate plant protein shake with a scoop of protein powder, green peas, almonds and a banana  Short answer: Jan Aushadhi Protein Choc..."
+   },
+   {
+    "url": "https://nutrazee.com/collections/energy/products/nutrazee-plant-protein-powder-vegan",
+    "domain": "nutrazee.com",
+    "title": "Vegan Plant Protein Powder | 25g Protein | Chocolate – Nutrazee",
+    "description": "🌱 Your plant-powered favourite is coming back! Expected back in stock in 2–3 weeks. • 🌱 Your plant-powered favourite is coming back! Expected back in stock in 2–3 weeks. • 🌱 Your plant-powered favour..."
+   },
+   {
+    "url": "https://nutrazee.com/products/nutrazee-plant-protein-powder-vegan?_pos=10&_sid=4b1aec4ea&_ss=r",
+    "domain": "nutrazee.com",
+    "title": "Vegan Plant Protein Powder | 25g Protein | Chocolate – Nutrazee",
+    "description": "🌱 Your plant-powered favourite is coming back! Expected back in stock in 2–3 weeks. • 🌱 Your plant-powered favourite is coming back! Expected back in stock in 2–3 weeks. • 🌱 Your plant-powered favour..."
+   },
+   {
+    "url": "https://kabo.co.in/blogs/news/oziva-vs-plix",
+    "domain": "kabo.co.in",
+    "title": "OZiva vs Plix Plant Protein: Sugar, Sweetener, Price | KABO",
+    "description": "Price per gram is our arithmetic. OZiva's nutrition values come from its 500 g label image (same formula); its 1 kg pack lists 27 servings. Plix also offers a lower members' price.  WHAT EACH ONE DOE..."
+   },
+   {
+    "url": "https://www.foodresearchlab.com/insights/market-trends/best-plant-protein-powder-india/",
+    "domain": "foodresearchlab.com",
+    "title": "Best Plant Protein Powders in India 2026 | Food Research Lab",
+    "description": "Market trends 2026 India Top-N brands compared Protein & sports nutrition  BEST PLANT PROTEIN POWDERS IN INDIA 2026  We compared seven plant protein powders sold in India on what their brand pages an..."
+   },
+   {
+    "url": "https://orgaheal.in/products/plant-protein-powder-vanilla",
+    "domain": "orgaheal.in",
+    "title": "Buy Organic Plant Protein Powder Vanilla – Orgaheal",
+    "description": "WHY ORGAHEAL'S PLANT PROTEIN IS LOVED!  [Button: Details][Button: Ingredients][Button: Nutrition's facts][Button: Who is it for?]  In every serving  COMPLETE NUTRITION MADE SIMPLE  Image: Trio Source..."
+   },
+   {
+    "url": "https://www.grandviewresearch.com/industry-analysis/plant-based-protein-supplements-market",
+    "domain": "grandviewresearch.com",
+    "title": "Plant Based Protein Supplements Market Size Report, 2035",
+    "description": "MARKET DYNAMICS:  DRIVERS: GROWING PREFERENCE FOR CLEAN-LABEL AND MINIMALLY FORMULATED PROTEIN SUPPLEMENTS  Consumers are increasingly scrutinizing supplement ingredient lists, creating opportunities..."
+   },
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12622730/",
+    "domain": "pmc.ncbi.nlm.nih.gov",
+    "title": "The Citizens Protein Project 2: The first publicly crowd-funded observational study on exhaustive analysis of popular whey protein supplements in India reveal poor quality and deceptive marketing claims of medical pharmaceutical- compared to nutraceutical- industry powders",
+    "description": "ABSTRACT  This uniquely original, crowd‑funded laboratory study compared 18 medical‑pharmaceutical and 16 nutraceutical whey protein powders sold in India by analyzing macronutrients, amino‑acid profi..."
+   },
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13397331/",
+    "domain": "pmc.ncbi.nlm.nih.gov",
+    "title": "Efficacy of Nutrilite® All Plant Protein in Postprandial Glycemic Control: A Non-randomized, Controlled, Crossover Study",
+    "description": "MATERIALS AND METHODS  This study was conducted in compliance with the approved protocol, requirements of the Indian Council of Medical Research (ICMR) ethical guidelines, the International Council fo..."
+   },
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10994440/pdf/#page=1",
+    "domain": "pmc.ncbi.nlm.nih.gov",
+    "title": "# Citizens protein project",
+    "description": "**Observational Study**  CITIZENS PROTEIN PROJECT / A SELF-FUNDED, TRANSPARENT, AND CONCERNING REPORT ON ANALYSIS OF POPULAR PROTEIN SUPPLEMENTS SOLD IN THE INDIAN MARKET  **Authors:** Cyriac Abby Ph..."
+   },
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10994440/pdf/#page=4",
+    "domain": "pmc.ncbi.nlm.nih.gov",
+    "title": "Philips et al. • Medicine (2024) 103:14",
+    "description": "Thus, GC-MS revealed the broad and chaotic heterogeneity of the components present in various types of protein supplements. The complete analytical output featuring all significant (>70% match factor)..."
+   },
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9658000/",
+    "domain": "pmc.ncbi.nlm.nih.gov",
+    "title": "Analysis and Screening of Commercialized Protein Supplements for Sports Practice",
+    "description": "3.2. RESULTS OF SECOND SCREENING: PROTEIN QUALITY  Once the analysis of protein supplements has been carried out, and in relation to the amount of protein recommended by the manufacturer, it is conclu..."
+   },
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6702227/pdf/#page=2",
+    "domain": "pmc.ncbi.nlm.nih.gov",
+    "title": "Investigating appropriate molecular and chemical methods for ingredient identity testing of plant-based protein powder dietary supplements",
+    "description": "In any growing market with supply racing to meet demand, there is a risk of economically motivated adulteration¹⁰. The plant-based protein powder market is clearly on a path of rapid growth, thus hig..."
+   },
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10994440/",
+    "domain": "pmc.ncbi.nlm.nih.gov",
+    "title": "Citizens protein project: A self-funded, transparent, and concerning report on analysis of popular protein supplements sold in the Indian market",
+    "description": "3. RESULTS  A total of 36 protein supplements were procured and analyzed. Seals were maintained on all procured products, coded, and blinded by independent personnel until their receipt in the analyti..."
+   },
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12622730/pdf/#page=6",
+    "domain": "pmc.ncbi.nlm.nih.gov",
+    "title": "Philips et al. • Medicine (2025) 104:46",
+    "description": "FIGURE 5. COST PER GRAM OF PROTEIN  Horizontal bar chart showing cost per gram of protein (Indian Rupees), calculated using test-detected protein content for pharmaceutical and nutraceutical products..."
+   },
+   {
+    "url": "https://pubmed.ncbi.nlm.nih.gov/38579036/",
+    "domain": "pubmed.ncbi.nlm.nih.gov",
+    "title": "Citizens protein project: A self-funded, transparent, and concerning report on analysis of popular protein supplements sold in the Indian market.",
+    "description": "CITIZENS PROTEIN PROJECT: A SELF-FUNDED, TRANSPARENT, AND CONCERNING REPORT ON ANALYSIS OF POPULAR PROTEIN SUPPLEMENTS SOLD IN THE INDIAN MARKET.  PMID: 38579036  Publication date: 2024 Apr 05  Public..."
+   },
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12469279/pdf/#page=20",
+    "domain": "pmc.ncbi.nlm.nih.gov",
+    "title": "Dietary Plant-Based Protein Supplements: Sources, Processing, Nutritional Value, and Health Benefits",
+    "description": "- Those seeking complete protein  **Main source** - Soybeans - Soy protein isolate - Fermented soy products - Tofu and tempeh  3. RICE PROTEIN  **Why is it important?** - Hypoallergenic - Easy to dige..."
+   },
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10994440/pdf/#page=2",
+    "domain": "pmc.ncbi.nlm.nih.gov",
+    "title": "Philips et al. • Medicine (2024) 103:14",
+    "description": "(CONTINUATION)  of toxic metals.[4] Similar to the United States Food and Drug Administration, the Food Safety and Standards Authority of India (FSSAI) does not approve HDS but regulates good manufac..."
+   }
+  ],
+  "search_results_count": 24,
+  "fan_out_queries": [
+   "best plant protein powders India brands ingredients protein per serving third party testing 2026"
+  ],
+  "organic_results": null,
+  "ai_overview_async": null,
+  "products": null,
+  "local_results": null,
+  "images_count": 7,
+  "ads_in_answer": null,
+  "answer_links": null,
+  "brand": "Yoga Bar",
+  "brand_mentioned": false,
+  "brand_mention_count": 0,
+  "brand_position": null,
+  "brand_cited": false,
+  "brand_cited_urls": null,
+  "brands_named": [
+   "The Whole Truth",
+   "Cosmix",
+   "Origin Nutrition",
+   "TrueBasics",
+   "Nakpro",
+   "AS-IT-IS Nutrition",
+   "OZiva"
+  ],
+  "brands_named_source": "engine",
+  "competitors_named": [
+   "The Whole Truth"
+  ],
+  "competitors_cited": [],
+  "share_of_voice": 0,
+  "brand_sentiment": null,
+  "brand_sentiment_label": null,
+  "brand_recommended": null,
+  "brand_sentiment_confidence": null,
+  "input_tokens": null,
+  "output_tokens": null
+ },
+ {
+  "row_type": "answer",
+  "query": "Which high protein oats brand should I buy in India?",
+  "engine": "perplexity",
+  "engine_label": "Perplexity (API)",
+  "route": "api",
+  "read_mode": "live",
+  "repeat": 1,
+  "reads_in_run": 1,
+  "status": "answered",
+  "status_detail": null,
+  "charged": true,
+  "scraped_at": "2026-12-21T11:48:26Z",
+  "answered_at": "2026-12-21 11:48:26 +00:00",
+  "country": "IN",
+  "location_code": 2356,
+  "language_code": null,
+  "task_id": "12211148-1380-0612-0000-75f61886dafa",
+  "model": "sonar",
+  "web_search": true,
+  "check_url": null,
+  "answer_markdown": "For most people in India, buy **Yoga Bar 26g High Protein Oats**. It offers around 26 g protein per 100 g, no added sugar, and is widely available; the protein blend includes whey and soy.[3][4]\n\nGood alternatives:\n\n- **Alpino High Protein Oats** — choose this if you want slightly higher protein, around 25–27 g per 100 g, and prefer a whey-based blend.[1][2]\n- **Pintola High Protein Oats** — a good choice for availability and taste, with roughly 25–26 g protein per 100 g.[1][7]\n- **MuscleBlaze Fit High Protein Oats** — consider it if you already use MuscleBlaze products; listings show about 22–26 g protein per 100 g depending on the variant.[7][9]\n- **Plain Quaker, Saffola, or rolled oats** — best value if you can add milk, Greek yogurt, eggs, or protein powder yourself; regular oats generally provide only about 12–13 g protein per 100 g.[4][5]\n\n**Buying rule:** check the latest packet label for protein **per 100 g**, added sugar, total calories, and the protein sources. Avoid choosing based only on a large “protein per serving” claim, since serving sizes differ.[4][5]\n\nIf choosing one today: **Yoga Bar for the best all-round option; Alpino for maximum protein; plain oats plus whey for the best value and ingredient control.**",
+  "answer_chars": 1245,
+  "item_types": null,
+  "answer_sections": [
+   {
+    "type": "text",
+    "markdown": "For most people in India, buy **Yoga Bar 26g High Protein Oats**. It offers around 26 g protein per 100 g, no added sugar, and is widely available; the protein blend includes whey and soy.[3][4]\n\nGood alternatives:\n\n- **Alpino High Protein Oats** — choose this if you want slightly higher protein, around 25–27 g per 100 g, and prefer a whey-based blend.[1][2]\n- **Pintola High Protein Oats** — a good choice for availability and taste, with roughly 25–26 g protein per 100 g.[1][7]\n- **MuscleBlaze Fit High Protein Oats** — consider it if you already use MuscleBlaze products; listings show about 22–26 g protein per 100 g depending on the variant.[7][9]\n- **Plain Quaker, Saffola, or rolled oats** — best value if you can add milk, Greek yogurt, eggs, or protein powder yourself; regular oats generally provide only about 12–13 g protein per 100 g.[4][5]\n\n**Buying rule:** check the latest packet label for protein **per 100 g**, added sugar, total calories, and the protein sources. Avoid choosing based only on a large “protein per serving” claim, since serving sizes differ.[4][5]\n\nIf choosing one today: **Yoga Bar for the best all-round option; Alpino for maximum protein; plain oats plus whey for the best value and ingredient control.**",
+    "sources": [
+     "https://clearcals.com/blogs/high-protein-oats-india/",
+     "https://www.nakedcompound.in/guides/top-oats-fast-muscle-gain",
+     "https://www.nakedcompound.in/guides/best-high-protein-oats-india",
+     "https://www.yogabars.in/blogs/blog/best-protein-oats-in-india-2026-how-to-compare-brands-and-pick-the-right-one",
+     "https://www.yogabars.in/blogs/blog/best-oats-in-india-2026-rolled-steel-cut-instant-and-protein-oats-compared",
+     "https://getmymettle.com/blogs/health/best-high-protein-oats-in-india-2026",
+     "https://hyugalife.com/product-category/health-foods-beverages/oats",
+     "https://nutrabay.com/magazine/5-best-high-protein-oats-brands-in-india",
+     "https://www.amazon.in/gp/bestsellers/grocery/88365846031",
+     "https://www.fittr.com/article/best-high-protein-oats-brands-india-546/"
+    ]
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://clearcals.com/blogs/high-protein-oats-india/",
+    "domain": "clearcals.com",
+    "title": "High-Protein Oats in India 2026: Pintola vs Alpino vs Dr Choice Compared",
+    "snippet": null,
+    "source_name": null,
+    "publication_date": null
+   },
+   {
+    "url": "https://www.nakedcompound.in/guides/top-oats-fast-muscle-gain",
+    "domain": "nakedcompound.in",
+    "title": "8 Best Oats for Weight Gain and Muscle Gain in India 2027, Ranked for Bulking",
+    "snippet": null,
+    "source_name": null,
+    "publication_date": null
+   },
+   {
+    "url": "https://www.nakedcompound.in/guides/best-high-protein-oats-india",
+    "domain": "nakedcompound.in",
+    "title": "7 Best High Protein Oats in India, Ranked on the Label",
+    "snippet": null,
+    "source_name": null,
+    "publication_date": null
+   }
+  ],
+  "sources_count": 10,
+  "cited_domains": [
+   "clearcals.com",
+   "nakedcompound.in",
+   "yogabars.in",
+   "getmymettle.com",
+   "hyugalife.com",
+   "nutrabay.com",
+   "amazon.in",
+   "fittr.com"
+  ],
+  "search_results": null,
+  "search_results_count": null,
+  "fan_out_queries": null,
+  "organic_results": null,
+  "ai_overview_async": null,
+  "products": null,
+  "local_results": null,
+  "images_count": 0,
+  "ads_in_answer": null,
+  "answer_links": null,
+  "brand": "Yoga Bar",
+  "brand_mentioned": true,
+  "brand_mention_count": 2,
+  "brand_position": 1,
+  "brand_cited": true,
+  "brand_cited_urls": [
+   "https://www.yogabars.in/blogs/blog/best-protein-oats-in-india-2026-how-to-compare-brands-and-pick-the-right-one",
+   "https://www.yogabars.in/blogs/blog/best-oats-in-india-2026-rolled-steel-cut-instant-and-protein-oats-compared"
+  ],
+  "brands_named": [
+   "Yoga Bar",
+   "MuscleBlaze"
+  ],
+  "brands_named_source": "tracked",
+  "competitors_named": [
+   "MuscleBlaze"
+  ],
+  "competitors_cited": [],
+  "share_of_voice": 0.5,
+  "brand_sentiment": null,
+  "brand_sentiment_label": null,
+  "brand_recommended": null,
+  "brand_sentiment_confidence": null,
+  "input_tokens": 17,
+  "output_tokens": 336
+ },
+ {
+  "row_type": "answer",
+  "query": "Clean label health food brands in India",
+  "engine": "gemini",
+  "engine_label": "Gemini (web)",
+  "route": "web",
+  "read_mode": "queued",
+  "repeat": 1,
+  "reads_in_run": 1,
+  "status": "answered",
+  "status_detail": null,
+  "charged": true,
+  "scraped_at": "2026-12-21T11:48:35Z",
+  "answered_at": "2026-12-21 11:48:35 +00:00",
+  "country": "IN",
+  "location_code": 2356,
+  "language_code": "en",
+  "task_id": "c_94498352498647d7",
+  "model": "3.5 Flash-Lite",
+  "web_search": null,
+  "check_url": null,
+  "answer_markdown": "India’s clean-label health food space has grown well beyond niche organic stores, ranging from ingredient-first D2C brands to established organic staple makers and reformulated mainstream lines.[mymisfits.in](https://mymisfits.in/blogs/news/9-sustainable-food-brands-in-india-worth-buying-in-2026#:~:text=Best%20for%3A%20Consumers%20who%20prioritise%20ingredient%20transparency,sustainable%3A%20Long%20track%20record%20in%20certified%20organic%3B) Because \"clean label\" does not have a single legal definition under FSSAI, reading the back-of-pack ingredient list remains essential.[globalbiomefoods.com](https://globalbiomefoods.com/clean-label-snacking-india-guide/#:~:text=Where%20oil%20is%20used%2C%20high%2Dquality%20options%20like,snack.%20*%20No%20artificial%20colours%20or%20flavours.)\n\n### Notable Clean-Label & Organic Brands in India\n\n| Brand | Key Categories | What Stands Out |\n| :--- | :--- | :--- |\n| **The Whole Truth** | Protein bars, chocolates, nut butters, muesli, snacks | Known for full ingredient disclosure, plain-language labels, and avoiding palm oil or artificial additives. |\n| **Yoga Bar** | Breakfast cereals, muesli, oats, peanut butter, protein bars | Focuses on recognizable whole-food ingredients and straightforward nutrition panels. |\n| **Conscious Food** | Grains, pulses, flours, cold-pressed oils, spices | Long-running organic pantry staple brand emphasizing simple, chemical-free ingredients. |\n| **Slurrp Farm** | Millet-based cereals, pancake mixes, noodles, kids' snacks | Built around millets and traditional Indian ingredients without artificial preservatives. |\n| **Happa Organics** | Infant & baby purees, cereals, snacks | Focuses on organic ingredients with no added sugar, salt, or preservatives for young children. |\n| **Two Brothers Organic Farms / The Earth Reserve / Organic India** | Staples, ghee, oils, teas, superfoods | Well-known organic and farm-sourced brands offering single-ingredient and minimally processed staples. |\n\n*Note: Many large FMCG companies (such as Tata Consumer Products via Tata Soulfull/Sampann, ITC, Amul, and Nestlé) also offer selective lower-sugar, millet, or higher-protein lines, though ingredient quality varies sharply by SKU—always check individual packs.*[www.foodinfotech.com](https://www.foodinfotech.com/top-10-companies-leading-the-clean-label-move-in-india/#:~:text=Tata%20Consumer%20Products%20has%20pushed%20health%20through,an%20important%20name%20in%20clean%20eating.%204.)\n\n---\n\n### How to Spot a Truly Clean Label in India\n\nFront-of-pack claims like *\"baked,\" \"multigrain,\"* or *\"low fat\"* often mask ultra-processed formulas.[globalbiomefoods.com](https://globalbiomefoods.com/clean-label-snacking-india-guide/#:~:text=This%20is%20a%20baseline%2C%20not%20a%20guarantee,readable%20ingredient%20lists%20across%20all%20six%20products.) Check these details on the back label instead:\n\n* **Short, recognizable ingredient list:** Look for whole grains, millets (ragi, jowar, bajra), legumes, nuts, or seeds near the top rather than refined flour (*maida*) or sugar syrups.[globalbiomefoods.com](https://globalbiomefoods.com/clean-label-snacking-india-guide/#:~:text=While%20FSSAI%20regulations%20have%20tightened%20on%20trans,and%20lentils%20are%20excellent%20plant%20protein%20sources.)\n* **Named oils:** Prefer explicitly named oils (such as cold-pressed groundnut, sunflower, olive, or coconut oil) over unspecified \"vegetable oil\" or palm oil.[globalbiomefoods.com](https://globalbiomefoods.com/clean-label-snacking-india-guide/#:~:text=Moth%20beans%2C%20soya%2C%20chickpea%20flour%2C%20and%20lentils,should%20display%20a%20valid%20FSSAI%20licence%20number.)\n* **Minimal additives & INS codes:** Watch for long lists of INS/E-numbered preservatives, synthetic colours, or flavour enhancers like MSG.[globalbiomefoods.com](https://globalbiomefoods.com/clean-label-snacking-india-guide/#:~:text=*%20Artificial%20Flavour%20Enhancers.)\n* **Valid FSSAI license & organic claims:** Verify the FSSAI license number on every pack, and look for recognized organic certification (such as NPOP / India Organic) if a product markets itself as organic.[globalbiomefoods.com](https://globalbiomefoods.com/clean-label-snacking-india-guide/#:~:text=Moth%20beans%2C%20soya%2C%20chickpea%20flour%2C%20and%20lentils,should%20display%20a%20valid%20FSSAI%20licence%20number.)",
+  "answer_chars": 4356,
+  "item_types": [
+   "gemini_text",
+   "gemini_table"
+  ],
+  "answer_sections": [
+   {
+    "type": "text",
+    "markdown": "India’s clean-label health food space has grown well beyond niche organic stores, ranging from ingredient-first D2C brands to established organic staple makers and reformulated mainstream lines.[mymisfits.in](https://mymisfits.in/blogs/news/9-sustainable-food-brands-in-india-worth-buying-in-2026#:~:text=Best%20for%3A%20Consumers%20who%20prioritise%20ingredient%20transparency,sustainable%3A%20Long%20track%20record%20in%20certified%20organic%3B) Because \"clean label\" does not have a single legal definition under FSSAI, reading the back-of-pack ingredient list remains essential.[globalbiomefoods.com](https://globalbiomefoods.com/clean-label-snacking-india-guide/#:~:text=Where%20oil%20is%20used%2C%20high%2Dquality%20options%20like,snack.%20*%20No%20artificial%20colours%20or%20flavours.)",
+    "sources": [
+     "https://mymisfits.in/blogs/news/9-sustainable-food-brands-in-india-worth-buying-in-2026#:~:text=Best%20for%3A%20Consumers%20who%20prioritise%20ingredient%20transparency,sustainable%3A%20Long%20track%20record%20in%20certified%20organic%3B",
+     "https://globalbiomefoods.com/clean-label-snacking-india-guide/#:~:text=Where%20oil%20is%20used%2C%20high%2Dquality%20options%20like,snack.%20*%20No%20artificial%20colours%20or%20flavours."
+    ]
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://mymisfits.in/blogs/news/9-sustainable-food-brands-in-india-worth-buying-in-2026#:~:text=Best%20for%3A%20Consumers%20who%20prioritise%20ingredient%20transparency,sustainable%3A%20Long%20track%20record%20in%20certified%20organic%3B",
+    "domain": "mymisfits.in",
+    "title": "9 Sustainable Food Brands in India Worth Buying in 2026 - The Misfits",
+    "snippet": "Best for: Consumers who prioritise ingredient transparency above all else. \n* CONSCIOUS FOOD. Organic Staples. Mumbai | Retail + D2C | \nconsciousfood.com. One of ...",
+    "source_name": "The Misfits",
+    "publication_date": null
+   },
+   {
+    "url": "https://globalbiomefoods.com/clean-label-snacking-india-guide/#:~:text=Where%20oil%20is%20used%2C%20high%2Dquality%20options%20like,snack.%20*%20No%20artificial%20colours%20or%20flavours.",
+    "domain": "globalbiomefoods.com",
+    "title": "Clean-Label Snacking in India: What to Look For (And What to Avoid)",
+    "snippet": "Where oil is used, high-quality options like cold-pressed sunflower, \ngroundnut, or rice bran oil are preferable to generic 'vegetable oil'. \nFSSAI Certification....",
+    "source_name": "GRABeTO",
+    "publication_date": null
+   },
+   {
+    "url": "https://www.foodinfotech.com/top-10-companies-leading-the-clean-label-move-in-india/#:~:text=Tata%20Consumer%20Products%20has%20pushed%20health%20through,an%20important%20name%20in%20clean%20eating.%204.",
+    "domain": "foodinfotech.com",
+    "title": "Top 10 Companies Leading the Clean Label Move in India",
+    "snippet": " Tata Consumer Products has pushed health through Tata Soulfull, Tata \nSampann, and its organic range. The focus is on cleaner ingredients, \nmillet-based nutritio...",
+    "source_name": "Food Infotech",
+    "publication_date": null
+   }
+  ],
+  "sources_count": 7,
+  "cited_domains": [
+   "mymisfits.in",
+   "globalbiomefoods.com",
+   "foodinfotech.com"
+  ],
+  "search_results": null,
+  "search_results_count": null,
+  "fan_out_queries": null,
+  "organic_results": null,
+  "ai_overview_async": null,
+  "products": null,
+  "local_results": null,
+  "images_count": 0,
+  "ads_in_answer": null,
+  "answer_links": null,
+  "brand": "Yoga Bar",
+  "brand_mentioned": true,
+  "brand_mention_count": 1,
+  "brand_position": 2,
+  "brand_cited": false,
+  "brand_cited_urls": null,
+  "brands_named": [
+   "The Whole Truth",
+   "Yoga Bar"
+  ],
+  "brands_named_source": "tracked",
+  "competitors_named": [
+   "The Whole Truth"
+  ],
+  "competitors_cited": [],
+  "share_of_voice": 0.5,
+  "brand_sentiment": null,
+  "brand_sentiment_label": null,
+  "brand_recommended": null,
+  "brand_sentiment_confidence": null,
+  "input_tokens": null,
+  "output_tokens": null
+ }
+]

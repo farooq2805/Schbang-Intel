@@ -1,0 +1,24 @@
+# Recorded Apify samples
+
+Small, trimmed copies of real actor output captured on 21 Dec 2026 for the demo
+client. The normaliser tests in `lib/ingest/actors/*.test.ts` and
+`lib/ingest/refresh.test.ts` run against these files, so tests never call Apify.
+
+Trimming: 2-5 items per actor, nested lists shortened (child posts, comments,
+cards, sources), long `latestPosts` captions cut to 200 characters, and query
+strings removed from Instagram/Facebook/Google CDN URLs (they are signed and
+expire anyway). Field names and value shapes are otherwise untouched.
+
+| File | Actor | Normaliser | Notes |
+|---|---|---|---|
+| `ig_profiles.json` | `apify~instagram-profile-scraper` | `actors/ig-profiles.ts` | Real profile items for two brands (all 12 `latestPosts` kept so the snapshot stats can be checked; one has hidden likes, `-1`) plus one `not_found` error item. A raw profile item did exist, so nothing was synthesised. |
+| `postdet.json` | `apify~instagram-scraper` (`resultsType: "posts"` with post URLs = details) | `actors/ig-posts.ts` | Carousel, reel with licensed music, reel with original audio, collab reel owned by a creator with a tracked brand as co-author. |
+| `fb2.json` | `curious_coder~facebook-ads-library-scraper` | `actors/meta-ads.ts` | Four ads from page searches (`view_all_page_id`: DCO with `{{template}}` title/link, IMAGE, VIDEO, DPA) and one retailer ad from a keyword search (`q=`, total is a lower bound). |
+| `gads_brand.json` | `silva95gustavo~google-ads-scraper` | `actors/google-ads.ts` | IMAGE, TEXT, VIDEO (with headline/description variations), and another brand's domain. The `brand` field was added by the prototype; the normaliser maps by `startUrl` domain instead. |
+| `ai.json` | `hyperbach~ai-search-answers` | `actors/ai-answers.ts` | One answer per engine (ChatGPT, Perplexity, Gemini). This export is proper JSON; flattened exports turn list fields into Python-repr strings, which the normaliser also accepts (tested). |
+| `tagged.json` | `apify~instagram-tagged-scraper` | `actors/ig-tagged.ts` | Includes a paid partnership, a post with hidden likes, a carousel and a feed image. |
+| `creators.json` | `apify~instagram-profile-scraper` (creator usernames) | `actors/creators.ts` | Verified with category, no category, business account. |
+| `inputs.json` | all | `buildInput` in each actor module | The inputs the prototype used (lists shortened). |
+
+The website snapshot (`actors/website.ts`) is a direct fetch, not an actor; its
+tests use synthetic HTML.

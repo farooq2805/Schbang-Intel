@@ -19,6 +19,8 @@ export interface ClientNotes {
   finance: { l: string; v: string; s: string; tone: "good" | "bad" | "neutral" }[];
   /** "What the business data says" cards (Website & business). */
   webInsights: { h: string; p: string; tone: "good" | "bad" | "warn" }[];
+  /** Extra analyst cards for the Social content insights (judgement calls the data can't make). */
+  socialInsights?: { h: string; p: string; tone: "good" | "bad" | "warn" }[];
   /** Growth plan rows. */
   plan: { area: string; color: string; evidence: string; move: string; kpi: string; target: string; service: string }[];
   roadmap: { days: string; title: string; items: string[] }[];

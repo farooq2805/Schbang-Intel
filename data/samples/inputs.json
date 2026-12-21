@@ -1,0 +1,96 @@
+{
+ "apify~instagram-profile-scraper": {
+  "usernames": [
+   "yogabars.in",
+   "thewholetruthfoods"
+  ]
+ },
+ "apify~instagram-scraper": {
+  "resultsType": "posts",
+  "resultsLimit": 1,
+  "addParentData": false,
+  "directUrls": [
+   "https://www.instagram.com/p/DgzaJxiARLe/",
+   "https://www.instagram.com/p/DhKN4eRseEQ/"
+  ]
+ },
+ "curious_coder~facebook-ads-library-scraper": {
+  "count": 60,
+  "scrapeAdDetails": false,
+  "limitPerSource": 12,
+  "urls": [
+   {
+    "url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IN&view_all_page_id=336994479721509&media_type=all"
+   },
+   {
+    "url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IN&view_all_page_id=108531977179455&media_type=all"
+   }
+  ]
+ },
+ "silva95gustavo~google-ads-scraper": {
+  "startUrls": [
+   {
+    "url": "https://adstransparency.google.com/?domain=yogabars.in&region=IN"
+   }
+  ],
+  "maxItems": 60
+ },
+ "hyperbach~ai-search-answers": {
+  "queries": [
+   "What are the best protein bars in India?",
+   "Which is the best muesli brand in India for a healthy breakfast?",
+   "Best plant protein powder brands in India",
+   "Healthy snack brands in India with no preservatives",
+   "Which high protein oats brand should I buy in India?",
+   "Best ready-to-drink protein shakes in India",
+   "Clean label health food brands in India",
+   "Best healthy snacks for office in India"
+  ],
+  "engines": [
+   "chatgpt",
+   "perplexity",
+   "gemini"
+  ],
+  "country": "IN",
+  "language": "en",
+  "readMode": "auto",
+  "repeats": 1,
+  "brand": "Yoga Bar",
+  "brandAliases": [
+   "Yogabar",
+   "Yoga Bars",
+   "yogabars"
+  ],
+  "brandDomain": "yogabars.in",
+  "competitors": [
+   "The Whole Truth",
+   "MuscleBlaze",
+   "RiteBite Max Protein",
+   "True Elements"
+  ],
+  "competitorDomains": [
+   "thewholetruthfoods.com",
+   "muscleblaze.com",
+   "ritebite.com",
+   "trueelements.co.in"
+  ],
+  "maxItems": 30
+ },
+ "apify~instagram-tagged-scraper": {
+  "username": [
+   "yogabars.in",
+   "thewholetruthfoods",
+   "muscleblaze",
+   "ritebite_maxprotein",
+   "true.elements"
+  ],
+  "resultsLimit": 40
+ },
+ "apify~instagram-profile-scraper (creators)": {
+  "usernames": [
+   "_.the_imaginator_",
+   "_fitnesscheck_",
+   "_h_ri_"
+  ]
+ }
+}

@@ -1,61 +1,37 @@
-import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Manrope } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Montserrat, Sora } from "next/font/google";
 import "./globals.css";
-import { siteOrigin } from "@/lib/agent-discovery";
 
-const inter = Inter({
-  variable: "--font-inter",
+const sora = Sora({
+  variable: "--font-sora",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-const manrope = Manrope({
-  variable: "--font-manrope",
+const montserrat = Montserrat({
+  variable: "--font-montserrat",
   subsets: ["latin"],
+  weight: ["700"],
   display: "swap",
 });
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const description =
-  "Track brand mentions, competitors and citations in ChatGPT, Gemini and Google AI Mode. Try 107 sample answers for free. Live tracking uses your own API keys.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteOrigin()),
-  title: "Free Prompt Tracker for AI Search | GEO/AEO Tracker",
-  description,
-  openGraph: {
-    title: "Free Prompt Tracker for AI Search | GEO/AEO Tracker",
-    description,
-    type: "website",
-    url: "/",
-    siteName: "GEO/AEO Tracker",
-  },
+  title: "Schbang Intel",
+  description: "Schbang's client intelligence dashboard.",
+  // Client pages are private links: keep everything out of search engines.
+  robots: { index: false, follow: false },
 };
 
-/** Inline script to apply theme before first paint — prevents flash */
-const themeScript = `(function(){try{var t=localStorage.getItem('sovereign-theme');if(t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme:dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}})()`;
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
-      <body
-        suppressHydrationWarning
-        className={`${inter.variable} ${manrope.variable} ${jetbrainsMono.variable} antialiased`}
-      >
-        {children}
-      </body>
+    <html lang="en">
+      <body className={`${sora.variable} ${montserrat.variable}`}>{children}</body>
     </html>
   );
 }

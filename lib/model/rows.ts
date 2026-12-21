@@ -1,6 +1,6 @@
 /**
  * Database row types. One interface per Supabase table (see
- * supabase/migrations/002_schema.sql). Ingestion (lib/ingest) writes these
+ * supabase/migrations/001_schema.sql). Ingestion (lib/ingest) writes these
  * rows from Apify actor output; insights (lib/insights) read them through a
  * `Dataset` and build the `Dashboard` view model. Column names are snake_case
  * to match Postgres one to one.
@@ -16,10 +16,17 @@ export interface ClientRow {
   slug: string; // url segment: /c/<slug>
   name: string; // "Yoga Bar"
   share_token: string; // secret for client links: /c/<slug>?t=<token>
-  brand_colors: { primary: string; accent: string }; // Yoga Bar: #F8E800 / #F80060
+  brand_colors: {
+    primary: string;
+    accent: string;
+    /** Optional highlight shades for the client's rows/cards; derived from `primary` when absent. */
+    tint?: string; // light row background, Yoga Bar: #FFFBD6
+    border?: string; // card border on a primary background, Yoga Bar: #E5D600
+  }; // Yoga Bar: #F8E800 / #F80060
   ai_questions: string[]; // buyer questions asked to the AI engines
   ai_engines: string[]; // e.g. ["chatgpt", "perplexity", "gemini"]
   country: string; // "IN"
+  category?: string | null; // what the client sells, used in copy: "protein bar" -> "protein-bar search"
   active: boolean;
   created_at: string;
 }
@@ -196,6 +203,7 @@ export interface WebSnapshotRow {
   response_ms: number;
   martech: { name: string; role: string }[];
   products_count: number | null; // Shopify /products.json count when available
+  products_by_year?: Record<string, number> | null; // products created per calendar year (Shopify created_at), when available
 }
 
 /** Everything insights need for one client. */

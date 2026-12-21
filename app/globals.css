@@ -1,262 +1,51 @@
 @import "tailwindcss";
 
-/* ═══════════════════════════════════════════════════
-   LIGHT THEME (default)
-   ═══════════════════════════════════════════════════ */
 :root {
   color-scheme: light;
-  --bg: #f6f8f9;
-  --card: #fff;
-  --ink: #101e25;
-  --sub: #586975;
-  --line: #e0e6e9;
-  --mut: #f8fafb;
-  --green: #007553;
-  --a: #009f79;
-  --pos: #def8ee;
-  --neg: #fff0ed;
-  --red: #bc3e2e;
-
-  --background: var(--bg);
-  --foreground: var(--ink);
-
-  /* Surfaces */
-  --th-bg: var(--bg);
-  --th-card: var(--card);
-  --th-card-alt: var(--mut);
-  --th-card-hover: var(--bg);
-  --th-sidebar: var(--card);
-  --th-inset: var(--bg);
-
-  /* Text */
-  --th-text: var(--ink);
-  --th-text-secondary: var(--sub);
-  --th-text-muted: var(--sub);
-  --th-text-accent: var(--green);
-  --th-text-inverse: var(--card);
-
-  /* Borders */
-  --th-border: var(--line);
-  --th-border-subtle: var(--line);
-  --th-ring: rgba(0, 150, 110, 0.25);
-
-  /* Accent */
-  --th-accent: var(--green);
-  --th-accent-hover: #005c44;
-  --th-accent-soft: var(--pos);
-  --th-accent-muted: rgba(0, 150, 110, 0.15);
-
-  /* Brand highlight */
-  --th-brand-bg: var(--pos);
-  --th-brand-text: var(--green);
-  --th-competitor-bg: rgba(234, 88, 12, 0.1);
-  --th-competitor-text: #ea580c;
-
-  /* Status */
-  --th-success: var(--green);
-  --th-success-soft: var(--pos);
-  --th-warning: #eab308;
-  --th-warning-soft: rgba(234, 179, 8, 0.1);
-  --th-danger: var(--red);
-  --th-danger-soft: var(--neg);
-
-  /* Shadows */
-  --th-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --th-shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.08);
-
-  /* Borders (extra) */
-  --th-border-hover: #cbd5e1;
-
-  /* Chart */
-  --th-chart-line: var(--a);
-  --th-chart-grid: rgba(0, 0, 0, 0.06);
-  --th-chart-dot: var(--green);
-  --th-chart-axis: var(--sub);
-
-  /* Score ring bg */
-  --th-score-ring-bg: #e2e8f0;
-
-  /* Scrollbar */
-  --th-scrollbar: rgba(148, 163, 184, 0.3);
 }
 
-/* ═══════════════════════════════════════════════════
-   DARK THEME
-   ═══════════════════════════════════════════════════ */
-.dark {
-  color-scheme: dark;
-  --bg: #0a141a;
-  --card: #12232c;
-  --ink: #edf7f8;
-  --sub: #afbec6;
-  --line: #2c4048;
-  --mut: #172b34;
-  --green: #65edbf;
-  --a: #37d6aa;
-  --pos: #143d38;
-  --neg: #472c2b;
-  --red: #ffa897;
-
-  --background: var(--bg);
-  --foreground: var(--ink);
-
-  --th-bg: var(--bg);
-  --th-card: var(--card);
-  --th-card-alt: var(--mut);
-  --th-card-hover: var(--bg);
-  --th-sidebar: var(--card);
-  --th-inset: var(--bg);
-
-  --th-text: var(--ink);
-  --th-text-secondary: var(--sub);
-  --th-text-muted: var(--sub);
-  --th-text-accent: var(--green);
-  --th-text-inverse: var(--bg);
-
-  --th-border: var(--line);
-  --th-border-subtle: var(--line);
-  --th-ring: rgba(84, 240, 187, 0.25);
-
-  --th-accent: var(--green);
-  --th-accent-hover: #89fbd6;
-  --th-accent-soft: var(--pos);
-  --th-accent-muted: rgba(0, 150, 110, 0.2);
-
-  --th-brand-bg: var(--pos);
-  --th-brand-text: var(--green);
-  --th-competitor-bg: rgba(251, 146, 60, 0.12);
-  --th-competitor-text: #fb923c;
-
-  --th-success: var(--green);
-  --th-success-soft: var(--pos);
-  --th-warning: #fbbf24;
-  --th-warning-soft: rgba(251, 191, 36, 0.12);
-  --th-danger: var(--red);
-  --th-danger-soft: var(--neg);
-
-  --th-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
-  --th-shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.4);
-
-  --th-border-hover: #334155;
-
-  --th-chart-line: var(--a);
-  --th-chart-grid: rgba(148, 163, 184, 0.1);
-  --th-chart-dot: var(--green);
-  --th-chart-axis: var(--sub);
-
-  --th-score-ring-bg: #1e293b;
-  --th-scrollbar: rgba(148, 163, 184, 0.15);
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  min-width: 0;
 }
 
-/* ═══════════════════════════════════════════════════
-   Tailwind v4 Theme Tokens
-   ═══════════════════════════════════════════════════ */
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-th-bg: var(--th-bg);
-  --color-th-card: var(--th-card);
-  --color-th-card-alt: var(--th-card-alt);
-  --color-th-card-hover: var(--th-card-hover);
-  --color-th-sidebar: var(--th-sidebar);
-  --color-th-inset: var(--th-inset);
-  --color-th-text: var(--th-text);
-  --color-th-text-secondary: var(--th-text-secondary);
-  --color-th-text-muted: var(--th-text-muted);
-  --color-th-text-accent: var(--th-text-accent);
-  --color-th-text-inverse: var(--th-text-inverse);
-  --color-th-border: var(--th-border);
-  --color-th-border-hover: var(--th-border-hover);
-  --color-th-border-subtle: var(--th-border-subtle);
-  --color-th-accent: var(--th-accent);
-  --color-th-accent-hover: var(--th-accent-hover);
-  --color-th-accent-soft: var(--th-accent-soft);
-  --color-th-accent-muted: var(--th-accent-muted);
-  --color-th-brand-bg: var(--th-brand-bg);
-  --color-th-brand-text: var(--th-brand-text);
-  --color-th-competitor-bg: var(--th-competitor-bg);
-  --color-th-competitor-text: var(--th-competitor-text);
-  --color-th-success: var(--th-success);
-  --color-th-success-soft: var(--th-success-soft);
-  --color-th-warning: var(--th-warning);
-  --color-th-warning-soft: var(--th-warning-soft);
-  --color-th-danger: var(--th-danger);
-  --color-th-danger-soft: var(--th-danger-soft);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-jetbrains-mono);
-}
-
-/* ═══════════════════════════════════════════════════
-   Base Styles
-   ═══════════════════════════════════════════════════ */
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans, 'Inter', system-ui, -apple-system, sans-serif);
+  line-height: normal; /* prototype default; Tailwind preflight sets 1.5 */
+}
+
+body {
   margin: 0;
-  min-height: 100vh;
-  overflow: hidden;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  background: #f6f5f2;
+  color: #0b0a0b;
+  font-family: var(--font-sora), Sora, system-ui, sans-serif;
+  overflow-x: clip;
 }
 
-/* Scrollbars */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--th-scrollbar) transparent;
-}
-*::-webkit-scrollbar { width: 6px; }
-*::-webkit-scrollbar-track { background: transparent; }
-*::-webkit-scrollbar-thumb { background: var(--th-scrollbar); border-radius: 3px; }
-
-::selection {
-  background: var(--th-accent-muted);
-  color: var(--th-text);
+a {
+  color: #0b0a0b;
 }
 
-/* ═══════════════════════════════════════════════════
-   Component Classes
-   ═══════════════════════════════════════════════════ */
-.bd-panel {
-  background: var(--th-card);
-  border: 1px solid var(--th-border);
-  box-shadow: var(--th-shadow);
+/* !important so it also wins over inline `all: unset` on card buttons */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #ff6428 !important;
+  outline-offset: 2px !important;
 }
 
-.bd-chip {
-  border: 1px solid var(--th-border);
-  background: var(--th-card-alt);
-  color: var(--th-text-secondary);
-  transition: background-color 0.15s, border-color 0.15s;
-}
-.bd-chip:hover {
-  background: var(--th-card-hover);
-  border-color: var(--th-accent);
-}
-
-.bd-btn-primary {
-  background: var(--th-accent);
-  color: var(--th-text-inverse);
-  border: 1px solid var(--th-accent);
-  box-shadow: 0 1px 3px rgba(0, 135, 102, 0.16);
-  font-weight: 500;
-  transition: background-color 0.15s, box-shadow 0.15s;
-}
-.bd-btn-primary:hover {
-  background: var(--th-accent-hover);
-  box-shadow: 0 2px 6px rgba(0, 135, 102, 0.24);
-}
-
-.bd-input {
-  background: var(--th-card);
-  border: 1px solid var(--th-border);
-  color: var(--th-text);
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.bd-input::placeholder {
-  color: var(--th-text-muted);
-}
-.bd-input:focus {
-  outline: none;
-  border-color: var(--th-accent);
-  box-shadow: 0 0 0 3px var(--th-ring);
+/* Dashboard shell on small screens (prototype media query) */
+@media (max-width: 820px) {
+  .si-aside {
+    max-width: none !important;
+    border-radius: 0 !important;
+  }
+  .si-main {
+    padding: 20px 16px 40px !important;
+  }
 }

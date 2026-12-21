@@ -5,23 +5,26 @@
  * value can land on .5.
  */
 
-/** Python-compatible fixed-point formatting (round half to even on the decimal value). */
+/** Python-compatible fixed-point formatting (rounds the exact binary value; exact ties go to even). */
 export function pyFixed(v: number, dp: number): string {
   if (!Number.isFinite(v)) return String(v);
-  const m = 10 ** dp;
-  const x = v * m;
-  const r = Math.round(x);
-  // exact .5 ties go to even, as Python does
-  const tie = Math.abs(x - Math.trunc(x)) === 0.5;
-  const n = tie ? (Math.trunc(x) % 2 === 0 ? Math.trunc(x) : Math.trunc(x) + Math.sign(x)) : r;
-  return (n / m).toFixed(dp);
+  // Python rounds the exact binary value; only true ties go to even.
+  // toFixed also works on the exact value (ties away from zero), so fix up the ties.
+  const exact = Math.abs(v).toFixed(Math.min(100, dp + 30));
+  const tail = exact.slice(exact.indexOf(".") + 1 + dp);
+  if (/^50*$/.test(tail)) {
+    const down = (Math.sign(v) * Number(exact.slice(0, exact.length - tail.length))).toFixed(dp);
+    const lastDigit = +down.replace(/\D/g, "").slice(-1);
+    if (lastDigit % 2 === 0) return down;
+  }
+  return v.toFixed(dp);
 }
 
 /** 1234567 -> "1.2M", 33372 -> "33K", 593 -> "593". Mirrors kfmt in gen/app.py. */
 export function kfmt(v: number): string {
   if (v >= 1e6) return `${pyFixed(v / 1e6, 1)}M`;
   if (v >= 1e3) return `${pyFixed(v / 1e3, 0)}K`;
-  return Math.round(v).toLocaleString("en-US");
+  return Number(pyFixed(v, 0)).toLocaleString("en-US");
 }
 
 /** Python f"{n:,}" for integers. */
