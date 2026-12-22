@@ -8,12 +8,15 @@ import { buildCompetitors } from "./competitors";
 import { buildCreatives } from "./creatives";
 import { buildGoogleAds } from "./gads";
 import { buildInfluencers } from "./influencers";
+import { buildKeywords } from "./keywords";
 import { buildOverview } from "./overview";
 import { buildPlan } from "./plan";
 import { buildProspects } from "./prospects";
 import { buildSeo } from "./seo";
 import { buildSite } from "./site";
 import { buildSocial } from "./social";
+import { buildVersus } from "./versus";
+import { buildWeek } from "./week";
 import { buildWeb } from "./web";
 
 /**
@@ -28,7 +31,7 @@ export function buildDashboard(ds: Dataset): Dashboard {
   const competitors = buildCompetitors(ds);
   const web = buildWeb(ds);
   const infl = buildInfluencers(ds);
-  return {
+  const base = {
     items,
     ...social,
     ...ads,
@@ -47,5 +50,8 @@ export function buildDashboard(ds: Dataset): Dashboard {
     gads: buildGoogleAds(ds),
     site: buildSite(ds),
     attention: buildAttention(ds),
+    week: buildWeek(ds),
+    kw: buildKeywords(ds),
   };
+  return { ...base, versus: buildVersus(ds, base) };
 }

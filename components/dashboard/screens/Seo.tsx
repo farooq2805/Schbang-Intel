@@ -11,6 +11,7 @@ import type { SeoView } from "@/lib/model/dashboard";
 import type { ScreenProps } from "../types";
 import { BG, Bar, BrandLogo, Card, DarkPanel, H2, H3, HERO, HERO_CLASS, INK, InsightGrid, MUTED, NUM, R, SCREEN, SCREEN_CLASS, SECTION, SP, StatGrid, StatTile, T, useTheme } from "../ui";
 import KeywordMatrix from "../seo/KeywordMatrix";
+import KeywordVolume from "../keywords/KeywordVolume";
 import { BrandInterestPanel, BreakoutPanel, StatesPanel } from "../seo/TrendPanels";
 import { KIND_LABEL, KindDot, LinkButton, PANEL, SMALL, TWO_COL, kindColor } from "../seo/parts";
 
@@ -85,7 +86,7 @@ function ContentIdeas({ paa }: { paa: SeoView["paa"] }) {
   );
 }
 
-export default function SeoScreen({ d }: ScreenProps) {
+export default function SeoScreen({ d, go }: ScreenProps) {
   const theme = useTheme();
   const s = d.seo;
   const clientShort = d.client?.short || d.client?.name || "";
@@ -100,6 +101,7 @@ export default function SeoScreen({ d }: ScreenProps) {
             questions and Google Trends for each keyword.
           </span>
         </Card>
+        <KeywordVolume d={d} go={go} />
       </div>
     );
   }
@@ -126,6 +128,8 @@ export default function SeoScreen({ d }: ScreenProps) {
           </StatGrid>
         ) : null}
       </DarkPanel>
+
+      <KeywordVolume d={d} go={go} />
 
       {s.insights.length ? <InsightGrid items={s.insights} /> : null}
 

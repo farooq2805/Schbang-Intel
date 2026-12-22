@@ -522,6 +522,99 @@ export interface SiteAuditRow {
   captured_at: string;
 }
 
+// ---------------------------------------------------------------------------
+// Keyword search volume (Google Keyword Planner) and this week on Instagram
+// (supabase/migrations/004_week_keywords.sql; demo rows: scripts/build-demo-week.ts)
+// ---------------------------------------------------------------------------
+
+/** Which list a keyword came from: the client's seed keywords, a tracked brand's name, a category term, or a Google Trends related query. */
+export type KeywordGroup = "seed" | "brand" | "category" | "trend";
+
+/**
+ * Google Keyword Planner metrics for one keyword in one country (via Apify
+ * memo23~keyword-metrics). `volume` is Google's average monthly searches
+ * (Keyword Planner rounds into buckets: 880, 1,000, 1,300, ...); null when
+ * Google returned no data. There is NO measured AI-assistant search volume:
+ * any AI figure must be a labelled, user-adjustable scenario built on `volume`.
+ * Primary key (client_id, keyword, captured_at).
+ */
+export interface KeywordVolumeRow {
+  client_id: string;
+  keyword: string; // lower-case, as requested: "protein bar"
+  country: string; // "IN"
+  language: string; // "en"
+  volume: number | null; // avg monthly searches (last 12 months), null = no data
+  monthly: { month: string; volume: number }[]; // "YYYY-MM", oldest first (last 24 months at most)
+  cpc_usd: number | null; // Google's suggested CPC
+  bid_low_usd: number | null; // top-of-page bid, low range
+  bid_high_usd: number | null; // top-of-page bid, high range
+  competition: "LOW" | "MEDIUM" | "HIGH" | null; // ad competition (advertisers bidding), not SEO difficulty
+  competition_index: number | null; // 0-100
+  difficulty: number | null; // keyword difficulty 0-100 (provider estimate)
+  intent: "informational" | "navigational" | "commercial" | "transactional" | null;
+  trend: "rising" | "falling" | "flat" | null; // provider's label
+  mom_change_pct: number | null; // last month vs the month before, %
+  qoq_change_pct: number | null; // %, provider's quarterly change
+  yoy_change_pct: number | null; // %, provider's yearly change
+  group: KeywordGroup;
+  brand_id: string | null; // set when the keyword names a tracked brand (group "brand")
+  captured_at: string; // ISO
+}
+
+/** Instagram feed format: Reel (clips), carousel (Sidecar) or single image. */
+export type IgWeekFormat = "reel" | "carousel" | "image";
+
+/**
+ * One Instagram post from the last two weeks of a tracked brand's grid
+ * (apify~instagram-post-scraper, posts on/after the start of last week).
+ * `is_collab` = posted by another account with the brand as co-author: count
+ * separately, never as the brand's own output. Primary key shortcode.
+ */
+export interface IgWeekPostRow {
+  shortcode: string;
+  brand_id: string;
+  owner_username: string; // the posting account (differs from the brand handle for collabs)
+  is_collab: boolean;
+  format: IgWeekFormat;
+  posted_at: string; // ISO UTC
+  likes: number | null; // null = hidden by the owner
+  comments: number;
+  plays: number | null; // reel plays; null for carousels / images
+  caption: string; // first 500 chars
+  hashtags: string[];
+  url: string;
+  image_path: string | null; // "/demo/<client>/week/p_<shortcode>.jpg" or a Storage URL; null when not captured
+  child_count: number; // carousel slides (0 otherwise)
+  paid_partnership: boolean;
+  coauthors: string[]; // co-author handles other than the owner
+  captured_at: string;
+}
+
+/** A sticker or overlay seen on a story. */
+export type IgStorySticker = "music" | "link" | "feed_post" | "mention" | "hashtag" | "location" | "poll" | "question" | "quiz" | "countdown" | "product" | "other";
+
+/**
+ * One story live on a tracked brand's profile at capture (stories last 24 h,
+ * so this is a snapshot of one day, not a week). Instagram exposes NO public
+ * story views: show count, cadence, format, stickers and links only.
+ * Primary key id.
+ */
+export interface IgStoryRow {
+  id: string;
+  brand_id: string;
+  taken_at: string; // ISO UTC
+  media: "image" | "video";
+  duration_s: number | null;
+  has_link: boolean;
+  link_url: string | null;
+  stickers: IgStorySticker[]; // distinct kinds present
+  music: boolean;
+  paid_partnership: boolean;
+  caption: string; // "" when none
+  image_path: string | null; // "/demo/<client>/week/s_<id>.jpg" or a Storage URL; null when not captured
+  captured_at: string;
+}
+
 /** Everything insights need for one client. */
 export interface Dataset {
   client: ClientRow;
@@ -548,6 +641,11 @@ export interface Dataset {
   pageSpeed: PageSpeedRow[];
   siteShots: SiteShotRow[];
   siteAudits: SiteAuditRow[];
+  /** Keyword Planner search volumes. Stores default this to []. */
+  keywordVolumes: KeywordVolumeRow[];
+  /** Instagram posts of the last two weeks (this week + last week) and stories live at capture. Stores default these to []. */
+  igWeekPosts: IgWeekPostRow[];
+  igStories: IgStoryRow[];
   runs: RunRow[];
   notes: import("./notes").ClientNotes;
   /** Reference "today" for day counts (capture date). Insights never call Date.now(). */

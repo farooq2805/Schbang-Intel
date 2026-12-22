@@ -9,6 +9,7 @@
 import { useState, type ReactNode } from "react";
 import type { Dashboard, Item, SocialBlock } from "@/lib/model/dashboard";
 import CreativeCard from "../CreativeCard";
+import WeeklyInstagram from "../week/WeeklyInstagram";
 import type { ScreenProps } from "../types";
 import {
   BAD,
@@ -120,7 +121,7 @@ const FILTER_LABEL = { ...LABEL, color: INK, width: 64, flex: "none" } as const;
 
 const EMPTY_SOC: SocialBlock = { stats: [], themes: [], pulse: [], pulseN: "", week: [], timing: "", sample: "" };
 
-export default function ContentScreen({ d, open, initial }: ScreenProps) {
+export default function ContentScreen({ d, go, open, initial }: ScreenProps) {
   const theme = useTheme();
   const client = clientBrand(d);
   const known = (b: string | undefined) => (b && (b === "all" || d.brands.some((x) => x.b === b)) ? b : undefined);
@@ -140,6 +141,8 @@ export default function ContentScreen({ d, open, initial }: ScreenProps) {
 
   return (
     <div style={SCREEN} className={SCREEN_CLASS}>
+      <WeeklyInstagram d={d} go={go} open={open} />
+
       <Card pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: SP.m, alignItems: "center" }}>
           <span style={FILTER_LABEL}>Brand</span>

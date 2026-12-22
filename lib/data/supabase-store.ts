@@ -26,6 +26,11 @@ import type {
   SitePage,
   SiteShotRow,
   SourceKey,
+  IgStoryRow,
+  IgStorySticker,
+  IgWeekPostRow,
+  KeywordGroup,
+  KeywordVolumeRow,
   TaggedPostRow,
   TrendPoint,
   TrendQueryRow,
@@ -72,6 +77,9 @@ export const TABLES = [
   "page_speed",
   "site_shots",
   "site_audits",
+  "keyword_volumes",
+  "ig_week_posts",
+  "ig_stories",
 ] as const;
 export type TableName = (typeof TABLES)[number];
 
@@ -647,6 +655,79 @@ export function mapSiteAudit(r: Raw): SiteAuditRow {
   };
 }
 
+const KW_GROUPS: KeywordGroup[] = ["seed", "brand", "category", "trend"];
+const pick = <T extends string>(v: unknown, allowed: readonly T[]): T | null => (allowed.includes(String(v) as T) ? (String(v) as T) : null);
+
+export function mapKeywordVolume(r: Raw): KeywordVolumeRow {
+  const monthly = json<unknown[]>(r.monthly, []);
+  return {
+    client_id: str(r.client_id),
+    keyword: str(r.keyword),
+    country: str(r.country),
+    language: str(r.language, "en"),
+    volume: numOrNull(r.volume),
+    monthly: (Array.isArray(monthly) ? monthly : [])
+      .filter((m): m is Raw => Boolean(m) && typeof m === "object")
+      .map((m) => ({ month: str(m.month), volume: num(m.volume) })),
+    cpc_usd: numOrNull(r.cpc_usd),
+    bid_low_usd: numOrNull(r.bid_low_usd),
+    bid_high_usd: numOrNull(r.bid_high_usd),
+    competition: pick(r.competition, ["LOW", "MEDIUM", "HIGH"] as const),
+    competition_index: numOrNull(r.competition_index),
+    difficulty: numOrNull(r.difficulty),
+    intent: pick(r.intent, ["informational", "navigational", "commercial", "transactional"] as const),
+    trend: pick(r.trend, ["rising", "falling", "flat"] as const),
+    mom_change_pct: numOrNull(r.mom_change_pct),
+    qoq_change_pct: numOrNull(r.qoq_change_pct),
+    yoy_change_pct: numOrNull(r.yoy_change_pct),
+    group: pick(r.group, KW_GROUPS) ?? "category",
+    brand_id: strOrNull(r.brand_id),
+    captured_at: iso(r.captured_at),
+  };
+}
+
+export function mapIgWeekPost(r: Raw): IgWeekPostRow {
+  return {
+    shortcode: str(r.shortcode),
+    brand_id: str(r.brand_id),
+    owner_username: str(r.owner_username),
+    is_collab: bool(r.is_collab),
+    format: pick(r.format, ["reel", "carousel", "image"] as const) ?? "image",
+    posted_at: iso(r.posted_at),
+    likes: numOrNull(r.likes),
+    comments: num(r.comments),
+    plays: numOrNull(r.plays),
+    caption: str(r.caption),
+    hashtags: strArr(r.hashtags),
+    url: str(r.url),
+    image_path: strOrNull(r.image_path),
+    child_count: num(r.child_count),
+    paid_partnership: bool(r.paid_partnership),
+    coauthors: strArr(r.coauthors),
+    captured_at: iso(r.captured_at),
+  };
+}
+
+const STICKERS: IgStorySticker[] = ["music", "link", "feed_post", "mention", "hashtag", "location", "poll", "question", "quiz", "countdown", "product", "other"];
+
+export function mapIgStory(r: Raw): IgStoryRow {
+  return {
+    id: str(r.id),
+    brand_id: str(r.brand_id),
+    taken_at: iso(r.taken_at),
+    media: str(r.media) === "video" ? "video" : "image",
+    duration_s: numOrNull(r.duration_s),
+    has_link: bool(r.has_link),
+    link_url: strOrNull(r.link_url),
+    stickers: strArr(r.stickers).map((k) => pick(k, STICKERS) ?? "other"),
+    music: bool(r.music),
+    paid_partnership: bool(r.paid_partnership),
+    caption: str(r.caption),
+    image_path: strOrNull(r.image_path),
+    captured_at: iso(r.captured_at),
+  };
+}
+
 export function latestBy<T extends { fetched_at: string }>(rows: T[], key: (r: T) => string): T[] {
   const newest = new Map<string, string>();
   for (const r of rows) {
@@ -655,6 +736,17 @@ export function latestBy<T extends { fetched_at: string }>(rows: T[], key: (r: T
     if (cur === undefined || r.fetched_at > cur) newest.set(k, r.fetched_at);
   }
   return rows.filter((r) => newest.get(key(r)) === r.fetched_at);
+}
+
+/** Rows of the newest captured_at per key. */
+export function latestCapture<T extends { captured_at: string }>(rows: T[], key: (r: T) => string): T[] {
+  const newest = new Map<string, string>();
+  for (const r of rows) {
+    const k = key(r);
+    const cur = newest.get(k);
+    if (cur === undefined || r.captured_at > cur) newest.set(k, r.captured_at);
+  }
+  return rows.filter((r) => newest.get(key(r)) === r.captured_at);
 }
 
 /** Stored notes merged over the empty defaults (tolerates partial / older shapes). */
@@ -838,6 +930,16 @@ export function createSupabaseStore(db: SupabaseClient): SupabaseStore {
         selectIn(db, "site_shots", "brand_id", ids, ["brand_id", "page", "device"]),
         selectIn(db, "site_audits", "brand_id", ids, ["brand_id", "page"]),
       ]);
+      const [kwRows, weekPostRows, storyRows] = await Promise.all([
+        selectAll("keyword_volumes", byClient("keyword_volumes", ["keyword", "captured_at"])),
+        selectIn(db, "ig_week_posts", "brand_id", ids, ["posted_at", "shortcode"]),
+        selectIn(db, "ig_stories", "brand_id", ids, ["taken_at", "id"]),
+      ]);
+      const week = {
+        keywordVolumes: latestCapture(kwRows.map(mapKeywordVolume), (r) => r.keyword),
+        igWeekPosts: weekPostRows.map(mapIgWeekPost),
+        igStories: storyRows.map(mapIgStory),
+      };
       const webAds = {
         googleAdCreatives: gadRows.map(mapGoogleAdCreative),
         pageSpeed: psiRows.map(mapPageSpeed),
@@ -898,6 +1000,7 @@ export function createSupabaseStore(db: SupabaseClient): SupabaseStore {
         web,
         ...seo,
         ...webAds,
+        ...week,
         runs,
         notes,
         asOf,

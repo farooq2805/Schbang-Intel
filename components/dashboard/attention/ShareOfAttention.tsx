@@ -15,6 +15,8 @@ import { BAD, BORDER, BrandLogo, Card, GOOD, INK, LABEL, MUTED, MUTED_ON_DARK, N
 export interface ShareOfAttentionProps {
   d: ScreenProps["d"];
   go?: ScreenProps["go"];
+  /** Hide the blended donut/ranking (shown elsewhere, e.g. the Overview hero race) and fold the method note. */
+  compact?: boolean;
 }
 
 /** Where each channel's detail lives. */
@@ -183,10 +185,11 @@ function GapBar({ label, pct, color, bold }: { label: string; pct: number; color
 const ATT_CSS = `
 .si-att-grid{grid-template-columns:minmax(300px,1fr) minmax(0,2fr)}
 @media (max-width:960px){.si-att-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.si-att-acts{display:flex !important;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px !important;margin:0 -16px;padding:0 16px 6px;scroll-padding-inline:16px}.si-att-acts>*{flex:0 0 84%;scroll-snap-align:start}}
 @media (max-width:560px){.si-att-row{grid-template-columns:minmax(0,1fr) 52px !important;row-gap:4px !important}.si-att-row>button{grid-column:1 / -1 !important}}
 `;
 
-export default function ShareOfAttention({ d, go }: ShareOfAttentionProps) {
+export default function ShareOfAttention({ d, go, compact = false }: ShareOfAttentionProps) {
   const v = d.attention;
   if (!v || v.empty) return null;
   const legend = v.channels.find((c) => !c.empty)?.shares ?? [];
@@ -195,8 +198,8 @@ export default function ShareOfAttention({ d, go }: ShareOfAttentionProps) {
     <section style={SECTION} aria-labelledby="si-att-h">
       <SectionHead title={<span id="si-att-h">Share of attention</span>} sub={v.headline.body || v.headline.title} />
       <style>{ATT_CSS}</style>
-      <div style={{ display: "grid", gap: SP.l, alignItems: "stretch" }} className="si-att-grid">
-        <BlendPanel v={v} />
+      <div style={{ display: "grid", gap: SP.l, alignItems: "stretch" }} className={compact ? undefined : "si-att-grid"}>
+        {compact ? null : <BlendPanel v={v} />}
         <Card pad={SP.xl} style={{ display: "flex", flexDirection: "column", gap: SP.m, minWidth: 0 }}>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px" }}>
             {legend.map((s) => (
@@ -212,19 +215,20 @@ export default function ShareOfAttention({ d, go }: ShareOfAttentionProps) {
           {v.channels.map((c) => (
             <ChannelRow key={c.k} c={c} onGo={go && !c.empty ? () => go(SCREEN_FOR[c.k]) : undefined} />
           ))}
-          <p style={{ margin: 0, paddingTop: SP.s, borderTop: `1px solid ${BORDER}`, ...T.meta, fontWeight: 400, color: MUTED }}>
-            {[
-              v.blendedNote,
-              ...v.notes,
-              skipped.length ? "" : "Hover a bar for counts; click a channel for detail.",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-          </p>
+          {compact ? (
+            <details style={{ paddingTop: SP.s, borderTop: `1px solid ${BORDER}`, ...T.meta, color: MUTED }}>
+              <summary style={{ cursor: "pointer", fontWeight: 600 }}>How share of attention is measured</summary>
+              <p style={{ margin: `${SP.xs}px 0 0`, fontWeight: 400 }}>{[v.blendedNote, ...v.notes].filter(Boolean).join(" ")}</p>
+            </details>
+          ) : (
+            <p style={{ margin: 0, paddingTop: SP.s, borderTop: `1px solid ${BORDER}`, ...T.meta, fontWeight: 400, color: MUTED }}>
+              {[v.blendedNote, ...v.notes, skipped.length ? "" : "Hover a bar for counts; click a channel for detail."].filter(Boolean).join(" ")}
+            </p>
+          )}
         </Card>
       </div>
       {v.actions.length ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: SP.l }}>
+        <div className="si-att-acts" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: SP.l }}>
           {v.actions.map((a, i) => (
             <ActionCard key={a.title} n={i + 1} title={a.title} why={a.why} do={a.do} outcome={a.outcome} impact={a.impact} effort={a.effort} />
           ))}

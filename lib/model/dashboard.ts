@@ -832,6 +832,307 @@ export interface AttentionView {
   source: string;
 }
 
+// ---------------------------------------------------------------------------
+// This week on Instagram, keyword search volume, and the brand-vs-brand
+// scoreboard (Dashboard.week / .kw / .versus; NOT in GOLDEN_KEYS).
+// Built by lib/insights/week.ts, keywords.ts, versus.ts from
+// igWeekPosts / igStories / igProfiles, keywordVolumes / serpResults, and the
+// other computed views. Same genericity rule as above: scraped captions and
+// keyword-free copy go under `text` / `title` / `t`; brand names only from BrandRow.
+// ---------------------------------------------------------------------------
+
+/** A screen a card can deep-link to (components/dashboard/types.ts ScreenKey minus overview / locked). */
+export type DeepLink = "content" | "ads" | "ai" | "seo" | "comp" | "infl" | "web" | "plan";
+
+export type WeekFormatKey = "reel" | "carousel" | "image";
+
+/** A 7-day window. Derived from the capture date of igWeekPosts (this week = the 7 days ending on it). */
+export interface WeekWindow {
+  from: string; // YYYY-MM-DD
+  to: string; // YYYY-MM-DD, inclusive
+  label: string; // "16–22 Dec"
+}
+
+/** One brand's numbers for one week (own posts only; collabs are counted separately). */
+export interface WeekNumbers {
+  posts: number; // own posts (reel + carousel + image)
+  byFormat: Record<WeekFormatKey, number>;
+  collabs: number; // posts by other accounts with the brand as co-author
+  eng: number; // visible likes + comments on own posts
+  plays: number; // reel plays on own posts
+  avgEng: number | null; // eng / posts; null with no posts
+  engPer1k: number | null; // avgEng per 1,000 followers; null without followers or posts
+}
+
+export interface WeekBrandStat extends BrandSeries {
+  followers: number | null; // igProfiles
+  rank: number; // 1 = dominant this week (by the builder's ranking, see WeekView.rankBasis)
+  thisWeek: WeekNumbers;
+  lastWeek: WeekNumbers;
+  /** Week-on-week % change, integer; null when last week is 0 / missing. */
+  wow: { posts: number | null; eng: number | null; plays: number | null; avgEng: number | null };
+  wowLabel: { posts: string; eng: string; plays: string; avgEng: string }; // "+40%", "-12%", "new", "n/a"
+  collabEng: number; // likes + comments on this week's collabs (shown apart from own eng)
+  stories: number; // stories live at capture (a 24-hour snapshot, not a weekly count)
+  hiddenLikes: number; // own posts this week with likes hidden (their likes count as 0 in eng)
+  bestFormat: WeekFormatKey | null; // format with the highest avg engagement this week
+}
+
+/** One post as a visual card. */
+export interface WeekPostView extends BrandSeries {
+  shortcode: string;
+  url: string;
+  img: string | null; // "/demo/..." or Storage URL; null when no thumbnail
+  format: WeekFormatKey;
+  formatLabel: string; // "Reel", "Carousel (6)", "Image"
+  postedAt: string; // ISO
+  dayLabel: string; // "Sat 20 Dec"
+  thisWeek: boolean;
+  collab: boolean;
+  owner: string; // posting handle (no @)
+  paid: boolean;
+  likes: number | null; // null = hidden
+  comments: number;
+  plays: number | null;
+  eng: number; // visible likes + comments
+  engPer1k: number | null; // eng per 1,000 brand followers
+  multiple: number | null; // eng / the brand's own median eng over both weeks, 1 dp; null when the median is 0
+  multipleLabel: string; // "34x median", "n/a"
+  metricLabel: string; // headline metric for the card: "744K plays", "1.9K likes"
+  text: string; // caption (scraped, quoted as-is)
+}
+
+/** The brand that won the week, with the reason in plain words. */
+export interface WeekDominant extends BrandSeries {
+  title: string; // "<Brand> owned the week"
+  reason: string; // "Most engagement (25.1K) and the biggest reel (744K plays)"
+  stats: Metric[]; // 2-4 proof numbers
+  post: WeekPostView | null; // its best post this week
+}
+
+/** Which format wins for one brand this week. */
+export interface WeekFormatLeader extends BrandSeries {
+  winner: WeekFormatKey | null;
+  cells: { k: WeekFormatKey; label: string; posts: number; avgEng: number | null; avgLabel: string; best: boolean; w: string }[]; // w: CSS width vs the row max
+}
+
+export interface WeekStoryThumb {
+  id: string;
+  img: string | null;
+  at: string; // ISO taken_at
+  timeLabel: string; // "13:39"
+  media: "image" | "video";
+  stickers: string[]; // sticker kinds
+  hasLink: boolean;
+}
+
+export interface WeekStoryBrand extends BrandSeries {
+  n: number; // stories live at capture
+  video: number;
+  image: number;
+  withLink: number;
+  withMusic: number;
+  withFeedPost: number; // reshared feed posts
+  stickers: { k: string; n: number }[];
+  spanHours: number | null; // hours between the first and last story (cadence), 1 dp
+  cadenceLabel: string; // "15 in 2 h", "1 story", "none live"
+  thumbs: WeekStoryThumb[];
+}
+
+export interface WeekStoriesPanel {
+  empty: boolean;
+  capturedLabel: string; // "Live at 22 Dec, 15:00 UTC (last 24 h)"
+  brands: WeekStoryBrand[]; // every brand, client first
+  leader: string; // short name with the most stories ("" when none)
+  note: string; // "Instagram shows no public story views: counts, cadence and stickers only."
+}
+
+export interface WeekView {
+  empty: boolean;
+  thisWeek: WeekWindow;
+  lastWeek: WeekWindow;
+  headline: { title: string; body: string };
+  rankBasis: string; // how `rank` / dominant is decided, one line
+  brands: WeekBrandStat[]; // client first, then BrandRow.sort
+  dominant: WeekDominant | null;
+  formats: WeekFormatLeader[]; // one per brand
+  formatTotals: { k: WeekFormatKey; label: string; posts: number; avgEng: number | null; avgLabel: string }[]; // all brands, this week
+  outliers: WeekPostView[]; // this week, >= 2x the brand's median or top by engagement per follower, biggest first
+  posts: WeekPostView[]; // every post this week (own + collab), newest first
+  stories: WeekStoriesPanel;
+  insights: Insight[];
+  actions: Action[];
+  notes: string[]; // samples, hidden likes, collabs counted apart
+  source: string;
+}
+
+/** One keyword with Keyword Planner metrics, joined with page-one ranks where the keyword was also searched. */
+export interface KeywordRowView {
+  keyword: string; // lower-case search term
+  group: "seed" | "brand" | "category" | "trend";
+  groupLabel: string; // "Seed", "Brand term", "Category", "Trends query"
+  brand: BrandSeries | null; // the tracked brand the keyword names (brand terms)
+  volume: number | null; // avg monthly searches; null = Google had no data
+  volumeLabel: string; // "110K", "no data"
+  w: string; // CSS width vs the biggest keyword in the list
+  cpc: number | null; // USD
+  cpcLabel: string; // "$0.05", "n/a"
+  competition: "LOW" | "MEDIUM" | "HIGH" | null; // ad competition
+  competitionIndex: number | null;
+  difficulty: number | null;
+  intent: string | null;
+  trend: "rising" | "falling" | "flat" | null;
+  mom: number | null; // %
+  yoy: number | null; // %
+  yoyLabel: string; // "+82%", "n/a"
+  spark: number[]; // monthly volumes, oldest first
+  sparkMonths: string[]; // "YYYY-MM" aligned with spark
+  /** Page-one top 3 for the keyword when it is in serpResults; [] when not searched. */
+  top3: { pos: number; domain: string; short: string | null; me: boolean; color: string | null }[];
+  serpTracked: boolean; // the keyword has page-one data
+  clientRank: number | null; // client's best organic position on page one
+  clientTop3: boolean;
+  opportunity: boolean; // high volume and the client is not in the top 3
+}
+
+/** A group of related keywords (e.g. every "muesli" term) with total demand. */
+export interface KeywordCluster {
+  k: string; // stable id
+  label: string; // head term: "muesli"
+  keywords: number;
+  volume: number; // sum of monthly volumes
+  volumeLabel: string;
+  share: number; // % of all keyword demand, integer
+  w: string;
+  top: { keyword: string; volume: number; volumeLabel: string }[]; // biggest first, up to 5
+  clientTop3: number; // keywords in the cluster where the client is in the top 3 (of those with page-one data)
+  tracked: number; // keywords in the cluster with page-one data
+}
+
+/** Monthly searches for a brand's own name and product terms: a brand-awareness proxy. */
+export interface BrandDemand extends BrandSeries {
+  volume: number; // sum over the brand's terms
+  volumeLabel: string;
+  share: number; // % of all tracked-brand search demand, integer
+  w: string;
+  rank: number;
+  terms: { keyword: string; volume: number; volumeLabel: string }[]; // biggest first
+  yoy: number | null; // volume-weighted yearly change of the brand's terms, integer %
+  yoyLabel: string;
+}
+
+export interface KeywordOpportunity {
+  keyword: string;
+  volume: number;
+  volumeLabel: string;
+  intent: string | null;
+  cpcLabel: string;
+  leader: string | null; // short name / domain holding #1 when known
+  clientRank: number | null;
+  why: string;
+  do: string;
+  outcome: string;
+}
+
+/**
+ * A labelled, user-adjustable scenario: "if X% of these searchers also ask an
+ * AI assistant". NOT a measurement: no AI-assistant search volume is
+ * published for this market.
+ */
+export interface AiSearchScenario {
+  label: string; // "Scenario, not measured"
+  basis: number; // monthly Google searches the scenario applies to
+  basisLabel: string;
+  defaultPct: number; // default share assumption, e.g. 10
+  minPct: number;
+  maxPct: number;
+  stepPct: number;
+  defaultResult: number; // basis * defaultPct / 100, rounded
+  defaultResultLabel: string;
+  note: string; // why it is a scenario
+}
+
+export interface KeywordView {
+  empty: boolean;
+  headline: { title: string; body: string };
+  capturedLabel: string; // "22 Dec 2026"
+  total: { volume: number; volumeLabel: string; keywords: number; noData: number }; // total addressable monthly searches (non-brand)
+  seedTotal: { volume: number; volumeLabel: string; keywords: number };
+  rows: KeywordRowView[]; // biggest volume first
+  clusters: KeywordCluster[];
+  brandDemand: BrandDemand[]; // every brand, biggest first
+  opportunities: KeywordOpportunity[];
+  ai: AiSearchScenario;
+  insights: Insight[];
+  actions: Action[];
+  notes: string[];
+  source: string; // "Google Keyword Planner, India, English, avg monthly searches; via Apify, 22 Dec 2026"
+}
+
+export type VersusChannelKey = "instagram" | "meta" | "gads" | "organic" | "branded" | "ai" | "speed" | "attention";
+
+/** One brand's value on one channel of the scoreboard. */
+export interface VersusCell extends BrandSeries {
+  v: number | null; // raw value; null = no data
+  label: string; // "25.1K eng", "12 ads", "n/a"
+  rank: number | null; // 1 = best on this channel
+  winner: boolean;
+  w: string; // CSS width vs the channel's best
+}
+
+export interface VersusChannel {
+  k: VersusChannelKey;
+  label: string; // "Instagram this week"
+  basis: string; // what is compared, one line
+  source: SourceTag;
+  higherIsBetter: boolean;
+  cells: VersusCell[]; // every brand, client first
+  winner: string; // short name of the leader ("" when empty)
+  clientRank: number | null;
+  clientLabel: string;
+  gapLabel: string; // "Leader has 3.2x", "You lead", ""
+  screen: DeepLink;
+  empty: boolean;
+}
+
+/** One competitor's biggest edge over the client, with proof and a picture. */
+export interface VersusEdge extends BrandSeries {
+  channel: VersusChannelKey;
+  title: string; // "<Brand> gets 3x your reel plays"
+  proof: { label: string; them: string; us: string }; // the metric side by side
+  img: string | null; // a post thumbnail, ad preview or site screenshot ("/demo/...")
+  imgKind: "post" | "ad" | "site" | "none";
+  text: string; // caption / headline of the pictured item (scraped, quoted as-is)
+  why: string;
+  do: string;
+  outcome: string;
+  screen: DeepLink;
+  screenLabel: string; // "See the content"
+}
+
+export interface VersusHero extends BrandSeries {
+  title: string; // "<Brand> won this week"
+  body: string;
+  stat: Metric;
+  img: string | null;
+  text: string; // caption of the pictured post (scraped)
+  screen: DeepLink;
+}
+
+export interface VersusView {
+  empty: boolean;
+  headline: { title: string; body: string };
+  channels: VersusChannel[];
+  record: { wins: number; losses: number; channels: number; winLabels: string[]; lossLabels: string[] }; // client's #1 vs not-#1 channels
+  overall: (BrandSeries & { rank: number; wins: number; avgRank: number | null })[]; // brands by channels won
+  edges: VersusEdge[]; // one per competitor
+  hero: VersusHero | null; // this week's winner
+  insights: Insight[];
+  actions: Action[];
+  notes: string[];
+  source: string;
+}
+
 export interface Dashboard {
   // --- keys checked against golden.json (GOLDEN_KEYS) ---
   items: Item[];
@@ -878,6 +1179,9 @@ export interface Dashboard {
   gads: GoogleAdsView; // Google Ads by platform on the Ads screen (not in GOLDEN_KEYS)
   site: SiteView; // Website speed, screenshots, technical SEO on the Web screen (not in GOLDEN_KEYS)
   attention: AttentionView; // Share of attention on the Overview screen (not in GOLDEN_KEYS)
+  week: WeekView; // This week on Instagram, all formats + stories (Content screen; not in GOLDEN_KEYS)
+  kw: KeywordView; // Keyword search volume (SEO screen; not in GOLDEN_KEYS)
+  versus: VersusView; // Brand-vs-brand scoreboard for the competitor-first Overview (not in GOLDEN_KEYS)
 }
 
 export const GOLDEN_KEYS = [
