@@ -535,6 +535,303 @@ export interface GoodFitView {
   source: string; // "Instagram reels for 6 hashtags and their owners' profiles, pulled 22 Dec 2026 via Apify"
 }
 
+// ---------------------------------------------------------------------------
+// Shared pieces for the Google Ads, Site and Share-of-attention views
+// (Dashboard.gads / .site / .attention; NOT in GOLDEN_KEYS).
+//
+// Genericity: lib/insights/golden.test.ts renames the client and a competitor
+// and fails if an old name survives anywhere except under free-text keys
+// (text, title, t, q, cap, excerpt, link, ...). So: scraped copy (ad headlines,
+// page titles, quoted evidence) goes under `title` / `text` / `t`; everything
+// else is built from BrandRow fields.
+// ---------------------------------------------------------------------------
+
+export type Level = "low" | "medium" | "high";
+
+/** Where a number comes from: measured from the data, or an analyst/expert judgement. */
+export type SourceTag = "measured" | "estimate";
+
+/** A brand as a chart series. */
+export interface BrandSeries {
+  brand: string; // BrandRow.name
+  short: string;
+  logo: string;
+  me: boolean; // the client
+  color: string; // series colour (client primary for the client, a neutral SERIES colour otherwise)
+}
+
+/** A prescriptive move: do X -> expected outcome Y. */
+export interface Action {
+  title: string; // short imperative: "Put COD + price in every Search headline"
+  why: string; // the evidence, one line, with numbers from the data
+  do: string; // the concrete step
+  outcome: string; // expected result, hedged ("more clicks from price shoppers"); never an invented number
+  effort: Level;
+  impact: Level;
+}
+
+/** A website fix (Site screen). */
+export interface Fix {
+  title: string;
+  evidence: string; // "Mobile LCP 4.1 s (lab) vs 1.9 s for <competitor>"
+  do: string;
+  outcome: string;
+  impact: Level;
+  effort: Level;
+  source: SourceTag;
+  page?: SitePageKey; // the page it applies to, when one
+}
+
+/** A share of a whole (one brand within a channel), shares sum to 100 per channel. */
+export interface ShareCell extends BrandSeries {
+  n: number; // raw count / value behind the share
+  v: string; // display of the raw value ("12 ads", "3 of 16 keywords")
+  pct: number; // 0-100, integer, largest-remainder rounded so a channel sums to 100 (0 when the channel is empty)
+  label: string; // "22%"
+  w: string; // CSS width relative to 100% ("22%")
+}
+
+// ---------------------------------------------------------------------------
+// Google Ads by platform (Dashboard.gads, lib/insights/gads.ts, rows: googleAdCreatives)
+// Source: Google Ads Transparency Center, India, platform filters SEARCH /
+// YOUTUBE / SHOPPING, latest up to 30 per platform per brand (capped
+// samples, not totals). No spend, impressions or campaign type.
+// ---------------------------------------------------------------------------
+
+export type GadPlatformKey = "SEARCH" | "YOUTUBE" | "SHOPPING";
+export type GadFormatKey = "TEXT" | "IMAGE" | "VIDEO";
+
+export interface GadCount {
+  k: string; // platform or format key
+  label: string; // "Search", "YouTube", "Shopping" / "Text", "Image", "Video"
+  n: number;
+  pct: number; // share of the brand's sampled creatives, integer
+  w: string; // CSS width
+  capped?: boolean; // platform pull hit the 30 cap: real count is higher ("30+")
+  display: string; // "30+", "12"
+}
+
+export interface GadBrandTotals extends BrandSeries {
+  n: number; // unique creatives in the sample
+  display: string; // "37" or "37+" when any platform was capped
+  capped: boolean;
+  byPlatform: GadCount[]; // SEARCH, YOUTUBE, SHOPPING order; a creative can count in several
+  byFormat: GadCount[]; // TEXT, IMAGE, VIDEO order; sums to n
+  medDays: number | null; // median served days
+  maxDays: number;
+  alwaysOn: number; // creatives served >= ALWAYS_ON_DAYS (see method)
+  burst: number; // creatives served <= BURST_DAYS
+  live: number; // last shown within 7 days of asOf
+  newestLabel: string; // first_shown of the newest creative, "9 Dec 2026"
+  empty: boolean; // no creatives found (e.g. brand runs no Google ads)
+  emptyReason?: string; // "No ads found on its domains in the Transparency Center"
+}
+
+/** Served-days distribution per brand. */
+export interface GadLongevity {
+  buckets: { k: string; label: string; min: number; max: number | null }[]; // e.g. "1-7d", "8-30d", "31-90d", "91-365d", "1y+"
+  rows: (BrandSeries & { counts: number[]; segs: Seg[]; alwaysOnPct: string; burstPct: string })[];
+  note: string; // "Days served as Google reports them; burst = <= 14 days, always-on = 90+ days"
+}
+
+/** Creatives first shown per month, per brand (recency / launch cadence). */
+export interface GadTimeline {
+  months: { k: string; label: string }[]; // k "2026-06", label "Jun 26"; oldest first
+  rows: (BrandSeries & { counts: number[] })[]; // counts align with months
+  max: number; // largest single count (for bar scaling)
+  note: string;
+}
+
+export interface GadCreativeView {
+  id: string; // creative_id
+  brand: string;
+  short: string;
+  logo: string;
+  me: boolean;
+  format: GadFormatKey;
+  formatLabel: string;
+  platforms: GadPlatformKey[];
+  platformLabels: string[];
+  image: string | null; // local /demo/... preview; null for text ads (render the copy as a search-ad card)
+  title: string; // headline (scraped)
+  text: string; // description (scraped)
+  cta: string | null;
+  dest: string | null; // landing host + path, "yogabars.in/collections/plant-protein"
+  days: number;
+  daysLabel: string; // "193 days"
+  firstLabel: string; // "17 Dec 2025"
+  lastLabel: string;
+  live: boolean;
+  link: string; // Transparency Center library URL
+  video: string | null; // YouTube watch URL (link out only)
+  variations: number;
+  themes: string[]; // GadTheme.k values matched in the copy
+}
+
+/** A message / offer theme found in ad copy (search ads first of all). */
+export interface GadTheme {
+  k: string; // "discount" | "cod" | "protein_grams" | "price" | "free_shipping" | "no_sugar" | ...
+  label: string; // "Discounts & % off"
+  total: number; // creatives using it, all brands
+  byBrand: (BrandSeries & { n: number; pct: number; label: string; w: string })[]; // pct of that brand's text creatives
+  clientN: number;
+  leader: string; // short name of the brand that uses it most (by pct)
+  examples: { short: string; t: string }[]; // up to 3 headlines quoting it
+}
+
+export interface GoogleAdsView {
+  empty: boolean;
+  headline: { title: string; body: string };
+  stats: StatTile[]; // 4 hero tiles
+  brands: GadBrandTotals[]; // client first, then BrandRow.sort
+  platforms: { k: GadPlatformKey; label: string; n: number }[]; // totals across brands
+  formats: { k: GadFormatKey; label: string; n: number }[];
+  longevity: GadLongevity;
+  timeline: GadTimeline;
+  gallery: GadCreativeView[]; // all creatives, client first then longest-served
+  themes: GadTheme[]; // most used first
+  insights: Insight[];
+  actions: Action[]; // prescriptive: do X -> outcome Y
+  notes: string[]; // honesty notes: cap, no spend/impressions/PMax labels, platform filter caveat, brands with no ads
+  method: { alwaysOn: string; burst: string; themes: string };
+  source: string; // "Google Ads Transparency Center, India, pulled 22 Dec 2026; latest up to 30 per platform per brand"
+}
+
+// ---------------------------------------------------------------------------
+// Website: speed, screenshots, technical SEO (Dashboard.site, lib/insights/site.ts,
+// rows: pageSpeed, siteShots, siteAudits). PageSpeed = Google's official API
+// (lab = Lighthouse simulation, field = Chrome UX Report real users).
+// ---------------------------------------------------------------------------
+
+export type SitePageKey = "home" | "plp" | "search" | "pdp";
+export type CheckState = "pass" | "warn" | "fail" | "na";
+export type MetricState = "good" | "ni" | "poor" | "na"; // Google thresholds: good / needs improvement / poor
+
+export interface LhScores {
+  perf: number | null; // 0-100; null = "n/a" (audit failed or not run)
+  a11y: number | null;
+  bp: number | null;
+  seo: number | null;
+}
+
+export interface CwvMetric {
+  k: "lcp" | "inp" | "cls" | "fcp" | "ttfb" | "tbt" | "si";
+  label: string; // "LCP"
+  n: number | null; // ms, or unitless for CLS
+  v: string; // "2.4 s", "0.04", "n/a"
+  state: MetricState;
+}
+
+export interface SiteScorecard extends BrandSeries {
+  url: string; // home page scored
+  domain: string;
+  blocked: boolean; // site refused automated capture
+  mobile: LhScores; // home page
+  desktop: LhScores;
+  lab: CwvMetric[]; // mobile home lab metrics (LCP, TBT, CLS, FCP, SI)
+  field: CwvMetric[]; // real-user metrics (LCP, INP, CLS, FCP, TTFB); [] when Google has no field data
+  fieldOverall: string | null; // "FAST" | "AVERAGE" | "SLOW"
+  fieldNote: string; // "Real users, last 28 days (Chrome UX Report)" / "No real-user data for this URL"
+  pages: { page: SitePageKey; label: string; url: string; mobile: LhScores | null; desktop: LhScores | null }[];
+  topOpportunities: { t: string; savings: string }[]; // mobile home, biggest savings first (scraped PSI titles under `t`)
+  note?: string; // legacy domain note, n/a explanation
+}
+
+export interface SiteShotView extends BrandSeries {
+  page: SitePageKey;
+  pageLabel: string; // "Home", "Product listing", "Search: protein bar", "Product page"
+  device: "desk" | "mob";
+  fold: string | null; // local /demo/... path
+  full: string | null;
+  url: string;
+  blocked: boolean;
+}
+
+export interface CheckDef {
+  k: string; // "title" | "meta_desc" | "h1" | "canonical" | "og" | "jsonld" | "img_alt" | "lazy" | "viewport" | "sitemap" | "hreflang" | ...
+  label: string; // "Meta description"
+  why: string; // one line: why it matters
+}
+
+export interface CheckMatrix {
+  checks: CheckDef[];
+  rows: (BrandSeries & { cells: { k: string; state: CheckState; v: string }[]; pass: number; of: number })[]; // cells align with checks
+  note: string; // which pages were read, MuscleBlaze-style blocked note
+}
+
+export interface SchemaMatrix {
+  types: string[]; // JSON-LD @types found on any brand, most common first
+  rows: (BrandSeries & { has: boolean[]; n: number; blocked: boolean })[]; // has aligns with types
+  note: string;
+}
+
+/** Client vs competitors on one dimension. */
+export interface SiteH2H {
+  k: "speed" | "search" | "plp" | "ux" | "tech" | "schema";
+  label: string; // "Speed", "Search", "Product listing", "UI/UX", "Technical SEO", "Schema"
+  source: SourceTag;
+  sourceLabel: string; // "Measured" | "Expert review, estimate"
+  clientScore: number | null; // 0-100 on this dimension
+  rows: (BrandSeries & { score: number | null; label: string; w: string })[]; // every brand, client first
+  verdict: "ahead" | "behind" | "level" | "na";
+  theyBetter: { short: string; t: string }[]; // what a competitor does better, with the evidence
+  weBetter: { t: string }[]; // what the client does better
+}
+
+export interface SiteView {
+  empty: boolean;
+  headline: { title: string; body: string };
+  stats: StatTile[];
+  pages: { k: SitePageKey; label: string }[];
+  scorecards: SiteScorecard[]; // client first
+  shots: SiteShotView[];
+  checks: CheckMatrix;
+  schema: SchemaMatrix;
+  h2h: SiteH2H[];
+  fixes: Fix[]; // prescriptive, highest impact first
+  insights: Insight[];
+  notes: string[]; // n/a audits, legacy domains, blocked site, estimate labels
+  method: { scores: string; cwv: string; checks: string; estimate: string };
+  source: string;
+}
+
+// ---------------------------------------------------------------------------
+// Share of attention (Dashboard.attention, lib/insights/attention.ts)
+// One share per brand per channel, from rows the dataset already holds:
+// googleAdCreatives (Search / YouTube / Shopping), metaAds, serpResults
+// (organic top 3), igPosts / igProfiles (Instagram engagement), aiAnswers.
+// ---------------------------------------------------------------------------
+
+export type AttentionChannelKey = "gsearch" | "youtube" | "shopping" | "meta" | "organic" | "instagram" | "ai";
+
+export interface AttentionChannel {
+  k: AttentionChannelKey;
+  label: string; // "Google Search ads"
+  basis: string; // what is counted: "Search ads in sample (latest up to 30 per brand)"
+  source: SourceTag;
+  total: number;
+  shares: ShareCell[]; // every brand, client first; pct sums to 100 (all 0 when empty)
+  leader: string; // short name with the biggest share ("" when empty)
+  clientPct: number;
+  clientRank: number | null; // 1 = biggest share
+  empty: boolean;
+  note?: string; // cap / sample caveat
+}
+
+export interface AttentionView {
+  empty: boolean;
+  headline: { title: string; body: string };
+  channels: AttentionChannel[];
+  /** Equal-weight average of the non-empty channel shares per brand (sums to 100). */
+  blended: (ShareCell & { rank: number })[];
+  blendedNote: string; // "Equal-weight average of 7 channel shares. An index, not an audience number."
+  gaps: { k: AttentionChannelKey; label: string; clientPct: number; leader: string; leaderPct: number }[]; // biggest client gaps first
+  insights: Insight[];
+  actions: Action[];
+  notes: string[];
+  source: string;
+}
+
 export interface Dashboard {
   // --- keys checked against golden.json (GOLDEN_KEYS) ---
   items: Item[];
@@ -578,6 +875,9 @@ export interface Dashboard {
   plan: PlanView;
   seo: SeoView; // SEO & search screen (not in GOLDEN_KEYS)
   goodFit: GoodFitView; // Good-fit influencers on the Influencers screen (not in GOLDEN_KEYS)
+  gads: GoogleAdsView; // Google Ads by platform on the Ads screen (not in GOLDEN_KEYS)
+  site: SiteView; // Website speed, screenshots, technical SEO on the Web screen (not in GOLDEN_KEYS)
+  attention: AttentionView; // Share of attention on the Overview screen (not in GOLDEN_KEYS)
 }
 
 export const GOLDEN_KEYS = [

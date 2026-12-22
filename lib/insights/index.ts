@@ -2,14 +2,17 @@ import type { Dashboard } from "@/lib/model/dashboard";
 import type { Dataset } from "@/lib/model/rows";
 import { buildAds } from "./ads";
 import { buildAi } from "./ai";
+import { buildAttention } from "./attention";
 import { buildClient } from "./client";
 import { buildCompetitors } from "./competitors";
 import { buildCreatives } from "./creatives";
+import { buildGoogleAds } from "./gads";
 import { buildInfluencers } from "./influencers";
 import { buildOverview } from "./overview";
 import { buildPlan } from "./plan";
 import { buildProspects } from "./prospects";
 import { buildSeo } from "./seo";
+import { buildSite } from "./site";
 import { buildSocial } from "./social";
 import { buildWeb } from "./web";
 
@@ -41,5 +44,8 @@ export function buildDashboard(ds: Dataset): Dashboard {
     plan: buildPlan(ds),
     seo: buildSeo(ds),
     goodFit: buildProspects(ds),
+    gads: buildGoogleAds(ds),
+    site: buildSite(ds),
+    attention: buildAttention(ds),
   };
 }

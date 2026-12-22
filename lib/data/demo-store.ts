@@ -31,6 +31,10 @@ export const OPTIONAL_ARRAY_KEYS = [
   "trendRegions",
   "trendQueries",
   "prospects",
+  "googleAdCreatives",
+  "pageSpeed",
+  "siteShots",
+  "siteAudits",
 ] as const satisfies readonly (keyof Dataset)[];
 
 /** Fills the optional arrays (and client.seo_keywords / discovery_hashtags) with [] when absent. Mutates and returns `d`. */
@@ -44,6 +48,9 @@ export function withDatasetDefaults<T extends Record<string, unknown>>(d: T): T 
   }
   return d;
 }
+
+/** Optional arrays whose rows carry a brand_id (checked when present). */
+const BRAND_KEYED_OPTIONAL = ["googleAdCreatives", "pageSpeed", "siteShots", "siteAudits"] as const;
 
 export function demoRoot(): string {
   return path.join(process.cwd(), "data", "demo");
@@ -67,8 +74,8 @@ export function assertDataset(v: unknown, source = "dataset"): asserts v is Data
   const brands = d.brands as { id?: unknown; client_id?: unknown; is_client?: unknown }[];
   if (brands.filter((b) => b.is_client === true).length !== 1) fail("exactly one brand must have is_client = true");
   const ids = new Set(brands.map((b) => b.id));
-  for (const k of ["igProfiles", "igPosts", "metaAds", "googleAds", "taggedPosts", "web"] as const) {
-    for (const row of d[k] as { brand_id?: unknown }[]) {
+  for (const k of ["igProfiles", "igPosts", "metaAds", "googleAds", "taggedPosts", "web", ...BRAND_KEYED_OPTIONAL] as const) {
+    for (const row of (d[k] ?? []) as { brand_id?: unknown }[]) {
       if (!ids.has(row.brand_id)) fail(`${k} row has unknown brand_id ${String(row.brand_id)}`);
     }
   }

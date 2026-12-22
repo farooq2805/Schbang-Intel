@@ -7,6 +7,7 @@
  * d.overview (hero copy, tiles, winning, losing), d.items, d.comp.
  */
 import type { Comp, Dashboard, Item, StatTile as StatTileView } from "@/lib/model/dashboard";
+import ShareOfAttention from "../attention/ShareOfAttention";
 import CreativeCard from "../CreativeCard";
 import type { ScreenProps } from "../types";
 import {
@@ -234,6 +235,8 @@ export default function OverviewScreen({ d, go, open }: ScreenProps) {
           </StatGrid>
         ) : null}
       </DarkPanel>
+
+      <ShareOfAttention d={d} go={go} />
 
       {best.length ? (
         <section style={SECTION}>

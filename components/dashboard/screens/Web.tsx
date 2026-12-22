@@ -3,9 +3,13 @@
 /**
  * Website & business screen (prototype webS): finance and homepage tiles
  * (d.web), detected martech, business insights, Meta ad destinations and the
- * Core Web Vitals placeholder.
+ * Core Web Vitals placeholder (shown only while d.site is empty). The site
+ * audit (components/dashboard/site/SiteAudit.tsx, d.site) leads the screen;
+ * while it is present the homepage tiles (d.web.site: scripts, images, HTML
+ * size) are hidden because the audit covers them with competitor context.
  */
 import type { StatTile as StatTileView } from "@/lib/model/dashboard";
+import SiteAudit from "../site/SiteAudit";
 import type { ScreenProps } from "../types";
 import {
   BAD,
@@ -57,7 +61,7 @@ function Tiles({ tiles }: { tiles: StatTileView[] }) {
   );
 }
 
-export default function WebScreen({ d }: ScreenProps) {
+export default function WebScreen({ d, open }: ScreenProps) {
   const web = d.web ?? { finance: [], site: [], martech: [], domain: "" };
   const domain = web.domain || "the website";
   const productsLabel = web.domain ? `Products on ${web.domain}` : "";
@@ -70,17 +74,20 @@ export default function WebScreen({ d }: ScreenProps) {
   ]
     .filter(Boolean)
     .join("; ");
+  const siteReady = d.site?.empty === false;
   return (
     <div className={SCREEN_CLASS} style={SCREEN}>
+      <SiteAudit d={d} open={open} />
       {web.finance.length ? (
         <section style={SECTION}>
+          {siteReady ? <H2 title="Business signals" sub="Financials and where ad money sends people" /> : null}
           <Tiles tiles={web.finance} />
           {finLine ? (
             <span style={{ ...T.meta, color: MUTED }}>Source: {finLine.charAt(0).toUpperCase() + finLine.slice(1)}.</span>
           ) : null}
         </section>
       ) : null}
-      {web.site.length ? (
+      {web.site.length && !siteReady ? (
         <section style={SECTION}>
           <Tiles tiles={web.site} />
           {web.domain ? (
@@ -120,12 +127,14 @@ export default function WebScreen({ d }: ScreenProps) {
           </div>
         ))}
       </Card>
-      <Card style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
-        <H3>Core Web Vitals</H3>
-        <span style={{ ...T.body, color: MUTED }}>
-          Adds Google PageSpeed scores once a Google API key is connected. Keyword positions are on the SEO &amp; search screen.
-        </span>
-      </Card>
+      {siteReady ? null : (
+        <Card style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
+          <H3>Core Web Vitals</H3>
+          <span style={{ ...T.body, color: MUTED }}>
+            Adds Google PageSpeed scores once a Google API key is connected. Keyword positions are on the SEO &amp; search screen.
+          </span>
+        </Card>
+      )}
     </div>
   );
 }

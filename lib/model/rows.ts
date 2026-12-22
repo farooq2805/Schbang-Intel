@@ -374,6 +374,154 @@ export interface ProspectRow {
   fetched_at: string; // ISO
 }
 
+// ---------------------------------------------------------------------------
+// Google Ads by platform, website speed, screenshots and technical SEO
+// (supabase/migrations/003_gads_site.sql; demo rows: scripts/build-demo-web-ads.ts)
+// ---------------------------------------------------------------------------
+
+/** Google Ads Transparency Center platform filter the creative was found under. */
+export type GadPlatform = "SEARCH" | "YOUTUBE" | "SHOPPING";
+export type GadFormat = "TEXT" | "IMAGE" | "VIDEO";
+
+/**
+ * One Google Ads Transparency creative, pulled per platform
+ * (silva95gustavo~google-ads-scraper, region IN, platform filter
+ * SEARCH / YOUTUBE / SHOPPING, results capped at 30 per domain per platform:
+ * counts are "latest up to 30 per platform", never totals). A creative found
+ * under several platform filters is one row with several `platforms`.
+ * Transparency Center has no spend, impressions or campaign type (Performance
+ * Max / Demand Gen are not labelled). Separate from `GoogleAdRow` (the older
+ * all-format pull the golden output is built from). Primary key creative_id.
+ */
+export interface GoogleAdCreativeRow {
+  creative_id: string;
+  brand_id: string;
+  advertiser_id: string;
+  advertiser_name: string; // legal entity, e.g. "Sproutlife Foods private Limited"
+  format: GadFormat;
+  platforms: GadPlatform[]; // platform filters it appeared under, in SEARCH, YOUTUBE, SHOPPING order
+  first_shown: string; // ISO
+  last_shown: string; // ISO
+  served_days: number; // Google's numServedDays
+  headline: string; // first variation's headline ("" when none, e.g. image-only)
+  description: string; // first variation's description / body ("" when none)
+  headlines: string[]; // every distinct variation headline
+  descriptions: string[]; // every distinct variation description / body
+  variations: number; // variations Google listed
+  click_url: string | null; // first variation's landing URL as shown ("www.yogabars.in/")
+  cta: string | null; // "Shop Now" when Google exposes one
+  video_url: string | null; // YouTube watch URL for video creatives (a link, never embedded media)
+  image_path: string | null; // local preview "/demo/<client>/gads/<creative_id>.jpg" or stored URL; null for text ads
+  library_url: string; // adstransparency.google.com creative page
+  captured_at: string;
+}
+
+export type SitePage = "home" | "plp" | "search" | "pdp";
+export type CwvCategory = "FAST" | "AVERAGE" | "SLOW";
+
+/** A real-user (CrUX) percentile with Google's category. */
+export interface FieldMetric {
+  p: number; // 75th percentile: ms, or unitless for CLS
+  category: CwvCategory | string;
+}
+
+/**
+ * One Google PageSpeed Insights run (official API; Lighthouse lab data plus
+ * Chrome UX Report field data when Google has enough traffic). One row per
+ * brand x url x strategy. `ok` false = Google did not finish the audit: show
+ * "n/a", never a zero.
+ */
+export interface PageSpeedRow {
+  brand_id: string;
+  page: "home" | "plp" | "pdp";
+  url: string;
+  final_url: string | null;
+  /** false for a brand's legacy / secondary domain (e.g. an old domain that is not the main shop). */
+  primary_domain: boolean;
+  strategy: "mobile" | "desktop";
+  ok: boolean;
+  error: string | null;
+  /** Lighthouse category scores 0-100; null when not reported. */
+  perf: number | null;
+  a11y: number | null;
+  bp: number | null; // best practices
+  seo: number | null;
+  /** Lab metrics (simulated load). */
+  lab: {
+    fcp_ms: number | null;
+    lcp_ms: number | null;
+    cls: number | null;
+    tbt_ms: number | null;
+    si_ms: number | null; // speed index
+    tti_ms: number | null;
+  } | null;
+  /** Real-user field data (CrUX, 28 days); null when Google has none for the URL. */
+  field: {
+    lcp_ms: FieldMetric | null;
+    inp_ms: FieldMetric | null;
+    cls: FieldMetric | null;
+    fcp_ms: FieldMetric | null;
+    ttfb_ms: FieldMetric | null;
+    overall: CwvCategory | string | null;
+    origin_fallback: boolean; // true = whole-site data, not this URL
+  } | null;
+  opportunities: { id: string; title: string; savings_ms: number | null; savings_bytes: number | null; display: string | null }[];
+  failed_audits: { id: string; title: string; category: string }[];
+  lighthouse_version: string | null;
+  captured_at: string;
+}
+
+/**
+ * Screenshot of one page on one device. fold = first screen (1280x800 desktop,
+ * 390x844 mobile); full = whole page downscaled. `blocked` = the site refused
+ * automated capture (paths are then null). Primary key (brand_id, page, device).
+ */
+export interface SiteShotRow {
+  brand_id: string;
+  page: SitePage; // search = on-site search for the category term
+  device: "desk" | "mob";
+  url: string;
+  fold_path: string | null; // "/demo/<client>/site/<file>.jpg"
+  full_path: string | null;
+  blocked: boolean;
+  captured_at: string;
+}
+
+/**
+ * Technical SEO read of one page's raw HTML (plain parsing, nothing executed),
+ * plus the domain's robots.txt / sitemap.xml. `blocked` = the site refused the
+ * fetch (http_status 403): every measured field is then null.
+ * Primary key (brand_id, page).
+ */
+export interface SiteAuditRow {
+  brand_id: string;
+  page: "home" | "plp" | "pdp";
+  url: string;
+  http_status: number | null;
+  blocked: boolean;
+  title: string | null;
+  title_len: number | null;
+  meta_desc: string | null;
+  meta_desc_len: number | null; // 0 = missing
+  h1_count: number | null;
+  canonical: string | null;
+  og_count: number | null; // og:* meta tags
+  og_image: boolean | null;
+  twitter_card: boolean | null;
+  jsonld_types: string[]; // distinct JSON-LD @type values, sorted
+  img_count: number | null;
+  img_alt_pct: number | null; // % of <img> with non-empty alt, integer
+  lazy_img_pct: number | null; // % of <img> with loading="lazy", integer
+  hreflang: number | null; // count of hreflang alternate links
+  viewport_ok: boolean | null; // has width=device-width
+  noindex: boolean | null;
+  robots_has_sitemap: boolean | null; // robots.txt names a Sitemap:
+  sitemap_ok: boolean | null; // sitemap.xml parsed as <urlset> / <sitemapindex>
+  script_count: number | null;
+  html_kb: number | null;
+  captured_at: string;
+}
+
 /** Everything insights need for one client. */
 export interface Dataset {
   client: ClientRow;
@@ -394,6 +542,12 @@ export interface Dataset {
   trendQueries: TrendQueryRow[];
   /** Good-fit influencer prospects. Stores default this to []. */
   prospects: ProspectRow[];
+  /** Google Ads by platform (latest up to 30 per platform per brand). Stores default this to []. */
+  googleAdCreatives: GoogleAdCreativeRow[];
+  /** PageSpeed Insights runs, screenshots and technical SEO reads. Stores default these to []. */
+  pageSpeed: PageSpeedRow[];
+  siteShots: SiteShotRow[];
+  siteAudits: SiteAuditRow[];
   runs: RunRow[];
   notes: import("./notes").ClientNotes;
   /** Reference "today" for day counts (capture date). Insights never call Date.now(). */

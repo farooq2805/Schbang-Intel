@@ -7,16 +7,24 @@ import type {
   ClientRow,
   CreatorRow,
   Dataset,
+  FieldMetric,
+  GadFormat,
+  GadPlatform,
+  GoogleAdCreativeRow,
   GoogleAdRow,
   IgPostRow,
   IgProfileSnapshotRow,
   MetaAdRow,
+  PageSpeedRow,
   ProspectPost,
   ProspectRow,
   ProspectSurfacedPost,
   RunRow,
   SerpQueryRow,
   SerpResultRow,
+  SiteAuditRow,
+  SitePage,
+  SiteShotRow,
   SourceKey,
   TaggedPostRow,
   TrendPoint,
@@ -60,6 +68,10 @@ export const TABLES = [
   "trend_regions",
   "trend_queries",
   "prospects",
+  "google_ad_creatives",
+  "page_speed",
+  "site_shots",
+  "site_audits",
 ] as const;
 export type TableName = (typeof TABLES)[number];
 
@@ -494,6 +506,147 @@ export function mapProspect(r: Raw): ProspectRow {
 }
 
 /** Keep only rows of the newest `fetched_at` per key (SEO tables keep history; the dashboard shows the latest capture). */
+// ---------------------------------------------------------------------------
+// 003_gads_site: Google Ads by platform, PageSpeed, screenshots, technical SEO
+// ---------------------------------------------------------------------------
+
+const boolOrNull = (v: unknown): boolean | null => (v == null ? null : bool(v));
+const GAD_PLATFORMS: GadPlatform[] = ["SEARCH", "YOUTUBE", "SHOPPING"];
+
+export function mapGoogleAdCreative(r: Raw): GoogleAdCreativeRow {
+  const fmt = str(r.format).toUpperCase();
+  const plats = new Set(strArr(r.platforms).map((p) => p.toUpperCase()));
+  return {
+    creative_id: str(r.creative_id),
+    brand_id: str(r.brand_id),
+    advertiser_id: str(r.advertiser_id),
+    advertiser_name: str(r.advertiser_name),
+    format: (fmt === "IMAGE" || fmt === "VIDEO" ? fmt : "TEXT") as GadFormat,
+    platforms: GAD_PLATFORMS.filter((p) => plats.has(p)),
+    first_shown: iso(r.first_shown),
+    last_shown: iso(r.last_shown),
+    served_days: num(r.served_days),
+    headline: str(r.headline),
+    description: str(r.description),
+    headlines: strArr(r.headlines),
+    descriptions: strArr(r.descriptions),
+    variations: num(r.variations),
+    click_url: strOrNull(r.click_url),
+    cta: strOrNull(r.cta),
+    video_url: strOrNull(r.video_url),
+    image_path: strOrNull(r.image_path),
+    library_url: str(r.library_url),
+    captured_at: iso(r.captured_at),
+  };
+}
+
+function mapField(v: unknown): FieldMetric | null {
+  const f = v as Raw | null;
+  if (!f || typeof f !== "object" || f.p == null) return null;
+  return { p: num(f.p), category: str(f.category) };
+}
+
+export function mapPageSpeed(r: Raw): PageSpeedRow {
+  const page = str(r.page);
+  const lab = json<Raw | null>(r.lab, null);
+  const field = json<Raw | null>(r.field, null);
+  return {
+    brand_id: str(r.brand_id),
+    page: page === "plp" || page === "pdp" ? page : "home",
+    url: str(r.url),
+    final_url: strOrNull(r.final_url),
+    primary_domain: r.primary_domain == null ? true : bool(r.primary_domain),
+    strategy: str(r.strategy) === "desktop" ? "desktop" : "mobile",
+    ok: bool(r.ok),
+    error: strOrNull(r.error),
+    perf: numOrNull(r.perf),
+    a11y: numOrNull(r.a11y),
+    bp: numOrNull(r.bp),
+    seo: numOrNull(r.seo),
+    lab:
+      lab && typeof lab === "object"
+        ? {
+            fcp_ms: numOrNull(lab.fcp_ms),
+            lcp_ms: numOrNull(lab.lcp_ms),
+            cls: numOrNull(lab.cls),
+            tbt_ms: numOrNull(lab.tbt_ms),
+            si_ms: numOrNull(lab.si_ms),
+            tti_ms: numOrNull(lab.tti_ms),
+          }
+        : null,
+    field:
+      field && typeof field === "object"
+        ? {
+            lcp_ms: mapField(field.lcp_ms),
+            inp_ms: mapField(field.inp_ms),
+            cls: mapField(field.cls),
+            fcp_ms: mapField(field.fcp_ms),
+            ttfb_ms: mapField(field.ttfb_ms),
+            overall: strOrNull(field.overall),
+            origin_fallback: bool(field.origin_fallback),
+          }
+        : null,
+    opportunities: json<Raw[]>(r.opportunities, []).map((o) => ({
+      id: str(o?.id),
+      title: str(o?.title),
+      savings_ms: numOrNull(o?.savings_ms),
+      savings_bytes: numOrNull(o?.savings_bytes),
+      display: strOrNull(o?.display),
+    })),
+    failed_audits: json<Raw[]>(r.failed_audits, []).map((a) => ({ id: str(a?.id), title: str(a?.title), category: str(a?.category) })),
+    lighthouse_version: strOrNull(r.lighthouse_version),
+    captured_at: iso(r.captured_at),
+  };
+}
+
+const SITE_PAGES: SitePage[] = ["home", "plp", "search", "pdp"];
+
+export function mapSiteShot(r: Raw): SiteShotRow {
+  const page = str(r.page) as SitePage;
+  return {
+    brand_id: str(r.brand_id),
+    page: SITE_PAGES.includes(page) ? page : "home",
+    device: str(r.device) === "mob" ? "mob" : "desk",
+    url: str(r.url),
+    fold_path: strOrNull(r.fold_path),
+    full_path: strOrNull(r.full_path),
+    blocked: bool(r.blocked),
+    captured_at: iso(r.captured_at),
+  };
+}
+
+export function mapSiteAudit(r: Raw): SiteAuditRow {
+  const page = str(r.page);
+  return {
+    brand_id: str(r.brand_id),
+    page: page === "plp" || page === "pdp" ? page : "home",
+    url: str(r.url),
+    http_status: numOrNull(r.http_status),
+    blocked: bool(r.blocked),
+    title: strOrNull(r.title),
+    title_len: numOrNull(r.title_len),
+    meta_desc: strOrNull(r.meta_desc),
+    meta_desc_len: numOrNull(r.meta_desc_len),
+    h1_count: numOrNull(r.h1_count),
+    canonical: strOrNull(r.canonical),
+    og_count: numOrNull(r.og_count),
+    og_image: boolOrNull(r.og_image),
+    twitter_card: boolOrNull(r.twitter_card),
+    jsonld_types: strArr(r.jsonld_types),
+    img_count: numOrNull(r.img_count),
+    img_alt_pct: numOrNull(r.img_alt_pct),
+    lazy_img_pct: numOrNull(r.lazy_img_pct),
+    hreflang: numOrNull(r.hreflang),
+    viewport_ok: boolOrNull(r.viewport_ok),
+    noindex: boolOrNull(r.noindex),
+    robots_has_sitemap: boolOrNull(r.robots_has_sitemap),
+    sitemap_ok: boolOrNull(r.sitemap_ok),
+    script_count: numOrNull(r.script_count),
+    html_kb: numOrNull(r.html_kb),
+    captured_at: iso(r.captured_at),
+  };
+}
+
 export function latestBy<T extends { fetched_at: string }>(rows: T[], key: (r: T) => string): T[] {
   const newest = new Map<string, string>();
   for (const r of rows) {
@@ -679,6 +832,19 @@ export function createSupabaseStore(db: SupabaseClient): SupabaseStore {
         prospects: prospectRows.map(mapProspect),
       };
 
+      const [gadRows, psiRows, shotRows, auditRows] = await Promise.all([
+        selectIn(db, "google_ad_creatives", "brand_id", ids, ["creative_id"]),
+        selectIn(db, "page_speed", "brand_id", ids, ["brand_id", "url", "strategy"]),
+        selectIn(db, "site_shots", "brand_id", ids, ["brand_id", "page", "device"]),
+        selectIn(db, "site_audits", "brand_id", ids, ["brand_id", "page"]),
+      ]);
+      const webAds = {
+        googleAdCreatives: gadRows.map(mapGoogleAdCreative),
+        pageSpeed: psiRows.map(mapPageSpeed),
+        siteShots: shotRows.map(mapSiteShot),
+        siteAudits: auditRows.map(mapSiteAudit),
+      };
+
       const [igProfileRows, webRows, igPostRows, metaRows, googleRows, taggedRows, aiRows, runs, notes] =
         await Promise.all([
           latestPerBrand(db, "ig_profile_snapshots", ids),
@@ -731,6 +897,7 @@ export function createSupabaseStore(db: SupabaseClient): SupabaseStore {
         creators,
         web,
         ...seo,
+        ...webAds,
         runs,
         notes,
         asOf,

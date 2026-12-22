@@ -9,6 +9,7 @@
 import { useState } from "react";
 import type { Dashboard, Item, Leg, Seg } from "@/lib/model/dashboard";
 import CreativeCard from "../CreativeCard";
+import GoogleAdsSection from "../google-ads/GoogleAdsSection";
 import type { ScreenProps } from "../types";
 import {
   Card,
@@ -362,7 +363,11 @@ export default function AdsScreen({ d, open, initial }: ScreenProps) {
     <div style={SCREEN} className={SCREEN_CLASS}>
       <SegTabs label="Ad platform" idPrefix="ads" options={TABS} value={tab} onChange={setTab} />
       <div role="tabpanel" id="ads-panel" aria-labelledby={`ads-${tab}`}>
-        {tab === "meta" ? <MetaTab d={d} open={open} brand={brand} setBrand={setBrand} /> : <GoogleTab d={d} open={open} />}
+        {tab === "meta" ? (
+          <MetaTab d={d} open={open} brand={brand} setBrand={setBrand} />
+        ) : (
+          <GoogleAdsSection d={d} open={open} legacy={<GoogleTab d={d} open={open} />} />
+        )}
       </div>
     </div>
   );
