@@ -1,4 +1,4 @@
-:HL["/Schbang-Intel/_next/static/chunks/36n7tjalviks8.css","style"]
+:HL["/Schbang-Intel/_next/static/chunks/17_jksw8edgb5.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"dxm3cy7hP86VJeHs9rikc","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"w6EMrDPnlFLxD0Xbycjgr","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
