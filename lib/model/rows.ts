@@ -27,6 +27,10 @@ export interface ClientRow {
   ai_engines: string[]; // e.g. ["chatgpt", "perplexity", "gemini"]
   country: string; // "IN"
   category?: string | null; // what the client sells, used in copy: "protein bar" -> "protein-bar search"
+  /** Category keywords for Google page-one rankings and Google Trends (SEO & search screen). Default []. */
+  seo_keywords?: string[];
+  /** Instagram hashtags (no #) scanned for good-fit creators the client has not worked with. Default []. */
+  discovery_hashtags?: string[];
   active: boolean;
   created_at: string;
 }
@@ -70,7 +74,11 @@ export type SourceKey =
   | "ai_answers"
   | "ig_tagged"
   | "creators"
-  | "website";
+  | "website"
+  | "serp" // apify/google-search-scraper -> serp_queries + serp_results
+  | "trends" // apify/google-trends-scraper -> trend_series + trend_regions + trend_queries
+  | "ig_hashtag" // apify/instagram-hashtag-scraper: category reels whose owners become prospect candidates
+  | "prospects"; // apify/instagram-profile-scraper on those owners -> prospects
 
 /** Instagram profile stats at capture time, computed from the profile's latest posts (usually 12). */
 export interface IgProfileSnapshotRow {
@@ -206,6 +214,166 @@ export interface WebSnapshotRow {
   products_by_year?: Record<string, number> | null; // products created per calendar year (Shopify created_at), when available
 }
 
+// ---------------------------------------------------------------------------
+// SEO & search (Google page one + Google Trends)
+// ---------------------------------------------------------------------------
+
+/**
+ * One Google search for one keyword (apify/google-search-scraper, page 1,
+ * desktop, country from client.country). Holds the per-keyword extras; the
+ * organic results are SerpResultRow. Primary key (client_id, keyword, fetched_at).
+ * No search volumes: Google does not return them here.
+ */
+export interface SerpQueryRow {
+  client_id: string;
+  keyword: string; // lower-case, as searched: "protein bar"
+  country: string; // "IN"
+  people_also_ask: string[]; // questions in the order Google showed them
+  related_searches: string[]; // "Related searches" titles, in order
+  total_results: number | null; // Google's "about N results" when the actor returned it
+  ai_overview: string | null; // Google AI Overview text when shown (first 1,500 chars), else null
+  fetched_at: string; // ISO
+}
+
+/**
+ * One organic result on page one: one row per keyword x position (1 = top).
+ * Paid results and shopping units are not stored. Primary key
+ * (client_id, keyword, position, fetched_at). Brand ownership is not stored:
+ * insights match `domain` against BrandRow.domain (same or subdomain).
+ */
+export interface SerpResultRow {
+  client_id: string;
+  keyword: string;
+  position: number; // organic position as Google numbered it, 1-based
+  url: string;
+  domain: string; // registrable host without "www.": "amazon.in", "thewholetruthfoods.com"
+  title: string;
+  snippet: string; // description, first 300 chars
+  fetched_at: string; // ISO
+}
+
+/** One week of Google Trends interest. `values` align with TrendSeriesRow.terms. */
+export interface TrendPoint {
+  date: string; // YYYY-MM-DD, first day of the week
+  label: string; // Google's label: "Dec 21 – 27, 2025"
+  values: number[]; // 0-100, relative to the peak of this series (not search volumes)
+  partial?: boolean; // true for the current, incomplete week
+}
+
+/**
+ * Google Trends interest over time (apify/google-trends-scraper, past 12
+ * months, weekly). Either one keyword (`terms.length === 1`) or a comparison of
+ * several terms on one shared 0-100 scale (the brand-vs-brand comparison:
+ * client + competitor names). Primary key (client_id, term, fetched_at).
+ */
+export interface TrendSeriesRow {
+  client_id: string;
+  term: string; // key: the term, or the comparison terms joined with "," ("yoga bar,the whole truth,...")
+  terms: string[]; // ["protein bar"] or the compared terms in order
+  is_comparison: boolean;
+  /** For a comparison: BrandRow.id per term (null when a term is not a tracked brand). [] for single terms. */
+  brand_ids: (string | null)[];
+  geo: string; // "IN"
+  time_range: string; // "past 12 months"
+  points: TrendPoint[]; // oldest first (53 weekly points for 12 months)
+  /** Mean interest per term: Google's own averages for a comparison; for a single term, the mean of `points` rounded to an integer. */
+  averages: number[];
+  fetched_at: string; // ISO
+}
+
+/**
+ * Interest by state/region for one series (Google's interestBySubregion; city
+ * detail is withheld by Google for these terms). `values` align with the
+ * series' `terms`; 0-100 relative to the top region. Primary key
+ * (client_id, term, geo_code, fetched_at).
+ */
+export interface TrendRegionRow {
+  client_id: string;
+  term: string; // TrendSeriesRow.term
+  region: string; // "Karnataka"
+  geo_code: string; // "IN-KA"
+  values: number[];
+  fetched_at: string;
+}
+
+/**
+ * Related queries for one series. `top`: most searched alongside the term
+ * (value 0-100). `rising`: biggest growth over the period; value is the %
+ * increase, and Google shows "Breakout" for growth above 5,000 % (value is
+ * then Google's raw number, e.g. 71100). Primary key
+ * (client_id, term, kind, query, fetched_at).
+ */
+export interface TrendQueryRow {
+  client_id: string;
+  term: string; // TrendSeriesRow.term
+  kind: "top" | "rising";
+  rank: number; // 1-based order Google listed it in
+  query: string;
+  value: number;
+  formatted: string; // as Google shows it: "100", "+400%", "Breakout"
+  fetched_at: string;
+}
+
+// ---------------------------------------------------------------------------
+// Good-fit influencers (prospects the client has not worked with)
+// ---------------------------------------------------------------------------
+
+/** A post on a prospect's profile (latestPosts of apify/instagram-profile-scraper). */
+export interface ProspectPost {
+  url: string;
+  shortcode: string;
+  thumb_path: string | null; // stored image (first 3 posts only), else null
+  type: "Video" | "Sidecar" | "Image";
+  likes: number; // -1 when hidden
+  comments: number;
+  plays: number | null; // video views; null for non-video
+  caption: string; // first 500 chars
+  timestamp: string; // ISO UTC
+  mentions: string[]; // handles without @
+  hashtags: string[]; // without #
+  paid_partnership: boolean;
+}
+
+/** The hashtag reel that surfaced the prospect (their most-played one when several). */
+export interface ProspectSurfacedPost {
+  url: string;
+  shortcode: string;
+  hashtag: string; // without #
+  thumb_path: string | null;
+  plays: number | null;
+  likes: number; // -1 when hidden
+  comments: number;
+  caption: string; // first 500 chars
+  timestamp: string; // ISO UTC
+}
+
+/**
+ * A creator found through the client's discovery hashtags who is not a
+ * tracked brand and not already in `creators` (has not tagged a tracked
+ * brand). Brands, cafes, stores, magazines and accounts under 5,000
+ * followers are excluded at ingest (see lib/ingest/actors/prospects.ts,
+ * `isProspectCandidate`). Primary key (client_id, username).
+ */
+export interface ProspectRow {
+  client_id: string;
+  username: string; // no @
+  full_name: string;
+  bio: string;
+  followers: number;
+  following: number;
+  posts_count: number;
+  verified: boolean;
+  is_business: boolean;
+  category: string | null; // Instagram business category: "Digital creator", "Doctor", ...
+  external_url: string | null;
+  profile_url: string; // https://www.instagram.com/<username>/
+  pic_path: string | null; // stored profile picture
+  discovered_via: string[]; // hashtags (no #) whose reels surfaced this creator
+  surfaced_post: ProspectSurfacedPost | null;
+  recent_posts: ProspectPost[]; // newest first, up to 12
+  fetched_at: string; // ISO
+}
+
 /** Everything insights need for one client. */
 export interface Dataset {
   client: ClientRow;
@@ -218,6 +386,14 @@ export interface Dataset {
   taggedPosts: TaggedPostRow[];
   creators: CreatorRow[];
   web: WebSnapshotRow[]; // latest per brand
+  /** SEO & search: latest capture per keyword / term. Stores default these to []. */
+  serpQueries: SerpQueryRow[];
+  serpResults: SerpResultRow[];
+  trendSeries: TrendSeriesRow[];
+  trendRegions: TrendRegionRow[];
+  trendQueries: TrendQueryRow[];
+  /** Good-fit influencer prospects. Stores default this to []. */
+  prospects: ProspectRow[];
   runs: RunRow[];
   notes: import("./notes").ClientNotes;
   /** Reference "today" for day counts (capture date). Insights never call Date.now(). */

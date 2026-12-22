@@ -269,3 +269,68 @@ test("upsertRows chunks writes and rejects unknown tables", async () => {
   assert.equal(tables.creators.length, 1202);
   await assert.rejects(store.upsertRows("pg_user", rows, "x"), /unknown table/);
 });
+
+test("getDataset: SEO rows keep the newest capture per keyword / term; prospects mapped; defaults []", async () => {
+  const empty = seed();
+  const ds0 = (await createSupabaseStore(empty.db).getDataset("acme"))!;
+  for (const k of ["serpQueries", "serpResults", "trendSeries", "trendRegions", "trendQueries", "prospects"] as const) {
+    assert.deepEqual(ds0[k], [], k);
+  }
+  assert.deepEqual(ds0.client.seo_keywords, []);
+  assert.deepEqual(ds0.client.discovery_hashtags, []);
+
+  const { db, tables } = seed();
+  tables.clients[0].seo_keywords = JSON.stringify(["oats"]);
+  tables.clients[0].discovery_hashtags = ["fitfoodindia"];
+  const OLD = "2026-12-01 00:00:00+00";
+  const NEW = "2026-12-22T00:00:00+00:00";
+  tables.serp_queries = [
+    { client_id: "c1", keyword: "oats", country: "IN", people_also_ask: ["Old?"], related_searches: [], total_results: null, ai_overview: null, fetched_at: OLD },
+    { client_id: "c1", keyword: "oats", country: "IN", people_also_ask: JSON.stringify(["Are oats healthy?"]), related_searches: ["rolled oats"], total_results: "1200", ai_overview: "Oats are…", fetched_at: NEW },
+    { client_id: "c2", keyword: "oats", country: "IN", people_also_ask: [], related_searches: [], total_results: null, ai_overview: null, fetched_at: NEW },
+  ];
+  tables.serp_results = [
+    { client_id: "c1", keyword: "oats", position: 1, url: "https://old.example/", domain: "old.example", title: "", snippet: "", fetched_at: OLD },
+    { client_id: "c1", keyword: "oats", position: 1, url: "https://www.amazon.in/x", domain: "amazon.in", title: "Oats", snippet: "s", fetched_at: NEW },
+    { client_id: "c1", keyword: "oats", position: "2", url: "https://acme.example/", domain: "acme.example", title: "Acme oats", snippet: "", fetched_at: NEW },
+  ];
+  tables.trend_series = [
+    {
+      client_id: "c1", term: "acme,rival", terms: ["acme", "rival"], is_comparison: true, brand_ids: ["b1", null], geo: "IN", time_range: "past 12 months",
+      points: JSON.stringify([{ date: "2026-12-20", label: "Dec 20 – 26, 2026", values: ["4", 7], partial: true }]), averages: [3, 6], fetched_at: NEW,
+    },
+  ];
+  tables.trend_regions = [{ client_id: "c1", term: "acme,rival", region: "Delhi", geo_code: "IN-DL", values: [100, 50], fetched_at: NEW }];
+  tables.trend_queries = [{ client_id: "c1", term: "acme,rival", kind: "rising", rank: 1, query: "acme bar", value: 71100, formatted: "Breakout", fetched_at: NEW }];
+  tables.prospects = [
+    {
+      client_id: "c1", username: "cook", full_name: "Cook", bio: "Recipes", followers: "12000", following: 10, posts_count: 300, verified: false, is_business: "true",
+      category: "Digital creator", external_url: null, profile_url: "https://www.instagram.com/cook/", pic_path: "/m/cook_pic.jpg", discovered_via: ["fitfoodindia"],
+      surfaced_post: JSON.stringify({ url: "u", shortcode: "s", hashtag: "fitfoodindia", thumb_path: null, plays: 900, likes: 50, comments: 2, caption: "c", timestamp: "2026-12-10T00:00:00Z" }),
+      recent_posts: [{ url: "u2", shortcode: "s2", thumb_path: "/m/cook_post0.jpg", type: "Video", likes: -1, comments: 3, plays: null, caption: "", timestamp: "2026-12-11T00:00:00Z", mentions: ["rival"], hashtags: [], paid_partnership: false }],
+      fetched_at: NEW, updated_at: NEW,
+    },
+    { ...{ client_id: "c2", username: "other" }, followers: 1, fetched_at: NEW },
+  ];
+  const ds = (await createSupabaseStore(db).getDataset("acme"))!;
+  assert.deepEqual(ds.client.seo_keywords, ["oats"]);
+  assert.deepEqual(ds.client.discovery_hashtags, ["fitfoodindia"]);
+  assert.equal(ds.serpQueries.length, 1);
+  assert.deepEqual(ds.serpQueries[0].people_also_ask, ["Are oats healthy?"]);
+  assert.equal(ds.serpQueries[0].total_results, 1200);
+  assert.equal(ds.serpQueries[0].fetched_at, "2026-12-22T00:00:00.000Z");
+  assert.deepEqual(ds.serpResults.map((r) => [r.position, r.domain]), [[1, "amazon.in"], [2, "acme.example"]]);
+  assert.deepEqual(ds.trendSeries[0].brand_ids, ["b1", null]);
+  assert.deepEqual(ds.trendSeries[0].points, [{ date: "2026-12-20", label: "Dec 20 – 26, 2026", values: [4, 7], partial: true }]);
+  assert.deepEqual(ds.trendRegions[0].values, [100, 50]);
+  assert.equal(ds.trendQueries[0].kind, "rising");
+  assert.equal(ds.trendQueries[0].formatted, "Breakout");
+  assert.equal(ds.prospects.length, 1);
+  const p = ds.prospects[0];
+  assert.equal(p.followers, 12000);
+  assert.equal(p.is_business, true);
+  assert.equal("updated_at" in p, false);
+  assert.equal(p.surfaced_post?.plays, 900);
+  assert.equal(p.recent_posts[0].likes, -1);
+  assert.equal(p.recent_posts[0].timestamp, "2026-12-11T00:00:00.000Z");
+});

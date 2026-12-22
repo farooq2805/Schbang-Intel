@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { assertDataset, createDemoStore } from "./demo-store";
+import { assertDataset, createDemoStore, withDatasetDefaults } from "./demo-store";
 
 const ROOT = process.cwd();
 const store = createDemoStore({ root: path.join(ROOT, "data", "demo") });
@@ -98,4 +98,42 @@ test("rejects malformed datasets", async () => {
   mkdirSync(path.join(dir, "bad"));
   writeFileSync(path.join(dir, "bad", "dataset.json"), JSON.stringify({ client: { id: "x", slug: "bad", name: "Bad" } }));
   await assert.rejects(createDemoStore({ root: dir }).getDataset("bad"), /must be an array/);
+});
+
+test("SEO and good-fit rows: counts, keywords, images under public/, no CDN URLs", async () => {
+  const d = await store.getDataset("yogabar");
+  assert.ok(d);
+  assert.equal(d.client.seo_keywords?.length, 16);
+  assert.equal(d.client.discovery_hashtags?.length, 6);
+  assert.equal(d.serpQueries.length, 16);
+  assert.deepEqual(new Set(d.serpQueries.map((q) => q.keyword)), new Set(d.client.seo_keywords));
+  assert.ok(d.serpResults.length > 100);
+  assert.ok(d.serpResults.every((r) => r.domain && d.client.seo_keywords!.includes(r.keyword)));
+  assert.equal(d.trendSeries.length, 9);
+  assert.equal(d.trendSeries.filter((s) => s.is_comparison).length, 1);
+  assert.ok(d.trendSeries.every((s) => s.points.length === 53 && s.averages.length === s.terms.length));
+  assert.ok(d.trendQueries.some((q) => q.formatted === "Breakout"));
+  assert.ok(d.trendRegions.length > 0);
+  assert.equal(d.prospects.length, 21);
+  const known = new Set(d.creators.map((c) => c.username));
+  const handles = new Set(d.brands.map((b) => b.ig_handle));
+  for (const p of d.prospects) {
+    assert.ok(p.followers >= 5000, p.username);
+    assert.ok(!known.has(p.username) && !handles.has(p.username), p.username);
+    assert.ok(p.discovered_via.length > 0);
+  }
+  const imgs = d.prospects.flatMap((p) => [p.pic_path, p.surfaced_post?.thumb_path, ...p.recent_posts.map((x) => x.thumb_path)]).filter((x): x is string => Boolean(x));
+  assert.ok(imgs.length > 60);
+  for (const p of imgs) {
+    assert.match(p, /^\/demo\/yogabar\/prospects\/[^/]+\.jpg$/);
+    assert.ok(existsSync(path.join(ROOT, "public", p)), `missing ${p}`);
+  }
+});
+
+test("new dataset arrays default to [] when a fixture has none", () => {
+  const d = withDatasetDefaults({ client: { id: "c", slug: "s", name: "N" } } as Record<string, unknown>);
+  for (const k of ["serpQueries", "serpResults", "trendSeries", "trendRegions", "trendQueries", "prospects"]) assert.deepEqual(d[k], [], k);
+  const c = d.client as Record<string, unknown>;
+  assert.deepEqual(c.seo_keywords, []);
+  assert.deepEqual(c.discovery_hashtags, []);
 });

@@ -7,20 +7,35 @@
  * `me` row of `d.comp`), never a hard-coded name.
  */
 import { useState } from "react";
-import type { Dashboard, Item } from "@/lib/model/dashboard";
+import type { Dashboard, Item, Leg, Seg } from "@/lib/model/dashboard";
 import CreativeCard from "../CreativeCard";
 import type { ScreenProps } from "../types";
 import {
-  CARD,
+  Card,
   Chips,
+  GOOD,
   GRID4,
+  GRID4_CLASS,
+  GRID_GAP,
   H2,
+  H3,
   INK,
   InsightGrid,
+  LABEL,
   Legend,
   MUTED,
+  NUM,
+  R,
+  SCREEN,
+  SCREEN_CLASS,
+  SECTION,
+  SERIES,
+  SP,
+  ScrollTable,
+  SegTabs,
   StackBar,
   StatTile,
+  T,
   brandChipOptions,
   css,
   sx,
@@ -35,8 +50,44 @@ const TABS: { key: AdTab; label: string }[] = [
 ];
 
 const COLS = "170px minmax(0, 1fr) minmax(0, 1fr) 100px 100px 90px 80px";
-const NOTE = { fontSize: 12, color: MUTED } as const;
-const COL20 = { display: "flex", flexDirection: "column", gap: 20 } as const;
+const NOTE = { ...T.meta, color: MUTED } as const;
+const COL = { display: "flex", flexDirection: "column", gap: SP.xxl } as const;
+const FILTER_LABEL = { ...LABEL, color: INK, width: 64, flex: "none" } as const;
+
+/** Below this many sampled ads a brand's mix is drawn faded and tagged "small sample". */
+const SMALL_SAMPLE = 5;
+
+/**
+ * Categorical palettes per chart dimension, so one hue never means two
+ * things side by side. Client colours and Schbang orange are never used.
+ * The last entry is a light grey for "no link" style remainders.
+ */
+const FORMAT_PALETTE = [SERIES[0], SERIES[1], SERIES[2], SERIES[3]];
+const DEST_PALETTE = [SERIES[5], "#4A4A4A", SERIES[4], "#D9D9D9"];
+
+/** Colour per legend key, in legend order. */
+export function paletteFor(leg: Leg[], palette: readonly string[], seed?: Map<string, string>): Map<string, string> {
+  const m = new Map<string, string>();
+  const used = new Set<string>();
+  for (const l of leg) {
+    const c = seed?.get(l.k);
+    if (c && !used.has(c)) {
+      m.set(l.k, c);
+      used.add(c);
+    }
+  }
+  const free = palette.filter((c) => !used.has(c));
+  for (const l of leg) if (!m.has(l.k)) m.set(l.k, free.shift() ?? "#BDBDBD");
+  return m;
+}
+
+const recolourLeg = (leg: Leg[], m: Map<string, string>): Leg[] => leg.map((l) => ({ ...l, c: `background: ${m.get(l.k) ?? "#BDBDBD"}` }));
+const recolourSegs = (segs: Seg[], m: Map<string, string>): Seg[] => segs.map((z) => ({ ...z, c: m.has(z.k) ? `background: ${m.get(z.k)}` : z.c }));
+
+/** "1 ads sampled" -> "1 ad sampled". */
+export function sampleLabel(n: string): string {
+  return /^1\s+ads\b/.test(n.trim()) ? n.trim().replace(/^1\s+ads\b/, "1 ad") : n;
+}
 
 /** Name of the audited brand (Item.brand / BrandRef.b). */
 export function clientBrand(d: Pick<Dashboard, "comp" | "brands"> & { client?: { name: string } }): string {
@@ -121,86 +172,116 @@ function MetaTab({ d, open, brand, setBrand }: { d: Dashboard; open: ScreenProps
   const st = metaStats(d);
   const al = metaAdList(d.items, brand);
   const clientShort = d.client?.short ?? clientBrand(d);
-  const foot = metaFootnote(d);
+  const foot = st.live.trim().endsWith("*") ? metaFootnote(d) : "";
+  const fmtMap = paletteFor(d.legF, FORMAT_PALETTE);
+  const destMap = paletteFor(d.legD, DEST_PALETTE);
   return (
-    <div style={COL20}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+    <div style={COL}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))", gap: GRID_GAP }}>
         <StatTile label={`${clientShort} ads live on Meta`} value={st.live} sub="India, all placements" />
-        <StatTile label="Catalogue + dynamic ads" value={st.feedPct} sub={st.feedSub} />
-        <StatTile label="Ads that lead with protein grams" value={st.grams} sub={st.gramsSub} />
-        <StatTile label="Longest-running ad" value={st.longest} sub={st.longestSub} subColor="#006C10" />
+        <StatTile
+          label={<span title="Product-feed ads built automatically from a catalogue">Catalogue + dynamic ads</span>}
+          value={st.feedPct}
+          sub={st.feedSub}
+        />
+        <StatTile label="Ads that lead with protein grams" value={st.grams} sub={st.gramsSub.replace(/ · /g, ", ")} />
+        <StatTile label="Longest-running ad" value={st.longest} sub={st.longestSub} subColor={GOOD} />
       </div>
-      <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {foot ? <span style={NOTE}>{foot}</span> : null}
+      <section style={SECTION}>
         <H2 title="What the ad data says" sub="From every active ad we could read in the Meta Ad Library" />
         <InsightGrid items={d.adsIns} />
       </section>
-      <div style={sx(CARD, { padding: 20, display: "flex", flexDirection: "column", gap: 14 })}>
+      <Card style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
         <H2 title="How each brand advertises on Meta" sub="Ad formats, where the click lands, and how long ads keep running" />
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 24 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <b style={{ fontSize: 12 }}>Format</b>
-            <Legend items={d.legF} />
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <b style={{ fontSize: 12 }}>Where the click goes</b>
-            <Legend items={d.legD} />
-          </div>
-        </div>
-        <div style={{ overflowX: "auto" }}>
-          <div style={{ minWidth: 900, display: "flex", flexDirection: "column", gap: 6 }}>
-            <div style={{ display: "grid", gridTemplateColumns: COLS, gap: 14, fontSize: 11, color: MUTED, padding: "0 10px" }}>
-              {["Brand", "Format mix", "Click destination", "Main CTA", "Median ad age", "New (≤30d)", "90d+"].map((h) => (
-                <span key={h}>
+        <ScrollTable label="Meta ads by brand" minWidth={900}>
+          <div role="table" aria-label="Meta ads by brand" style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
+            <div role="row" style={{ display: "grid", gridTemplateColumns: COLS, gap: SP.l, ...T.meta, color: MUTED, padding: `0 ${SP.m}px`, alignItems: "end" }}>
+              <span role="columnheader" data-sticky="">
+                Brand
+              </span>
+              <span role="columnheader" style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
+                Format mix
+                <Legend items={recolourLeg(d.legF, fmtMap)} />
+              </span>
+              <span role="columnheader" style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
+                Click destination
+                <Legend items={recolourLeg(d.legD, destMap)} />
+              </span>
+              {["Main CTA", "Median ad age", "New (≤30d)", "90d+"].map((h) => (
+                <span key={h} role="columnheader">
                   {h}
                 </span>
               ))}
             </div>
-            {d.metaRows.map((r) => (
-              <div
-               
-                key={r.short}
-                style={sx(
-                  { display: "grid", gridTemplateColumns: COLS, gap: 14, alignItems: "center", padding: 10, borderRadius: 12, fontSize: 13 },
-                  r.row,
-                )}
-              >
-                <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={r.logo} alt="" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }} />
-                  <span style={{ display: "flex", flexDirection: "column" }}>
-                    <b>{r.short}</b>
-                    <span style={{ fontSize: 11, color: MUTED }}>{r.n}</span>
+            {d.metaRows.map((r) => {
+              const n = parseInt(r.n, 10) || 0;
+              const small = n > 0 && n < SMALL_SAMPLE;
+              const rowBg = String(css(r.row).background ?? "#FFFFFF");
+              return (
+                <div
+                  key={r.short}
+                  role="row"
+                  style={sx(
+                    { display: "grid", gridTemplateColumns: COLS, gap: SP.l, alignItems: "center", padding: SP.m, borderRadius: R.m, ...T.small },
+                    r.row,
+                    { ["--si-sticky-bg" as string]: rowBg },
+                  )}
+                >
+                  <span role="cell" data-sticky="" style={{ display: "flex", alignItems: "center", gap: SP.s }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={r.logo} alt="" width={28} height={28} style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover", flex: "none" }} />
+                    <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                      <b>{r.short}</b>
+                      <span style={{ ...T.meta, color: MUTED, ...NUM }}>{sampleLabel(r.n)}</span>
+                      {small ? (
+                        <span
+                          style={{ alignSelf: "flex-start", marginTop: SP.xs, padding: "0 8px", borderRadius: R.pill, background: "#F2F2F2", color: MUTED, ...T.meta, fontWeight: 600 }}
+                        >
+                          small sample
+                        </span>
+                      ) : null}
+                    </span>
                   </span>
-                </span>
-                <StackBar segs={r.fmt} />
-                <StackBar segs={r.dest} />
-                <b>{r.cta}</b>
-                <b>{r.age}</b>
-                <b>{r.fresh}</b>
-                <b>{r.old}</b>
-              </div>
-            ))}
+                  <span role="cell" style={{ display: "flex", opacity: small ? 0.4 : 1 }}>
+                    <StackBar segs={recolourSegs(r.fmt, fmtMap)} />
+                  </span>
+                  <span role="cell" style={{ display: "flex", opacity: small ? 0.4 : 1 }}>
+                    <StackBar segs={recolourSegs(r.dest, destMap)} />
+                  </span>
+                  <b role="cell">{r.cta}</b>
+                  <b role="cell" style={NUM}>
+                    {r.age}
+                  </b>
+                  <b role="cell" style={NUM}>
+                    {r.fresh}
+                  </b>
+                  <b role="cell" style={NUM}>
+                    {r.old}
+                  </b>
+                </div>
+              );
+            })}
           </div>
-        </div>
+        </ScrollTable>
         <span style={NOTE}>
           Catalogue and dynamic ads are product-feed ads built automatically. A brand with many new ads and few old ones is testing or starting a push.
         </span>
-      </div>
-      <div style={sx(CARD, { padding: 16, display: "flex", flexDirection: "column", gap: 12 })}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-          <b style={{ fontSize: 13, width: 64 }}>Brand</b>
+      </Card>
+      <section style={SECTION}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: SP.m, alignItems: "center" }}>
+          <span style={FILTER_LABEL}>Brand</span>
           <Chips label="Filter ads by brand" options={brandChipOptions(d.brands, { all: true })} value={brand} onChange={setBrand} />
         </div>
-      </div>
-      <span style={{ fontSize: 13, color: MUTED }} aria-live="polite">
-        {al.length} ads shown · sorted by how long they have been running
-      </span>
-      <div style={GRID4}>
-        {al.map((it) => (
-          <CreativeCard key={it.id} item={it} open={open} media="aspect-ratio: 1 / 1" />
-        ))}
-      </div>
-      {foot ? <span style={NOTE}>{foot}</span> : null}
+        <span style={{ ...T.small, color: MUTED }} aria-live="polite">
+          {al.length} ads shown, sorted by how long they have been running
+        </span>
+        <div style={GRID4} className={GRID4_CLASS}>
+          {al.map((it) => (
+            <CreativeCard key={it.id} item={it} open={open} media="aspect-ratio: 1 / 1" />
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
@@ -208,62 +289,64 @@ function MetaTab({ d, open, brand, setBrand }: { d: Dashboard; open: ScreenProps
 function GoogleTab({ d, open }: { d: Dashboard; open: ScreenProps["open"] }) {
   const theme = useTheme();
   const gList = d.items.filter((i) => i.src === "google");
-  const clientShort = d.client?.short ?? clientBrand(d);
+  const client = clientBrand(d);
+  const clientShort = d.client?.short ?? client;
   const foot = googleFootnote(d);
+  const gMap = paletteFor(d.legG, [SERIES[0], SERIES[1], SERIES[2], SERIES[3], SERIES[4], SERIES[5]], paletteFor(d.legF, FORMAT_PALETTE));
   return (
-    <div style={COL20}>
-      <div style={sx(CARD, { padding: 20, display: "flex", flexDirection: "column", gap: 12 })}>
+    <div style={COL}>
+      <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
         <H2 title="Google Ads, India" sub="From the Google Ads Transparency Center, by advertiser domain" />
-        {d.gstat.map((g) => (
-          <div
-            key={g.brand}
-            style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, padding: "10px 0", borderTop: "1px solid #F0F0F0" }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={g.logo} alt="" style={{ width: 32, height: 32, borderRadius: "50%", objectFit: "cover" }} />
-            <b style={{ width: 120, fontSize: 14 }}>{g.short}</b>
-            <span style={{ flex: "1 1 200px", height: 14, background: "#F2F2F2", borderRadius: 6 }}>
-              <span style={{ display: "block", height: 14, borderRadius: 6, background: theme.accent, width: g.w }} />
-            </span>
-            <b style={{ width: 64, fontSize: 15, textAlign: "right" }}>{g.n}</b>
-            <span style={{ width: 210, fontSize: 12, color: MUTED }}>{g.mix}</span>
-            <span style={{ width: 110, fontSize: 12 }}>
-              <b>{g.days}</b> median life
-            </span>
-          </div>
-        ))}
+        {d.gstat.map((g) => {
+          const me = g.brand === client;
+          return (
+            <div
+              key={g.brand}
+              style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: SP.m, padding: `${SP.m}px 0`, borderTop: "1px solid #F0F0F0" }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={g.logo} alt="" width={32} height={32} style={{ width: 32, height: 32, borderRadius: "50%", objectFit: "cover", flex: "none" }} />
+              <b style={{ width: 120, ...T.body, fontWeight: me ? 700 : 600 }}>{g.short}</b>
+              <span style={{ flex: "1 1 200px", height: 14, background: "#F2F2F2", borderRadius: 7 }}>
+                <span style={{ display: "block", height: 14, borderRadius: 7, background: me ? theme.accent : "#BDBDBD", width: g.w }} />
+              </span>
+              <b style={{ width: 64, ...T.body, fontWeight: 700, textAlign: "right", ...NUM }}>{g.n}</b>
+              <span style={{ width: 210, ...T.meta, color: MUTED, ...NUM }}>{g.mix.replace(/ · /g, ", ")}</span>
+              <span style={{ width: 144, ...T.meta, ...NUM }}>
+                <b>{g.days}</b> median life
+              </span>
+            </div>
+          );
+        })}
         {foot ? <span style={NOTE}>{foot}</span> : null}
-      </div>
+      </Card>
       <InsightGrid items={d.gIns} />
-      <div style={sx(CARD, { padding: 20, display: "flex", flexDirection: "column", gap: 12 })}>
+      <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
         <H2 title="Google ad format mix" sub="Text search ads vs image and video (display and YouTube)" />
-        <Legend items={d.legG} />
+        <Legend items={recolourLeg(d.legG, gMap)} />
         {d.gmix.map((r) => (
-          <div key={r.short} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 13 }}>
+          <div key={r.short} style={{ display: "flex", alignItems: "center", gap: SP.m, ...T.small }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={r.logo} alt="" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }} />
-            <b style={{ width: 110 }}>{r.short}</b>
-            <StackBar segs={r.seg} h={18} />
-            <b style={{ width: 40, textAlign: "right" }}>{r.n}</b>
+            <img src={r.logo} alt="" width={28} height={28} style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover", flex: "none" }} />
+            <b style={{ width: 110, flex: "none" }}>{r.short}</b>
+            <StackBar segs={recolourSegs(r.seg, gMap)} h={16} />
+            <b style={{ width: 40, textAlign: "right", ...NUM }}>{r.n}</b>
           </div>
         ))}
-      </div>
+      </Card>
       {d.ghead.length ? (
-        <div style={sx(CARD, { padding: 20, display: "flex", flexDirection: "column", gap: 12 })}>
-          <b style={{ fontSize: 15 }}>What {clientShort} says on Google</b>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+        <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+          <H3>What {clientShort} says on Google</H3>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: SP.s }}>
             {d.ghead.map((t, i) => (
-              <span
-                key={i}
-                style={{ padding: "10px 14px", borderRadius: 999, background: INK, color: "#FFFFFF", fontSize: 14, fontWeight: 600 }}
-              >
+              <span key={i} style={{ padding: "8px 16px", borderRadius: R.pill, background: INK, color: "#FFFFFF", ...T.body, fontWeight: 600 }}>
                 “{t}”
               </span>
             ))}
           </div>
-        </div>
+        </Card>
       ) : null}
-      <div style={GRID4}>
+      <div style={GRID4} className={GRID4_CLASS}>
         {gList.map((it) => (
           <CreativeCard key={it.id} item={it} open={open} media={css("aspect-ratio: 1 / 1")} />
         ))}
@@ -276,9 +359,11 @@ export default function AdsScreen({ d, open, initial }: ScreenProps) {
   const [tab, setTab] = useState<AdTab>("meta");
   const [brand, setBrand] = useState<string>(initial?.brand ?? clientBrand(d));
   return (
-    <div style={COL20}>
-      <Chips label="Ad platform" options={TABS} value={tab} onChange={setTab} />
-      {tab === "meta" ? <MetaTab d={d} open={open} brand={brand} setBrand={setBrand} /> : <GoogleTab d={d} open={open} />}
+    <div style={SCREEN} className={SCREEN_CLASS}>
+      <SegTabs label="Ad platform" idPrefix="ads" options={TABS} value={tab} onChange={setTab} />
+      <div role="tabpanel" id="ads-panel" aria-labelledby={`ads-${tab}`}>
+        {tab === "meta" ? <MetaTab d={d} open={open} brand={brand} setBrand={setBrand} /> : <GoogleTab d={d} open={open} />}
+      </div>
     </div>
   );
 }

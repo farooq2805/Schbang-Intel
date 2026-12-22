@@ -1,7 +1,7 @@
 # Recorded Apify samples
 
-Small, trimmed copies of real actor output captured on 21 Dec 2026 for the demo
-client. The normaliser tests in `lib/ingest/actors/*.test.ts` and
+Small, trimmed copies of real actor output captured on 21 Dec 2026 (SEO, Trends,
+hashtag and prospect samples: 22 Dec 2026) for the demo client. The normaliser tests in `lib/ingest/actors/*.test.ts` and
 `lib/ingest/refresh.test.ts` run against these files, so tests never call Apify.
 
 Trimming: 2-5 items per actor, nested lists shortened (child posts, comments,
@@ -18,6 +18,10 @@ expire anyway). Field names and value shapes are otherwise untouched.
 | `ai.json` | `hyperbach~ai-search-answers` | `actors/ai-answers.ts` | One answer per engine (ChatGPT, Perplexity, Gemini). This export is proper JSON; flattened exports turn list fields into Python-repr strings, which the normaliser also accepts (tested). |
 | `tagged.json` | `apify~instagram-tagged-scraper` | `actors/ig-tagged.ts` | Includes a paid partnership, a post with hidden likes, a carousel and a feed image. |
 | `creators.json` | `apify~instagram-profile-scraper` (creator usernames) | `actors/creators.ts` | Verified with category, no category, business account. |
+| `serp.json` | `apify~google-search-scraper` | `actors/google-search.ts` | Captured 22 Dec 2026. Two keywords ("protein bar", "high protein peanut butter": the one with related searches), page one, Google India; descriptions cut to 160 chars, AI Overview to 400, PAA to 3, related searches to 3 (URLs cut before `&sca_esv`); plus one `#error` item. |
+| `trends.json` | `apify~google-trends-scraper` | `actors/google-trends.ts` | Captured 22 Dec 2026, geo IN, past 12 months. "protein bar" and the 5-brand comparison (`averages` [29,21,70,2,10]); last 12 weekly points (the last is partial), 4 states with data + 1 without, 2 city rows (all zeros, as Google returned), top 4 and rising 2 Breakout + 2 `+N%`. |
+| `ig_hashtag.json` | `apify~instagram-hashtag-scraper` (`resultsType: "reels"`) | `actors/instagram-hashtag.ts` | Captured 22 Dec 2026. Four reels from `#fitfoodindia` / `#overnightoats`: two by the same creator (most-played becomes the surfaced post), one by a food brand, one by another creator. Comments, child posts and video URLs dropped. |
+| `prospects.json` | `apify~instagram-profile-scraper` (hashtag-reel owners) | `actors/prospects.ts` | Captured 22 Dec 2026. One creator who is kept, a cafe (bio), a food brand (category) and an account under 5,000 followers (all excluded). `latestPosts` cut to 4, captions to 200. |
 | `inputs.json` | all | `buildInput` in each actor module | The inputs the prototype used (lists shortened). |
 
 The website snapshot (`actors/website.ts`) is a direct fetch, not an actor; its

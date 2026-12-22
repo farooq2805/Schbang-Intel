@@ -8,28 +8,60 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import type { CreatorView, Dashboard, InflRow } from "@/lib/model/dashboard";
 import type { ScreenProps } from "../types";
+import GoodFit, { GOOD_FIT_ID } from "../GoodFit";
+import { IconExternal } from "../goodfit/parts";
 import {
   Avatar,
+  BG,
+  BORDER_STRONG,
   BrandLogo,
+  Button,
   CARD,
   Chips,
+  DarkPanel,
   H2,
+  H3,
+  HERO,
+  HERO_CLASS,
   INK,
   InsightGrid,
+  LABEL,
   Legend,
   MUTED,
+  MUTED_ON_DARK,
+  NUM,
+  ORANGE,
+  PANEL_PAD,
+  Pill,
+  R,
+  SCREEN,
+  SCREEN_CLASS,
+  SECTION,
+  SP,
+  ScrollTable,
   StackBar,
   StatTile,
+  T,
+  TD as TD0,
+  TH as TH0,
   brandChipOptions,
   css,
   sx,
-  useTheme,
+  toneColor,
 } from "../ui";
 
-const TH: CSSProperties = { padding: 12, fontWeight: 600 };
+const TH: CSSProperties = { ...TH0, verticalAlign: "bottom" };
 const THR: CSSProperties = { ...TH, textAlign: "right" };
-const TD: CSSProperties = { padding: 12, borderTop: "1px solid #F0F0F0" };
-const TDR: CSSProperties = { ...TD, textAlign: "right" };
+const TD: CSSProperties = TD0;
+const TDR: CSSProperties = { ...TD, textAlign: "right", ...NUM };
+
+/** Plain-word definitions for the table terms (from the screen's own subtitles). */
+const DEF = {
+  ratio: "Plays on the post divided by the creator’s followers: above 1x means the post reached beyond their own base",
+  vsBrand: "Plays from tagged posts as a share of the brand’s own follower count",
+  medCreator: "Median follower count of the creators who tagged the brand",
+  medReel: "Median plays of the reels that tagged the brand",
+};
 
 export type CreatorSort = "plays" | "fol" | "ratio";
 export const CREATOR_LIMIT = 15;
@@ -70,16 +102,24 @@ const PROFILE_LINK: CSSProperties = {
   flex: "none",
   display: "inline-flex",
   alignItems: "center",
+  gap: SP.xs,
   minHeight: 36,
   padding: "0 12px",
-  borderRadius: 999,
-  fontSize: 12,
-  fontWeight: 700,
+  borderRadius: R.pill,
+  ...T.meta,
+  fontWeight: 600,
   textDecoration: "none",
 };
 
+function Abbr({ children, def }: { children: string; def: string }) {
+  return (
+    <span title={def} style={{ textDecoration: "underline dotted", textUnderlineOffset: 3, cursor: "help" }}>
+      {children}
+    </span>
+  );
+}
+
 export default function InfluencersScreen({ d, initial }: ScreenProps) {
-  const theme = useTheme();
   const cl = clientRef(d);
   const st = d.inflStats;
   const rivals = d.comp.filter((c) => !c.me).length;
@@ -88,183 +128,222 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
   );
   const [sort, setSort] = useState<CreatorSort>("plays");
   const all = useMemo(() => filterCreators(d.creators, brand, sort), [d.creators, brand, sort]);
-  const list = all.slice(0, CREATOR_LIMIT);
+  const [showAll, setShowAll] = useState(false);
+  const list = showAll ? all : all.slice(0, CREATOR_LIMIT);
+  const showDeal = new Set(list.map((c) => c.paid)).size > 1;
   const perBrand = d.inflRows.length ? Math.round(st.posts / d.inflRows.length) : 0;
+  const goodFitN = d.goodFit?.prospects.filter((p) => !p.alsoSeen).length ?? 0;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-      <div
-        style={{
-          background: INK,
-          color: "#FFFFFF",
-          borderRadius: 28,
-          padding: 26,
-          display: "flex",
-          flexDirection: "column",
-          gap: 18,
-          position: "relative",
-          overflow: "hidden",
-        }}
-      >
-        <span
-          aria-hidden="true"
-          style={{ position: "absolute", right: -90, top: -110, width: 260, height: 260, borderRadius: "50%", background: theme.accent, opacity: 0.9 }}
-        />
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, maxWidth: 640, position: "relative" }}>
-          <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", color: theme.primary }}>INFLUENCER TRACKER</span>
-          <b style={{ fontSize: 26, lineHeight: "32px", letterSpacing: "-0.02em" }}>
+    <div className={SCREEN_CLASS} style={SCREEN}>
+      <DarkPanel>
+        <div style={{ display: "flex", flexDirection: "column", gap: SP.s, maxWidth: 680 }}>
+          <span style={{ ...LABEL, color: MUTED_ON_DARK }}>Influencer tracker</span>
+          <h2 className={HERO_CLASS} style={HERO}>
             Lots of creators tag {cl.short}. Few of them are heard.
-          </b>
-          <span style={{ fontSize: 14, lineHeight: "21px", color: "#D4D4D4" }}>
-            The latest {st.posts} Instagram posts that tagged {cl.short} or one of {numWord(rivals)} competitors, and the {st.creators}{" "}
-            creators behind them.
-          </span>
+          </h2>
+          <p style={{ margin: 0, ...T.body, color: "#D4D4D4" }}>
+            The latest {st.posts} Instagram posts that tagged {cl.short} or one of {numWord(rivals)} competitors, and the {st.creators} creators
+            behind them.
+          </p>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, position: "relative" }}>
-          <StatTile dark label="Creators tracked" value={st.creators} sub={`${st.nano} are nano (under 10K)`} subColor="#A3A3A3" />
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(170px, 100%), 1fr))", gap: SP.m }}>
+          <StatTile dark label="Creators tracked" value={st.creators} sub={`${st.nano} are nano (under 10K)`} subColor={MUTED_ON_DARK} />
           <StatTile
             dark
             label={`${cl.short} tagged-post plays`}
             value={st.clientPlays}
             sub={st.leader && st.leader !== cl.short ? `${st.leader} gets ${st.leaderX} more` : `Most plays of all ${rivals + 1} brands`}
-            subColor="#FF8FB4"
+            subColor={toneColor(st.leader && st.leader !== cl.short ? "bad" : "good", true)}
           />
-          <StatTile dark label={`Last 20 ${cl.short} tags came in`} value={st.clientSpeed} sub="People already talk about you" subColor="#7CE08A" />
-          <StatTile dark label="Paid creator posts" value={st.paid} sub={paidSubline(d.inflRows, st.paid, cl.brand, cl.short)} subColor={theme.primary} />
+          <StatTile dark label={`Last 20 ${cl.short} tags came in`} value={st.clientSpeed} sub="People already talk about you" subColor={toneColor("good", true)} />
+          <StatTile dark label="Paid creator posts" value={st.paid} sub={paidSubline(d.inflRows, st.paid, cl.brand, cl.short)} subColor="#D4D4D4" />
         </div>
-      </div>
+        {goodFitN ? (
+          <a
+            href={`#${GOOD_FIT_ID}`}
+            className="si-cta si-tap"
+            style={{
+              alignSelf: "flex-start",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: SP.s,
+              minHeight: 40,
+              padding: "8px 16px",
+              borderRadius: R.pill,
+              background: ORANGE,
+              color: INK,
+              ...T.small,
+              fontWeight: 600,
+              textDecoration: "none",
+            }}
+          >
+            {goodFitN} good-fit creators you have not worked with yet
+            <span aria-hidden="true" style={{ display: "inline-flex" }}>
+              <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 5v14M6 13l6 6 6-6" />
+              </svg>
+            </span>
+          </a>
+        ) : null}
+      </DarkPanel>
 
-      <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <section style={SECTION}>
         <H2 title="What the creator data says" sub="Read across every tagged post and each creator’s profile" />
         <InsightGrid items={d.inflIns} />
       </section>
 
-      <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <section style={SECTION}>
         <H2 title="Who talks about each brand" sub={`Latest ~${perBrand} tagged posts per brand`} />
-        <div style={sx(CARD, { padding: "8px 8px 4px", overflowX: "auto" })}>
-          <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: 1040, fontSize: 14 }}>
-            <thead>
-              <tr style={{ textAlign: "left", color: MUTED, fontSize: 12 }}>
-                <th style={TH}>Brand</th>
-                <th style={THR}>Creators</th>
-                <th style={THR}>Last 20 tags in</th>
-                <th style={THR}>Plays from tags</th>
-                <th style={THR}>Median reel</th>
-                <th style={THR}>Median creator</th>
-                <th style={THR}>vs brand followers</th>
-                <th style={TH}>Creator type</th>
-                <th style={TH}>Creator size</th>
-                <th style={TH}>Paid</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.inflRows.map((k) => (
-                <tr key={k.brand} style={css(k.row)}>
-                  <td style={TD}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-                      <BrandLogo src={k.logo} size={30} />
-                      <b style={{ whiteSpace: "nowrap" }}>{k.short}</b>
-                    </span>
-                  </td>
-                  <td style={{ ...TDR, fontVariantNumeric: "tabular-nums" }}>{k.creators}</td>
-                  <td style={{ ...TDR, whiteSpace: "nowrap" }}>{k.speed}</td>
-                  <td style={TDR}>
-                    <b>{k.plays}</b>
-                  </td>
-                  <td style={TDR}>{k.med}</td>
-                  <td style={TDR}>{k.medF}</td>
-                  <td style={TDR}>{k.reach}</td>
-                  <td style={{ ...TD, minWidth: 150 }}>
-                    <span style={{ display: "flex" }}>
-                      <StackBar segs={k.cats} h={12} />
-                    </span>
-                  </td>
-                  <td style={{ ...TD, minWidth: 130 }}>
-                    <span style={{ display: "flex" }}>
-                      <StackBar segs={k.tiers} h={12} />
-                    </span>
-                  </td>
-                  <td style={{ ...TD, fontSize: 12, whiteSpace: "nowrap" }}>{k.paidLabel}</td>
+        <div style={sx(CARD, { padding: SP.s, overflow: "hidden" })}>
+          <ScrollTable label="Creators by brand" minWidth={980}>
+            <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", ...T.body }}>
+              <thead>
+                <tr style={{ textAlign: "left", color: MUTED }}>
+                  <th style={TH}>Brand</th>
+                  <th style={THR}>Creators</th>
+                  <th style={THR}>Last 20 tags in</th>
+                  <th style={THR}>Plays from tags</th>
+                  <th style={THR}>
+                    <Abbr def={DEF.medReel}>Median reel</Abbr>
+                  </th>
+                  <th style={THR}>
+                    <Abbr def={DEF.medCreator}>Median creator</Abbr>
+                  </th>
+                  <th style={THR}>
+                    <Abbr def={DEF.vsBrand}>vs brand followers</Abbr>
+                  </th>
+                  <th style={TH}>Creator type</th>
+                  <th style={TH}>Creator size</th>
+                  <th style={TH}>Paid</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {d.inflRows.map((k) => (
+                  <tr key={k.brand} style={css(k.row)}>
+                    <td style={TD}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: SP.m }}>
+                        <BrandLogo src={k.logo} size={28} />
+                        <span style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{k.short}</span>
+                      </span>
+                    </td>
+                    <td style={TDR}>{k.creators}</td>
+                    <td style={{ ...TDR, whiteSpace: "nowrap" }}>{k.speed}</td>
+                    <td style={{ ...TDR, fontWeight: 700 }}>{k.plays}</td>
+                    <td style={TDR}>{k.med}</td>
+                    <td style={TDR}>{k.medF}</td>
+                    <td style={TDR}>{k.reach}</td>
+                    <td style={{ ...TD, minWidth: 120 }}>
+                      <span style={{ display: "flex" }}>
+                        <StackBar segs={k.cats} h={12} />
+                      </span>
+                    </td>
+                    <td style={{ ...TD, minWidth: 110 }}>
+                      <span style={{ display: "flex" }}>
+                        <StackBar segs={k.tiers} h={12} />
+                      </span>
+                    </td>
+                    <td style={{ ...TD, ...T.meta, whiteSpace: "nowrap" }}>{k.paidLabel}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollTable>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 28px" }}>
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <b style={{ fontSize: 12 }}>Type</b>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 32px" }}>
+          <div style={{ display: "flex", gap: SP.m, alignItems: "center" }}>
+            <span style={LABEL}>Type</span>
             <Legend items={d.legCat} />
           </div>
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <b style={{ fontSize: 12 }}>Size</b>
+          <div style={{ display: "flex", gap: SP.m, alignItems: "center" }}>
+            <span style={LABEL}>Size</span>
             <Legend items={d.legTier} />
           </div>
         </div>
       </section>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 16 }}>
-        <section style={sx(CARD, { padding: 22, display: "flex", flexDirection: "column", gap: 14 })}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <b style={{ fontSize: 18 }}>Recruit for {cl.short}</b>
-            <span style={{ fontSize: 13, color: MUTED }}>Creators who post for a competitor, not for you, and reach well beyond their followers</span>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: SP.l, alignItems: "start" }}>
+        <section style={sx(CARD, { padding: PANEL_PAD, display: "flex", flexDirection: "column", gap: SP.l })}>
+          <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
+            <H3>Recruit for {cl.short}</H3>
+            <span style={{ ...T.small, color: MUTED }}>Creators who post for a competitor, not for you, and reach well beyond their followers</span>
           </div>
           {d.recruit.map((c) => (
-            <div key={c.u} style={{ display: "flex", gap: 12, alignItems: "flex-start", paddingTop: 12, borderTop: "1px solid #F0F0F0" }}>
+            <div key={c.u} style={{ display: "flex", gap: SP.m, alignItems: "flex-start", paddingTop: SP.m, borderTop: "1px solid #F0F0F0" }}>
               <Avatar ini={c.ini} av={c.av} />
-              <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: "1 1 auto", minWidth: 0 }}>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 10px", alignItems: "baseline" }}>
-                  <b style={{ fontSize: 14 }}>{c.u}</b>
-                  <span style={{ fontSize: 12, color: MUTED }}>
-                    {c.fol} followers · {c.cat}
+              <div style={{ display: "flex", flexDirection: "column", gap: SP.xs, flex: "1 1 auto", minWidth: 0 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 8px", alignItems: "baseline" }}>
+                  <span style={{ ...T.body, fontWeight: 600 }}>{c.u}</span>
+                  <span style={{ ...T.meta, color: MUTED }}>
+                    {c.fol} followers, {c.cat}
                   </span>
                 </div>
-                <span style={{ fontSize: 13, lineHeight: "19px", color: "#333333" }}>{c.why}</span>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 2 }}>
-                  <span style={{ padding: "3px 10px", borderRadius: 999, background: "#F6F5F2", fontSize: 12, fontWeight: 700 }}>{c.plays} plays</span>
-                  <span style={{ padding: "3px 10px", borderRadius: 999, background: theme.primary, fontSize: 12, fontWeight: 700 }}>
-                    {c.ratio} followers
-                  </span>
+                <span style={{ ...T.small, color: "#333333" }}>{c.why}</span>
+                <div style={{ display: "flex", gap: SP.s, flexWrap: "wrap", paddingTop: SP.xs }}>
+                  <Pill style={{ background: BG, color: INK, ...NUM }}>{c.plays} plays</Pill>
+                  <Pill style={{ background: BG, color: INK, ...NUM }}>
+                    <span title={DEF.ratio}>{c.ratio} followers</span>
+                  </Pill>
                 </div>
               </div>
-              <a href={c.link} target="_blank" rel="noopener" style={{ ...PROFILE_LINK, border: "1px solid #DADADA", color: INK }}>
-                Profile ↗
+              <a
+                href={c.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="si-chip si-tap"
+                aria-label={`${c.u} on Instagram (new tab)`}
+                style={{ ...PROFILE_LINK, border: `1px solid ${BORDER_STRONG}`, color: INK, background: "#FFFFFF" }}
+              >
+                Profile <IconExternal size={14} />
               </a>
             </div>
           ))}
         </section>
-        <section style={{ background: INK, color: "#FFFFFF", borderRadius: 24, padding: 22, display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <b style={{ fontSize: 18 }}>Creators who tag more than one brand</b>
-            <span style={{ fontSize: 13, color: "#A3A3A3" }}>Loyalty is up for grabs: lock in the ones who already post about you</span>
+        <section
+          className="si-panel"
+          style={{ background: INK, color: "#FFFFFF", borderRadius: R.l, padding: PANEL_PAD, display: "flex", flexDirection: "column", gap: SP.l }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
+            <H3>Creators who tag more than one brand</H3>
+            <span style={{ ...T.small, color: MUTED_ON_DARK }}>Loyalty is up for grabs: lock in the ones who already post about you</span>
           </div>
-          {d.shared.map((c) => (
-            <div key={c.u} style={{ display: "flex", gap: 12, alignItems: "center", background: "#1A1A1A", borderRadius: 16, padding: 12 }}>
-              <Avatar ini={c.ini} av={c.av} />
-              <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: "1 1 auto", minWidth: 0 }}>
-                <b style={{ fontSize: 14 }}>{c.u}</b>
-                <span style={{ fontSize: 12, color: "#A3A3A3" }}>
-                  {c.fol} followers · {c.plays} plays
-                </span>
-                <span style={{ fontSize: 12, fontWeight: 700, color: theme.primary }}>Tags {c.brands}</span>
+          <div style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
+            {d.shared.map((c) => (
+              <div key={c.u} style={{ display: "flex", gap: SP.m, alignItems: "center", background: "#1A1A1A", borderRadius: R.m, padding: SP.m }}>
+                <Avatar ini={c.ini} av={c.av} />
+                <div style={{ display: "flex", flexDirection: "column", gap: SP.xs, flex: "1 1 auto", minWidth: 0 }}>
+                  <span style={{ ...T.body, fontWeight: 600 }}>{c.u}</span>
+                  <span style={{ ...T.meta, color: MUTED_ON_DARK, ...NUM }}>
+                    {c.fol} followers, {c.plays} plays
+                  </span>
+                  <span style={{ ...T.meta, fontWeight: 600, color: "#FFFFFF" }}>Tags {c.brands}</span>
+                </div>
+                <a
+                  href={c.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="si-tap"
+                  aria-label={`${c.u} on Instagram (new tab)`}
+                  style={{ ...PROFILE_LINK, background: "#FFFFFF", color: INK }}
+                >
+                  Profile <IconExternal size={14} />
+                </a>
               </div>
-              <a href={c.link} target="_blank" rel="noopener" style={{ ...PROFILE_LINK, background: "#FFFFFF", color: INK }}>
-                Profile ↗
-              </a>
-            </div>
-          ))}
-          <div style={{ marginTop: "auto", background: "#262626", borderRadius: 16, padding: 14, display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", color: "#7CE08A" }}>SCHBANG MOVE</span>
-            <span style={{ fontSize: 13, lineHeight: "19px" }}>
-              Seed 20 recipe creators (1K–30K followers) with a monthly product box and one brief: a 30-second recipe using {cl.short}. Track
-              plays here every week.
+            ))}
+          </div>
+          <div style={{ border: "1px solid #333333", borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
+            <span style={{ ...LABEL, color: toneColor("good", true) }}>Schbang move</span>
+            <span style={T.small}>
+              Seed 20 recipe creators (1K–30K followers) with a monthly product box and one brief: a 30-second recipe using {cl.short}. Track plays
+              here every week.
             </span>
           </div>
         </section>
       </div>
 
-      <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <H2 title="Every creator" sub={`Showing ${list.length} of ${all.length} creators · click a name to open their profile`} />
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+      <section style={SECTION}>
+        <H2 title="Every creator" sub={`Showing ${list.length} of ${all.length} creators. Click a name to open their profile.`} />
+        <div style={{ display: "flex", flexWrap: "wrap", gap: SP.s, alignItems: "center" }}>
           <Chips label="Tagged brand" options={brandChipOptions(d.brands, { all: true })} value={brand} onChange={setBrand} />
           <span style={{ flex: "1 1 auto" }} />
           <Chips<CreatorSort>
@@ -279,67 +358,96 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
             onChange={setSort}
           />
         </div>
-        <div style={sx(CARD, { padding: "8px 8px 4px", overflowX: "auto" })}>
-          <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: 960, fontSize: 14 }}>
-            <thead>
-              <tr style={{ textAlign: "left", color: MUTED, fontSize: 12 }}>
-                <th style={TH}>Creator</th>
-                <th style={TH}>Tagged</th>
-                <th style={TH}>Type</th>
-                <th style={THR}>Followers</th>
-                <th style={THR}>Plays</th>
-                <th style={THR}>Plays ÷ followers</th>
-                <th style={TH}>Deal</th>
-                <th style={TH}>Their post</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((c) => (
-                <tr key={c.u}>
-                  <td style={TD}>
-                    <a href={c.link} target="_blank" rel="noopener" style={{ display: "inline-flex", alignItems: "center", gap: 10, color: INK, textDecoration: "none" }}>
-                      <Avatar ini={c.ini} av={c.av} size={32} />
-                      <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                        <b style={{ fontSize: 13 }}>{c.u}</b>
-                        <span style={{ fontSize: 11, color: MUTED }}>{c.tier}</span>
-                      </span>
-                    </a>
-                  </td>
-                  <td style={{ ...TD, fontSize: 13 }}>{c.brands}</td>
-                  <td style={{ ...TD, fontSize: 13, whiteSpace: "nowrap" }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                      <span style={sx({ width: 8, height: 8, borderRadius: "50%" }, c.catDot)} />
-                      {c.cat}
-                    </span>
-                  </td>
-                  <td style={{ ...TDR, fontVariantNumeric: "tabular-nums" }}>{c.fol}</td>
-                  <td style={TDR}>
-                    <b>{c.plays}</b>
-                  </td>
-                  <td style={TDR}>{c.ratio}</td>
-                  <td style={TD}>
-                    <span style={sx({ padding: "3px 10px", borderRadius: 999, fontSize: 11, fontWeight: 700 }, c.paidStyle)}>{c.paid}</span>
-                  </td>
-                  <td style={{ ...TD, maxWidth: 260 }}>
-                    <a
-                      href={c.post}
-                      target="_blank"
-                      rel="noopener"
-                      title={c.cap}
-                      style={{ display: "block", fontSize: 12, color: "#333333", textDecoration: "underline", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
-                    >
-                      {c.cap}
-                    </a>
-                  </td>
+        <div style={sx(CARD, { padding: SP.s, overflow: "hidden" })}>
+          <ScrollTable label="Every creator" minWidth={showDeal ? 960 : 880}>
+            <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", ...T.body }}>
+              <thead>
+                <tr style={{ textAlign: "left", color: MUTED }}>
+                  <th style={TH}>Creator</th>
+                  <th style={TH}>Tagged</th>
+                  <th style={TH}>Type</th>
+                  <th style={THR}>Followers</th>
+                  <th style={THR}>Plays</th>
+                  <th style={THR}>
+                    <Abbr def={DEF.ratio}>Plays ÷ followers</Abbr>
+                  </th>
+                  {showDeal ? <th style={TH}>Deal</th> : null}
+                  <th style={TH}>Their post</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {list.map((c) => (
+                  <tr key={c.u}>
+                    <td style={TD}>
+                      <a
+                        href={c.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="si-link si-tap-inline"
+                        style={{ display: "inline-flex", alignItems: "center", gap: SP.m, color: INK, textDecoration: "none" }}
+                      >
+                        <Avatar ini={c.ini} av={c.av} size={32} />
+                        <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                          <span style={{ ...T.small, fontWeight: 600 }}>{c.u}</span>
+                          <span style={{ ...T.meta, color: MUTED }}>{c.tier}</span>
+                        </span>
+                      </a>
+                    </td>
+                    <td style={{ ...TD, ...T.small }}>{c.brands}</td>
+                    <td style={{ ...TD, ...T.small, whiteSpace: "nowrap" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}>
+                        <span aria-hidden="true" style={sx({ width: 8, height: 8, borderRadius: "50%" }, c.catDot)} />
+                        {c.cat}
+                      </span>
+                    </td>
+                    <td style={TDR}>{c.fol}</td>
+                    <td style={{ ...TDR, fontWeight: 700 }}>{c.plays}</td>
+                    <td style={TDR}>{c.ratio}</td>
+                    {showDeal ? (
+                      <td style={TD}>
+                        <Pill style={c.paidStyle}>{c.paid}</Pill>
+                      </td>
+                    ) : null}
+                    <td style={{ ...TD, maxWidth: 260 }}>
+                      <a
+                        href={c.post}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={c.cap}
+                        className="si-tap-inline"
+                        style={{
+                          display: "block",
+                          ...T.meta,
+                          fontWeight: 400,
+                          color: "#333333",
+                          textDecoration: "underline",
+                          textUnderlineOffset: 3,
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {c.cap}
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollTable>
         </div>
-        <span style={{ fontSize: 12, color: MUTED }}>
+        {all.length > CREATOR_LIMIT ? (
+          <Button light onClick={() => setShowAll((v) => !v)} ariaExpanded={showAll} style={{ alignSelf: "flex-start" }}>
+            {showAll ? "Show fewer" : `Show all ${all.length}`}
+          </Button>
+        ) : null}
+        <span style={{ ...T.meta, color: MUTED }}>
           Creator type is read from each creator’s bio and caption. Profile photos are not stored; initials stand in.
+          {!showDeal && list.length ? ` Every creator shown is ${list[0].paid.toLowerCase()}, so the deal column is hidden.` : ""}
         </span>
       </section>
+
+      <GoodFit d={d} />
     </div>
   );
 }

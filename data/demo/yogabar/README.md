@@ -52,3 +52,26 @@ These prototype figures or texts have no column; they are either in `notes` or m
 python3 -I /tmp/claude-0/s/958940456073/scratchpad/build_fixture.py
 npx tsx --test lib/data/demo-store.test.ts
 ```
+
+## SEO & search and good-fit influencers (added 22 Dec 2026)
+
+Built by `scripts/build-demo-seo.ts` from Apify output pulled on 22 Dec 2026, using the live normalisers in `lib/ingest/actors/` (so the demo rows are exactly what ingestion would store):
+
+```bash
+npx tsx scripts/build-demo-seo.ts <raw-dir>   # raw-dir: serp.json, serp_in.json, trends.json, tags.json, tag_in.json, profiles.json, prospect_images/
+```
+
+The script only splices the new arrays (and the two client fields) into the file text; every other byte is unchanged, so `golden.json` and `asOf` (`2026-12-21`) are untouched. Re-running replaces the spliced parts. New rows carry `fetched_at: "2026-12-22T00:00:00.000Z"`; use the rows' `fetched_at` (not `asOf`) for "pulled on" labels of these sections.
+
+| Field / table | Rows | Source | Notes |
+|---|---|---|---|
+| `client.seo_keywords` | 16 | `serp_in.json` | Category keywords, as searched (lower-case). |
+| `client.discovery_hashtags` | 6 | `tag_in.json` | Without `#`. |
+| serpQueries | 16 | `serp.json` (apify/google-search-scraper, Google India, English, desktop, page 1) | People also ask (4 each), related searches (only some keywords have them), AI Overview text (markers stripped, 1,500 chars). No search volumes. |
+| serpResults | 132 | same | One row per keyword x organic position (7-9 per keyword). `domain` = host without `www.` (`amazon.in`, `thewholetruthfoods.com`). Brand ownership is not stored: match `domain` to `BrandRow.domain`. The "granola" page is mostly about the Granola AI notes app (AI-tool directories, not food); some titles are bare URLs because Google showed no title. |
+| trendSeries | 9 | `trends.json` (apify/google-trends-scraper, IN, past 12 months, weekly) | 8 single terms + 1 comparison (`yoga bar,the whole truth,muscleblaze,ritebite,true elements`, `brand_ids` mapped to the 5 brands, Google averages [29,21,70,2,10]). 53 weekly points each, the last (20-26 Dec 2026) is `partial`. Single-term `averages` = mean of the complete weeks, rounded. Values are relative interest (0-100), not volumes. |
+| trendRegions | 295 | same, `interestBySubregion` | States/UTs with data only. City detail came back all zeros (Google withholds it), so it is not stored. |
+| trendQueries | 344 | same, `relatedQueries_top` / `_rising` | `formatted` is Google's label: "100", "+400%", "Breakout" (value then > 5,000, e.g. 71100). |
+| prospects | 21 | `tags.json` (150 reels, 6 hashtags) + `profiles.json` (41 shortlisted owners) | Kept by `isProspectCandidate` (lib/ingest/actors/prospects.ts): not a brand/cafe/store/magazine (business category or selling bio), not private, >= 5,000 followers, not a tracked brand or an existing creator. Not filtered by country (fit scoring is an insights job). `recent_posts` newest first, up to 12; Instagram's profile scraper returns no play counts for them (`plays` null), so plays come only from `surfaced_post` (the creator's most-played hashtag reel). |
+
+Images: `public/demo/yogabar/prospects/<key>.jpg` (83 files), key = `prospectImageKey(username, kind)` = username with `.` -> `_`, then `_pic`, `_post0`..`_post2` (the first three posts in profile-grid order) or `_reel` (the surfaced reel). Not every creator has every image; missing ones are `null`.

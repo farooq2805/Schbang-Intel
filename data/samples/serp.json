@@ -1,0 +1,387 @@
+[
+ {
+  "#debug": {
+   "requestId": "PLASuUX0A0R3npz",
+   "url": "http://www.google.com/search?q=high+protein+peanut+butter&gl=in&lr=lang_en&hl=en",
+   "loadedUrl": "http://www.google.com/search?q=high+protein+peanut+butter&gl=in&lr=lang_en&hl=en"
+  },
+  "#error": false,
+  "searchQuery": {
+   "term": "high protein peanut butter",
+   "url": "http://www.google.com/search?q=high+protein+peanut+butter&gl=in&lr=lang_en&hl=en",
+   "device": "DESKTOP",
+   "page": 1,
+   "type": "SEARCH",
+   "domain": "google.com",
+   "countryCode": "IN",
+   "languageCode": "en",
+   "locationUule": null,
+   "resultsPerPage": 10
+  },
+  "url": "http://www.google.com/search?q=high+protein+peanut+butter&gl=in&lr=lang_en&hl=en",
+  "hasNextPage": true,
+  "serpProviderCode": "A",
+  "relatedQueries": [
+   {
+    "title": "High protein peanut butter nutrition",
+    "url": "https://www.google.com/search?lr=lang_en"
+   },
+   {
+    "title": "High protein peanut butter powder",
+    "url": "https://www.google.com/search?lr=lang_en"
+   },
+   {
+    "title": "High protein peanut butter nutrition",
+    "url": "https://www.google.com/search?lr=lang_en"
+   }
+  ],
+  "paidResults": [],
+  "paidProducts": [],
+  "organicResults": [
+   {
+    "title": "Best High Protein Peanut Butter in India",
+    "websiteTitle": "neutoofit",
+    "url": "https://neutoofit.com/blogs/nutrition/best-high-protein-peanut-butter-in-india-what-to-check-before-you-buy?srsltid=AY6E961NBsZ5HqwYJfOyMYeNdkzS-vbWzPjJjbIrDFyn7h6vmSOBUCod",
+    "displayedUrl": "https://neutoofit.com › blogs › nutrition › best-high-prot...",
+    "description": "No information is available for this page.",
+    "emphasizedKeywords": [],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 1
+   },
+   {
+    "title": "https://toofit.co.in/blogs/news/what-s-the-best-pe...",
+    "websiteTitle": "toofit",
+    "url": "https://toofit.co.in/blogs/news/what-s-the-best-peanut-butter-for-high-protein?srsltid=AY6E96145xXOUuCyzWwiV5kOth5Yzs4T9DosYomOVQZO2iH_t0C3HmaL",
+    "displayedUrl": "https://toofit.co.in › blogs › news › what-s-the-best-pean...",
+    "description": "No information is available for this page.",
+    "emphasizedKeywords": [],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 2
+   },
+   {
+    "title": "Home - Made High Protein Peanut Butter Recipe",
+    "websiteTitle": "YouTube · Summi Shetty Kitchen & Vlogs",
+    "url": "https://m.youtube.com/watch?v=9UkLDS4l1OI&pp=0gcJCTkLAYcqIYzv",
+    "displayedUrl": "https://m.youtube.com · 27 May 2026",
+    "description": "",
+    "emphasizedKeywords": [],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 3
+   },
+   {
+    "title": "Healthy & Tasty Protein-Rich Snack | Fitness & Nutrition",
+    "websiteTitle": "YouTube · The Minds Market",
+    "url": "https://www.youtube.com/watch?v=qAKZRprXfVg",
+    "displayedUrl": "https://www.youtube.com · 12 Dec 2026",
+    "description": "",
+    "emphasizedKeywords": [],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 4
+   },
+   {
+    "title": "Buy Fit muscles High Protein Creamy Peanut Butter",
+    "websiteTitle": "Flipkart",
+    "url": "https://www.flipkart.com/fit-muscles-high-protein-creamy-peanut-butter-healthy-pure-spread/p/itm1753e53a97888",
+    "displayedUrl": "https://www.flipkart.com › fit-muscles-high-protein-cre...",
+    "description": "Buy Fit muscles High Protein Creamy Peanut Butter – Healthy, Creamy & Pure Peanut Spread for Rs.749 online. Fit muscles High Protein Creamy Peanut Butter ...",
+    "emphasizedKeywords": [
+     "Fit muscles High Protein Creamy Peanut Butter"
+    ],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 5
+   },
+   {
+    "title": "Pintola Dark Chocolate Performance Peanut Butter 1 Kg",
+    "websiteTitle": "nutristar.in",
+    "url": "https://nutristar.in/products/pintola-dark-chocolate-crunchy-peanut-butter-1kg-high-protein-peanut-butter?srsltid=AY6E962b7WeZamIJ-cvryewfUcX3FfFo2UAFU9-_bK5SP44hY4iyPv_Q",
+    "displayedUrl": "https://nutristar.in › Pintola",
+    "description": "64% high-quality roasted peanuts, 28% rich dark chocolate, and 7% plant-based pea protein. Providing 26g of protein and 5g of fibre per 100g, it supports daily ",
+    "emphasizedKeywords": [
+     "Providing 26g of protein"
+    ],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 6
+   },
+   {
+    "title": "More like this",
+    "websiteTitle": "Amazon.in",
+    "url": "https://www.amazon.in/weight-gain-peanut-butter/s?mltAsin=B0GVSK7D4C",
+    "displayedUrl": "https://www.amazon.in › weight-gain-peanut-butter",
+    "description": "MYFITNESS Peanut Butter Chocolate Flavour, Smooth 1.2kg | 27g Protein & 8.5g Fiber | Tasty & Healthy Nut Butter Spread | Vegan | Cholesterol Free & Gluten ...Re",
+    "emphasizedKeywords": [
+     "MYFITNESS Peanut Butter Chocolate Flavour, Smooth 1.2kg"
+    ],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 7
+   },
+   {
+    "title": "Pintola High Protein Crunchy Peanut Butter - Unsweetened",
+    "websiteTitle": "BigBasket",
+    "url": "https://www.bigbasket.com/pd/40279284/pintola-peanut-butter-crunchy-all-natural-high-protein-unsweetened-1-kg/?nc=l3category",
+    "displayedUrl": "https://www.bigbasket.com › pintola-peanut-butter-crunc...",
+    "description": "CRUNCHY offers an enormous amount of protein at 37%, containing 37g of protein and 8g of dietary fiber per 100g,",
+    "emphasizedKeywords": [
+     "offers an enormous amount of protein at 37"
+    ],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 8
+   }
+  ],
+  "suggestedResults": [],
+  "peopleAlsoAsk": [
+   {
+    "answer": null,
+    "question": "Can I eat 100g peanut butter daily?",
+    "title": null,
+    "url": null,
+    "date": null
+   },
+   {
+    "answer": null,
+    "question": "What snack has 30g of protein?",
+    "title": null,
+    "url": null,
+    "date": null
+   },
+   {
+    "answer": null,
+    "question": "What are the 7 highest protein foods?",
+    "title": null,
+    "url": null,
+    "date": null
+   }
+  ],
+  "aiOverview": {
+   "type": "static",
+   "content": "In India, high-protein peanut butters typically deliver  [Highlight start] 27–33 g of protein per 100 g [Highlight end] —either naturally from dense roasted peanuts or boosted with added whey protein—and usually cost around ₹280–₹600 depending on pack size.⁠Amazon.in+3\nTop Options to Consider\nSingle-ingredient roasted peanuts (30 g protein per 100 g, vegan, no added sugar or palm oil); 1 kg jars a",
+   "sources": [
+    {
+     "url": "https://www.amazon.in/stores/Pintola/page/363CBB07-9E3E-409B-9152-1E499203D837",
+     "title": "High Protein Peanut Butter - Pintola - Amazon.in",
+     "description": "PINTOLA High Protein Peanut Butter Chocolate Flavour Creamy 510g, Added WHEY Protein, 30g Protein 6.2g Fiber, Dark Chocolate Peanu..."
+    },
+    {
+     "url": "https://myfitness.in/collections/peanut-butter",
+     "title": "Buy MyFitness Peanut Butter Range | All Flavours | High Protein Online in India | High Protein | MyFitness",
+     "description": "# MyFitness Peanut Butter Range | All Flavours | High Protein Buy MyFitness Peanut Butter Range | All Flavours | High Protein Onli..."
+    },
+    {
+     "url": null,
+     "title": "MuscleBlaze High Protein Peanut Butter",
+     "description": "About the product - MuscleBlaze MB Protein Peanut Butter is a heavenly experience of nutrition that is equally rich in taste and t..."
+    }
+   ]
+  },
+  "customData": null
+ },
+ {
+  "#debug": {
+   "requestId": "2BBBINdQsexlDxu",
+   "url": "http://www.google.com/search?q=protein+bar&gl=in&lr=lang_en&hl=en",
+   "loadedUrl": "http://www.google.com/search?q=protein+bar&gl=in&lr=lang_en&hl=en"
+  },
+  "#error": false,
+  "searchQuery": {
+   "term": "protein bar",
+   "url": "http://www.google.com/search?q=protein+bar&gl=in&lr=lang_en&hl=en",
+   "device": "DESKTOP",
+   "page": 1,
+   "type": "SEARCH",
+   "domain": "google.com",
+   "countryCode": "IN",
+   "languageCode": "en",
+   "locationUule": null,
+   "resultsPerPage": 10
+  },
+  "url": "http://www.google.com/search?q=protein+bar&gl=in&lr=lang_en&hl=en",
+  "hasNextPage": true,
+  "serpProviderCode": "A",
+  "relatedQueries": [],
+  "paidResults": [],
+  "paidProducts": [],
+  "organicResults": [
+   {
+    "title": "Protein Bars India",
+    "websiteTitle": "Amazon.in",
+    "url": "https://www.amazon.in/protein-bars-india/s?k=protein+bars+india",
+    "displayedUrl": "https://www.amazon.in › protein-bars-india › k=protein+...",
+    "description": "RiteBite Max Protein Daily Choco Classic Protein Bar with 10g Protein, 5g Fiber, Vitamins & Minerals | For 2h of Sustained Energy, Protein Snack for Men & Women",
+    "emphasizedKeywords": [
+     "RiteBite Max Protein Daily Choco Classic Protein Bar"
+    ],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 1
+   },
+   {
+    "title": "9600 - Protein Bars / Nutrition Bars: Health & Personal Care",
+    "websiteTitle": "Amazon.in",
+    "url": "https://www.amazon.in/Protein-Bars-%E2%82%B91-600-%E2%82%B99-Nutrition/s?rh=n%3A11364590031%2Cp_36%3A160000-960000",
+    "displayedUrl": "https://www.amazon.in › Protein-Bars-₹1-600-₹9-Nutrit...",
+    "description": "Yoga Bar Protein Minis Combo | Choco Peanut Butter + Coffee Crush | High Protein Snack Bars | 24 Pieces Each | 86g Protein per Pack | Healthy Snack | New Launch",
+    "emphasizedKeywords": [
+     "Yoga Bar Protein Minis Combo"
+    ],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 2
+   },
+   {
+    "title": "Best Protein Bars in India (2026): 20g Bars & Clean Snacks",
+    "websiteTitle": "fitbee.in",
+    "url": "https://fitbee.in/best-protein-bars-snacks-india/?srsltid=AY6E960qmYyOlezPyHoHx0siiAkdEYqmZylCE0N2WbtCrxnpAh5gNhaK",
+    "displayedUrl": "https://fitbee.in › Blog › Blog",
+    "description": "Chase Protein 20g Assorted Bars deliver 20g of protein in just 175 calories (~₹100 per bar), while TeinPro 20g Butterscotch & Caffinity Bars (₹419 for 4) and ..",
+    "emphasizedKeywords": [
+     "Chase Protein 20g Assorted Bars deliver 20g of protein in just 175 calories"
+    ],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 3
+   },
+   {
+    "title": "Natural Protein Bar",
+    "websiteTitle": "Amazon.in",
+    "url": "https://www.amazon.in/natural-protein-bar/s?k=natural+protein+bar",
+    "displayedUrl": "https://www.amazon.in › natural-protein-bar › k=natural...",
+    "description": "Hullo The Natural Protein Bar | High Fiber & Rich in Omega 3, 6, and 9 | Healthy Snack for Gym, Office & Travel | Dairy Free, Soy Free & Non Ultra Processed ( .",
+    "emphasizedKeywords": [
+     "Protein Bar"
+    ],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 4
+   },
+   {
+    "title": "More like this",
+    "websiteTitle": "Amazon.in",
+    "url": "https://www.amazon.in/whey-protein-bar/s?mltAsin=B0GQY4Y2YK",
+    "displayedUrl": "https://www.amazon.in › whey-protein-bar",
+    "description": "RiteBite Max Protein Daily Choco Almond Protein Bars with 10g Protein, 5g Fiber & 21 Vit. & Minerals | 0 Added Sugar, No Cholesterol & Trans Fat For Upto 2h of ",
+    "emphasizedKeywords": [
+     "RiteBite Max Protein Daily Choco Almond Protein Bars"
+    ],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 5
+   },
+   {
+    "title": "Protein Bar 1",
+    "websiteTitle": "Amazon.in",
+    "url": "https://www.amazon.in/protein-bar-1/s?k=protein+bar+1",
+    "displayedUrl": "https://www.amazon.in › protein-bar-1 › k=protein+bar+1",
+    "description": "SuperYou Chocolate Protein Wafer Bars (Pack of 1)|10g Protein, 3g Fiber, No Added Sugar|Yeast Fermented Protein|Energy Bars|Crunchy Wafer Bar|100% Vegetarian|No",
+    "emphasizedKeywords": [
+     "SuperYou Chocolate Protein Wafer Bars"
+    ],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 6
+   },
+   {
+    "title": "Protein Bars",
+    "websiteTitle": "Amazon.in",
+    "url": "https://www.amazon.in/Protein-bars/s?srs=30822819031&rh=n%3A30822819031&fs=true",
+    "displayedUrl": "https://www.amazon.in › Protein-bars",
+    "description": "Yogabar Breakfast Bars Variety Pack | Daily Protein Bar | High Energy & Nutrition Bars | High Protein and Fibre | Pack of 6 Protein Bar x 45g | No Preservatives",
+    "emphasizedKeywords": [
+     "Daily Protein Bar"
+    ],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 7
+   },
+   {
+    "title": "2200 - Protein Bars / Nutrition Bars: Health & Personal Care",
+    "websiteTitle": "Amazon.in",
+    "url": "https://www.amazon.in/Protein-Bars-%E2%82%B91-000-%E2%82%B92-200/s?rh=n%3A11364590031%2Cp_36%3A100000-220000",
+    "displayedUrl": "https://www.amazon.in › Protein-Bars-₹1-000-₹2-200",
+    "description": "The Whole Truth - Protein Bars | Assorted Protein Bars | Box of 8 x 52g each | 12g Protein, | No Preservatives | No Gluten or Soy | All Natural Ingredients.Read",
+    "emphasizedKeywords": [
+     "Assorted Protein Bars"
+    ],
+    "siteLinks": [],
+    "productInfo": {},
+    "type": "organic",
+    "position": 8
+   }
+  ],
+  "suggestedResults": [],
+  "peopleAlsoAsk": [
+   {
+    "answer": null,
+    "question": "Is protein bar healthy for you?",
+    "title": null,
+    "url": null,
+    "date": null
+   },
+   {
+    "answer": null,
+    "question": "Is 1 protein bar a day ok?",
+    "title": null,
+    "url": null,
+    "date": null
+   },
+   {
+    "answer": null,
+    "question": "Which is the best protein bar in the Indian market?",
+    "title": null,
+    "url": null,
+    "date": null
+   }
+  ],
+  "aiOverview": {
+   "type": "live",
+   "content": "The best protein bar depends on whether you want a clean ingredient list, budget-friendly daily macros, or plant-based/low-carb options—in India,  [Highlight start] The Whole Truth Protein Bars\nStrong macro-to-price balance for workouts, with 20g protein, gluten-free framing, and a crunchy chocolate coating; typically around ₹607.5–₹675 for a 6-pack (4.5/5 aggregated user rating).\nUses dates inste",
+   "sources": [
+    {
+     "url": "https://www.amazon.in/protein-bars-india/s?k=protein+bars+india",
+     "title": "Protein Bars India - Amazon.in",
+     "description": "RiteBite Max Protein Daily Choco Classic Protein Bar with 10g Protein, 5g Fiber, Vitamins & Minerals | For 2h of Sustained Energy,"
+    },
+    {
+     "url": null,
+     "title": "MuscleBlaze Protein Bar",
+     "description": "Fuel your day with MuscleBlaze Protein Bars, the perfect combination of high protein and delicious flavor. These power-packed bars..."
+    },
+    {
+     "url": null,
+     "title": "All in One Protein Bars Pro",
+     "description": "Find out more about the product..."
+    }
+   ]
+  },
+  "customData": null
+ },
+ {
+  "#error": true,
+  "#debug": {
+   "errorMessages": [
+    "sample error item"
+   ]
+  }
+ }
+]

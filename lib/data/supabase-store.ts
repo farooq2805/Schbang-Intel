@@ -11,9 +11,18 @@ import type {
   IgPostRow,
   IgProfileSnapshotRow,
   MetaAdRow,
+  ProspectPost,
+  ProspectRow,
+  ProspectSurfacedPost,
   RunRow,
+  SerpQueryRow,
+  SerpResultRow,
   SourceKey,
   TaggedPostRow,
+  TrendPoint,
+  TrendQueryRow,
+  TrendRegionRow,
+  TrendSeriesRow,
   WebSnapshotRow,
 } from "@/lib/model/rows";
 import type { ClientNotes } from "@/lib/model/notes";
@@ -45,6 +54,12 @@ export const TABLES = [
   "creators",
   "web_snapshots",
   "client_notes",
+  "serp_queries",
+  "serp_results",
+  "trend_series",
+  "trend_regions",
+  "trend_queries",
+  "prospects",
 ] as const;
 export type TableName = (typeof TABLES)[number];
 
@@ -157,6 +172,8 @@ export function mapClient(r: Raw): ClientRow {
     ai_engines: strArr(r.ai_engines),
     country: str(r.country),
     category: strOrNull(r.category),
+    seo_keywords: strArr(r.seo_keywords),
+    discovery_hashtags: strArr(r.discovery_hashtags),
     active: bool(r.active),
     created_at: iso(r.created_at),
   };
@@ -343,6 +360,150 @@ export function mapWeb(r: Raw): WebSnapshotRow {
   };
 }
 
+const numArr = (v: unknown): number[] => {
+  const j = json(v, [] as unknown[]);
+  return Array.isArray(j) ? j.map((x) => num(x)) : [];
+};
+
+export function mapSerpQuery(r: Raw): SerpQueryRow {
+  return {
+    client_id: str(r.client_id),
+    keyword: str(r.keyword),
+    country: str(r.country),
+    people_also_ask: strArr(r.people_also_ask),
+    related_searches: strArr(r.related_searches),
+    total_results: numOrNull(r.total_results),
+    ai_overview: strOrNull(r.ai_overview),
+    fetched_at: iso(r.fetched_at),
+  };
+}
+
+export function mapSerpResult(r: Raw): SerpResultRow {
+  return {
+    client_id: str(r.client_id),
+    keyword: str(r.keyword),
+    position: num(r.position),
+    url: str(r.url),
+    domain: str(r.domain),
+    title: str(r.title),
+    snippet: str(r.snippet),
+    fetched_at: iso(r.fetched_at),
+  };
+}
+
+export function mapTrendSeries(r: Raw): TrendSeriesRow {
+  return {
+    client_id: str(r.client_id),
+    term: str(r.term),
+    terms: strArr(r.terms),
+    is_comparison: bool(r.is_comparison),
+    brand_ids: json<unknown[]>(r.brand_ids, []).map((x) => (x == null || x === "" ? null : String(x))),
+    geo: str(r.geo),
+    time_range: str(r.time_range),
+    points: json<Raw[]>(r.points, []).map(
+      (p): TrendPoint => ({
+        date: day(p?.date),
+        label: str(p?.label),
+        values: numArr(p?.values),
+        ...(p?.partial === true ? { partial: true } : {}),
+      }),
+    ),
+    averages: numArr(r.averages),
+    fetched_at: iso(r.fetched_at),
+  };
+}
+
+export function mapTrendRegion(r: Raw): TrendRegionRow {
+  return {
+    client_id: str(r.client_id),
+    term: str(r.term),
+    region: str(r.region),
+    geo_code: str(r.geo_code),
+    values: numArr(r.values),
+    fetched_at: iso(r.fetched_at),
+  };
+}
+
+export function mapTrendQuery(r: Raw): TrendQueryRow {
+  return {
+    client_id: str(r.client_id),
+    term: str(r.term),
+    kind: str(r.kind) === "rising" ? "rising" : "top",
+    rank: num(r.rank),
+    query: str(r.query),
+    value: num(r.value),
+    formatted: str(r.formatted),
+    fetched_at: iso(r.fetched_at),
+  };
+}
+
+function mapProspectPost(p: Raw): ProspectPost {
+  const type = str(p.type);
+  return {
+    url: str(p.url),
+    shortcode: str(p.shortcode),
+    thumb_path: strOrNull(p.thumb_path),
+    type: type === "Video" || type === "Sidecar" ? type : "Image",
+    likes: num(p.likes),
+    comments: num(p.comments),
+    plays: numOrNull(p.plays),
+    caption: str(p.caption),
+    timestamp: iso(p.timestamp),
+    mentions: strArr(p.mentions),
+    hashtags: strArr(p.hashtags),
+    paid_partnership: bool(p.paid_partnership),
+  };
+}
+
+function mapSurfaced(v: unknown): ProspectSurfacedPost | null {
+  const p = json<Raw | null>(v, null);
+  if (!p || typeof p !== "object") return null;
+  return {
+    url: str(p.url),
+    shortcode: str(p.shortcode),
+    hashtag: str(p.hashtag),
+    thumb_path: strOrNull(p.thumb_path),
+    plays: numOrNull(p.plays),
+    likes: num(p.likes),
+    comments: num(p.comments),
+    caption: str(p.caption),
+    timestamp: iso(p.timestamp),
+  };
+}
+
+export function mapProspect(r: Raw): ProspectRow {
+  return {
+    client_id: str(r.client_id),
+    username: str(r.username),
+    full_name: str(r.full_name),
+    bio: str(r.bio),
+    followers: num(r.followers),
+    following: num(r.following),
+    posts_count: num(r.posts_count),
+    verified: bool(r.verified),
+    is_business: bool(r.is_business),
+    category: strOrNull(r.category),
+    external_url: strOrNull(r.external_url),
+    profile_url: str(r.profile_url),
+    pic_path: strOrNull(r.pic_path),
+    discovered_via: strArr(r.discovered_via),
+    surfaced_post: mapSurfaced(r.surfaced_post),
+    recent_posts: json<Raw[]>(r.recent_posts, []).filter((p) => p && typeof p === "object").map(mapProspectPost),
+    fetched_at: iso(r.fetched_at),
+  };
+}
+
+/** Keep only rows of the newest `fetched_at` per key (SEO tables keep history; the dashboard shows the latest capture). */
+export function latestBy<T extends { fetched_at: string }>(rows: T[], key: (r: T) => string): T[] {
+  const newest = new Map<string, string>();
+  for (const r of rows) {
+    const k = key(r);
+    const cur = newest.get(k);
+    if (cur === undefined || r.fetched_at > cur) newest.set(k, r.fetched_at);
+  }
+  return rows.filter((r) => newest.get(key(r)) === r.fetched_at);
+}
+
 /** Stored notes merged over the empty defaults (tolerates partial / older shapes). */
 export function mapNotes(v: unknown): ClientNotes {
   const base = emptyNotes();
@@ -496,6 +657,28 @@ export function createSupabaseStore(db: SupabaseClient): SupabaseStore {
       const brands = brandRows.map(mapBrand);
       const ids = brands.map((b) => b.id);
 
+      const byClient = (table: string, order: string[]) => () => {
+        let q: Query = db.from(table).select("*").eq("client_id", client.id);
+        for (const col of order) q = q.order(col, { ascending: true });
+        return q;
+      };
+      const [serpQueryRows, serpResultRows, trendSeriesRows, trendRegionRows, trendQueryRows, prospectRows] = await Promise.all([
+        selectAll("serp_queries", byClient("serp_queries", ["keyword", "fetched_at"])),
+        selectAll("serp_results", byClient("serp_results", ["keyword", "fetched_at", "position"])),
+        selectAll("trend_series", byClient("trend_series", ["term", "fetched_at"])),
+        selectAll("trend_regions", byClient("trend_regions", ["term", "fetched_at", "geo_code"])),
+        selectAll("trend_queries", byClient("trend_queries", ["term", "fetched_at", "kind", "rank"])),
+        selectAll("prospects", byClient("prospects", ["username"])),
+      ]);
+      const seo = {
+        serpQueries: latestBy(serpQueryRows.map(mapSerpQuery), (r) => r.keyword),
+        serpResults: latestBy(serpResultRows.map(mapSerpResult), (r) => r.keyword),
+        trendSeries: latestBy(trendSeriesRows.map(mapTrendSeries), (r) => r.term),
+        trendRegions: latestBy(trendRegionRows.map(mapTrendRegion), (r) => r.term),
+        trendQueries: latestBy(trendQueryRows.map(mapTrendQuery), (r) => r.term),
+        prospects: prospectRows.map(mapProspect),
+      };
+
       const [igProfileRows, webRows, igPostRows, metaRows, googleRows, taggedRows, aiRows, runs, notes] =
         await Promise.all([
           latestPerBrand(db, "ig_profile_snapshots", ids),
@@ -547,6 +730,7 @@ export function createSupabaseStore(db: SupabaseClient): SupabaseStore {
         taggedPosts,
         creators,
         web,
+        ...seo,
         runs,
         notes,
         asOf,

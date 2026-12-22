@@ -23,6 +23,28 @@ const ARRAY_KEYS = [
   "runs",
 ] as const satisfies readonly (keyof Dataset)[];
 
+/** Dataset arrays added after the first fixture; they default to [] when a file has none. */
+export const OPTIONAL_ARRAY_KEYS = [
+  "serpQueries",
+  "serpResults",
+  "trendSeries",
+  "trendRegions",
+  "trendQueries",
+  "prospects",
+] as const satisfies readonly (keyof Dataset)[];
+
+/** Fills the optional arrays (and client.seo_keywords / discovery_hashtags) with [] when absent. Mutates and returns `d`. */
+export function withDatasetDefaults<T extends Record<string, unknown>>(d: T): T {
+  const r = d as Record<string, unknown>;
+  for (const k of OPTIONAL_ARRAY_KEYS) if (!Array.isArray(r[k])) r[k] = [];
+  const c = r.client as Record<string, unknown> | undefined;
+  if (c && typeof c === "object") {
+    if (!Array.isArray(c.seo_keywords)) c.seo_keywords = [];
+    if (!Array.isArray(c.discovery_hashtags)) c.discovery_hashtags = [];
+  }
+  return d;
+}
+
 export function demoRoot(): string {
   return path.join(process.cwd(), "data", "demo");
 }
@@ -70,6 +92,7 @@ export function createDemoStore(opts: DemoStoreOptions = {}): DataStore {
       throw e;
     }
     const data: unknown = JSON.parse(text);
+    if (data && typeof data === "object") withDatasetDefaults(data as Record<string, unknown>);
     assertDataset(data, file);
     return data;
   }

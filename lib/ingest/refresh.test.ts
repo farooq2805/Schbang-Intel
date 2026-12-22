@@ -46,23 +46,29 @@ function fakeStore(over: Partial<IngestStore> = {}) {
   return { store, upserts, runs };
 }
 
+/** The prospects profile run asks for the hashtag-reel owners (data/samples/ig_hashtag.json). */
+const isProspectCall = (i: Record<string, unknown>) => Array.isArray(i.usernames) && (i.usernames as string[]).includes("fitoorfitnessbyprakhar");
+
 function fakeApify(fail: string[] = []) {
-  const calls: { actorId: string; input: Record<string, unknown> }[] = [];
+  const calls: { actorId: string; input: Record<string, unknown>; opts?: Record<string, unknown> }[] = [];
   const apify: ApifyRunner = {
-    async runActor(actorId, input) {
+    async runActor(actorId, input, opts) {
       const i = input as Record<string, unknown>;
-      calls.push({ actorId, input: i });
+      calls.push({ actorId, input: i, opts: opts as Record<string, unknown> | undefined });
       if (fail.includes(actorId)) throw new Error(`boom ${actorId}`);
       const brandsRun = Array.isArray(i.usernames) && (i.usernames as string[]).includes(demo.brands[0].ig_handle!);
       const items =
         actorId === "apify~instagram-profile-scraper"
-          ? sample(brandsRun ? "ig_profiles.json" : "creators.json")
+          ? sample(brandsRun ? "ig_profiles.json" : isProspectCall(i) ? "prospects.json" : "creators.json")
           : {
               "apify~instagram-scraper": "postdet.json",
               "curious_coder~facebook-ads-library-scraper": "fb2.json",
               "silva95gustavo~google-ads-scraper": "gads_brand.json",
               "hyperbach~ai-search-answers": "ai.json",
               "apify~instagram-tagged-scraper": "tagged.json",
+              "apify~google-search-scraper": "serp.json",
+              "apify~google-trends-scraper": "trends.json",
+              "apify~instagram-hashtag-scraper": "ig_hashtag.json",
             }[actorId];
       return { runId: `apify-${calls.length}`, items: typeof items === "string" ? sample(items) : items ?? [], costUsd: 0.01 };
     },
@@ -90,7 +96,10 @@ test("refreshClient: all sources, rows upserted, runs recorded, images stored", 
   const r = await refreshClient(demo.client.slug, { store, apify, media, web, now: () => NOW, log: () => {} });
   assert.equal(r.error, null);
   assert.equal(r.ok, true, JSON.stringify(r.sources.filter((s) => s.status !== "succeeded")));
-  assert.deepEqual(r.sources.map((s) => s.source), ["ig_profiles", "ig_posts", "meta_ads", "google_ads", "ai_answers", "ig_tagged", "creators", "website"]);
+  assert.deepEqual(r.sources.map((s) => s.source), [
+    "ig_profiles", "ig_posts", "meta_ads", "google_ads", "ai_answers", "ig_tagged", "creators", "website",
+    "serp", "trends", "ig_hashtag", "prospects",
+  ]);
   const tables = Object.fromEntries(upserts.map((u) => [u.table, u]));
   assert.equal(tables.ig_profile_snapshots.onConflict, "brand_id,captured_at");
   assert.equal(tables.ig_posts.rows.length, 4);
@@ -106,19 +115,59 @@ test("refreshClient: all sources, rows upserted, runs recorded, images stored", 
   assert.ok("products_by_year" in tables.web_snapshots.rows[0]);
   assert.equal(tables.web_snapshots.rows.length, demo.brands.filter((b) => b.website || b.domain).length);
   // creators: tagged owners minus fresh ones (justjigs_ updated 11 days ago)
-  const cr = calls.find((c) => c.actorId === "apify~instagram-profile-scraper" && !(c.input.usernames as string[]).includes(demo.brands[0].ig_handle!))!;
+  const cr = calls.find(
+    (c) => c.actorId === "apify~instagram-profile-scraper" && !(c.input.usernames as string[]).includes(demo.brands[0].ig_handle!) && !isProspectCall(c.input),
+  )!;
   const names = cr.input.usernames as string[];
   assert.ok(!names.includes("justjigs_"));
   assert.ok(names.includes("fitxjayant_"), "stale (>30 days) creator refreshed");
   assert.equal(names.length, 3);
+  // SEO: one actor run fills several tables
+  assert.equal(tables.serp_queries.rows.length, 2);
+  assert.ok(tables.serp_results.rows.length >= 10);
+  assert.equal(tables.serp_results.onConflict, "client_id,keyword,position,fetched_at");
+  assert.equal(tables.trend_series.rows.length, 2);
+  assert.ok(tables.trend_regions.rows.length > 0 && tables.trend_queries.rows.length > 0);
+  assert.equal(tables.serp_queries.rows[0].fetched_at, NOW.toISOString());
+  // hashtag reels are not stored; their owners (minus tracked/known) are profiled as prospects
+  assert.ok(!upserts.some((u) => u.table === ""));
+  const pc = calls.find((c) => isProspectCall(c.input))!;
+  assert.ok(!(pc.input.usernames as string[]).includes("justjigs_"));
+  assert.equal(tables.prospects.onConflict, "client_id,username");
+  assert.deepEqual(tables.prospects.rows.map((p) => p.username), ["fitoorfitnessbyprakhar"]);
+  const pro = tables.prospects.rows[0] as { pic_path: string; surfaced_post: { thumb_path: string }; recent_posts: { thumb_path: string | null }[] };
+  assert.equal(pro.pic_path, "https://sb.example/media/yogabar/prospects/fitoorfitnessbyprakhar_pic.jpg");
+  assert.match(pro.surfaced_post.thumb_path, /\/prospects\/fitoorfitnessbyprakhar_reel\.jpg$/);
+  assert.equal(pro.recent_posts.filter((x) => x.thumb_path).length, 3);
+  assert.ok(!/cdninstagram|fbcdn/.test(JSON.stringify(tables.prospects.rows)));
+  // spend caps reach Apify
+  for (const id of ["apify~google-search-scraper", "apify~google-trends-scraper", "apify~instagram-hashtag-scraper"]) {
+    const c = calls.find((x) => x.actorId === id)!;
+    assert.ok(Number(c.opts?.maxTotalChargeUsd) > 0, id);
+  }
+  assert.ok(Number(pc.opts?.maxTotalChargeUsd) > 0);
   // runs
-  assert.equal(runs.size, 8);
+  assert.equal(runs.size, 12);
   for (const run of runs.values()) assert.equal(run.result?.status, "succeeded", run.source);
   const pr = [...runs.values()].find((x) => x.source === "ig_profiles")!.result!;
   assert.equal(pr.items, 2);
   assert.equal(pr.cost_usd, 0.01);
   assert.match(String(pr.apify_run_id), /^apify-/);
-  assert.equal(r.cost_usd, 0.07);
+  assert.equal(r.cost_usd, 0.11);
+});
+
+test("refreshClient: prospects need ig_hashtag in the same refresh; known creators are not prospected", async () => {
+  const { store } = fakeStore();
+  const r = await refreshClient(demo.client.slug, { store, apify: fakeApify().apify, media: null, now: () => NOW, log: () => {}, sources: ["prospects"] });
+  assert.equal(r.sources[0].status, "skipped");
+  assert.match(r.sources[0].error!, /ig_hashtag/);
+
+  const s2 = fakeStore({ getCreatorsUpdatedAt: async () => ({ fitoorfitnessbyprakhar: "2026-12-01T00:00:00Z" }) });
+  const fa = fakeApify();
+  await refreshClient(demo.client.slug, { store: s2.store, apify: fa.apify, media: null, now: () => NOW, log: () => {}, sources: ["ig_hashtag", "prospects"] });
+  const pc = fa.calls.find((c) => c.actorId === "apify~instagram-profile-scraper")!;
+  assert.ok(!(pc.input.usernames as string[]).includes("fitoorfitnessbyprakhar"), "already a stored creator");
+  assert.ok((pc.input.usernames as string[]).length > 0);
 });
 
 test("refreshClient: one failed source is recorded, others continue; no token", async () => {

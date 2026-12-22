@@ -1,7 +1,41 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens (mirrors components/dashboard/ui.tsx). Client colours are set
+ * on the dashboard root by Shell.tsx as --client-primary / --client-accent.
+ */
 :root {
   color-scheme: light;
+  --ink: #0b0a0b;
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --muted: #5e5e5e;
+  --subtle: #8a8a8a;
+  --border: #ececec;
+  --border-strong: #dadada;
+  --orange: #ff6428;
+  --good: #0b5a23;
+  --good-bg: #e8f7ee;
+  --bad: #b42318;
+  --bad-bg: #fdecec;
+
+  /* responsive values read by inline styles (ui.tsx T.h1, T.hero, PANEL_PAD) */
+  --si-pad: 24px;
+  --si-h1-size: 28px;
+  --si-h1-lh: 34px;
+  --si-hero-size: 36px;
+  --si-hero-lh: 42px;
+  --si-topbar-h: 56px;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --si-pad: 16px;
+    --si-h1-size: 24px;
+    --si-h1-lh: 30px;
+    --si-hero-size: 28px;
+    --si-hero-lh: 34px;
+  }
 }
 
 *,
@@ -14,38 +48,339 @@
 html,
 body {
   line-height: normal; /* prototype default; Tailwind preflight sets 1.5 */
+  overflow-x: clip;
 }
 
 body {
   margin: 0;
-  background: #f6f5f2;
-  color: #0b0a0b;
+  background: var(--bg);
+  color: var(--ink);
   font-family: var(--font-sora), Sora, system-ui, sans-serif;
-  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 a {
-  color: #0b0a0b;
+  color: var(--ink);
+  text-underline-offset: 3px;
 }
 
-/* !important so it also wins over inline `all: unset` on card buttons */
+::selection {
+  background: rgba(255, 100, 40, 0.22);
+}
+
+/* !important so it also wins over inline `all: unset` on card buttons. No transition on outline. */
 button:focus-visible,
 a:focus-visible,
 select:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 3px solid #ff6428 !important;
+  outline: 3px solid var(--orange) !important;
   outline-offset: 2px !important;
 }
 
-/* Dashboard shell on small screens (prototype media query) */
+/* ---------- interaction vocabulary (150ms, colour and lift only) ---------- */
+
+.si-card,
+.si-row,
+.si-chip,
+.si-nav,
+.si-btn,
+.si-cta,
+.si-seg {
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out,
+    transform 150ms ease-out,
+    color 150ms ease-out;
+}
+
+@media (hover: hover) {
+  .si-card:hover {
+    border-color: var(--border-strong) !important;
+    box-shadow: 0 4px 16px rgba(11, 10, 11, 0.06);
+    transform: translateY(-1px);
+  }
+  .si-row:hover {
+    background: #fafaf7 !important;
+  }
+  .si-chip:hover {
+    background: #f2f2f2 !important;
+  }
+  .si-btn:hover {
+    background: #262626 !important;
+  }
+  .si-nav:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #ffffff !important;
+  }
+  .si-seg-off:hover {
+    color: var(--ink) !important;
+    background: rgba(255, 255, 255, 0.6) !important;
+  }
+  .si-cta:hover {
+    background: #ff7a45 !important;
+  }
+  .si-link:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .si-card,
+  .si-row,
+  .si-chip,
+  .si-nav,
+  .si-btn,
+  .si-cta,
+  .si-seg {
+    transition: none;
+  }
+  .si-card:hover {
+    transform: none;
+  }
+}
+
+/* ---------- touch targets ---------- */
+
 @media (max-width: 820px) {
+  .si-chip,
+  .si-tap {
+    min-height: 44px !important;
+  }
+  .si-tap-inline {
+    position: relative;
+  }
+  .si-tap-inline::after {
+    content: "";
+    position: absolute;
+    inset: -12px 0;
+  }
+}
+
+/* ---------- layout helpers ---------- */
+
+@media (max-width: 600px) {
+  .si-screen {
+    gap: 24px !important;
+  }
+}
+
+.si-grid4 {
+  --si-grid4-cols: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 600px) {
+  .si-grid4 {
+    --si-grid4-cols: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .si-grid4 {
+    --si-grid4-cols: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 599px) {
+  .si-grid4 {
+    gap: 12px !important;
+  }
+}
+
+/* Insight cards: columns from the item count (data-cols), 2 on tablets, 1 on phones. */
+.si-insights {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 600px) {
+  .si-insights:not([data-cols="1"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .si-insights[data-cols="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .si-insights[data-cols="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Scrollable tables: sticky first column, edge fade while columns are hidden. */
+.si-scroll {
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.si-scroll[data-overflow="true"]:not([data-end="true"]) {
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
+.si-scroll th:first-child,
+.si-scroll td:first-child,
+.si-scroll [data-sticky] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: var(--si-sticky-bg, #ffffff);
+}
+.si-scroll tr[style*="background"] > td:first-child {
+  background: inherit;
+}
+.si-scroll-hint {
+  display: none;
+}
+@media (max-width: 600px) {
+  .si-scroll-hint {
+    display: block;
+  }
+}
+
+/* Ink panels: decoration off on phones */
+@media (max-width: 600px) {
+  .si-panel-deco {
+    display: none;
+  }
+}
+
+/* ---------- dashboard shell ---------- */
+
+.si-root {
+  display: flex;
+  align-items: flex-start;
+  min-height: 100vh;
+}
+
+.si-aside {
+  position: sticky;
+  top: 0;
+  flex: 0 0 260px;
+  width: 260px;
+  height: 100vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--ink);
+  color: #ffffff;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  border-radius: 0 20px 20px 0;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a transparent;
+}
+
+.si-navpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  flex: 1 1 auto;
+}
+
+.si-sections-btn,
+.si-topbar-client {
+  display: none !important;
+}
+
+.si-main {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 32px 40px 48px;
+}
+
+.si-main-inner {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+@media (max-width: 820px) {
+  .si-root {
+    flex-direction: column;
+    align-items: stretch;
+  }
   .si-aside {
-    max-width: none !important;
-    border-radius: 0 !important;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    flex: none;
+    width: 100%;
+    height: var(--si-topbar-h);
+    overflow: visible;
+    padding: 0 16px;
+    border-radius: 0;
+    justify-content: center;
+  }
+  .si-sections-btn,
+  .si-topbar-client {
+    display: inline-flex !important;
+  }
+  .si-navpanel {
+    display: none;
+    position: absolute;
+    top: var(--si-topbar-h);
+    left: 0;
+    right: 0;
+    max-height: calc(100vh - var(--si-topbar-h));
+    max-height: calc(100dvh - var(--si-topbar-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--ink);
+    padding: 8px 16px 24px;
+    border-top: 1px solid #262626;
+    box-shadow: 0 16px 32px rgba(11, 10, 11, 0.3);
+  }
+  .si-navpanel[data-open="true"] {
+    display: flex;
+  }
+  .si-wordmark-full {
+    display: none;
   }
   .si-main {
-    padding: 20px 16px 40px !important;
+    padding: 24px 16px 40px;
+  }
+}
+
+/* ---------- creative detail modal ---------- */
+
+.si-modal-overlay {
+  padding: 24px;
+}
+.si-modal {
+  border-radius: 20px;
+  max-height: 92vh;
+}
+.si-modal-media {
+  position: sticky;
+  top: 72px;
+  height: min(calc(92vh - 72px), 768px);
+  min-height: 420px;
+}
+
+@media (max-width: 600px) {
+  .si-modal-overlay {
+    padding: 0;
+  }
+  .si-modal {
+    border-radius: 0;
+    max-height: none;
+    height: 100%;
+    height: 100dvh;
+  }
+  .si-modal-media {
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: 0;
+    max-height: 50vh;
+    aspect-ratio: 4 / 5;
   }
 }

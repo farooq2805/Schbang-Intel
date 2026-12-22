@@ -1,34 +1,107 @@
 /**
- * Shared UI primitives for the client dashboard, ported 1:1 from the
- * prototype's helpers in gen/app.py (h2, live, stat, chips, ins, stack,
- * legend, avatar, GRID4). Screens build on these; keep sizes, radii and
- * colours as they are.
+ * Shared UI primitives and design tokens for the client dashboard.
+ *
+ * The system (use these instead of literal values):
+ * - Type roles `T.*`: meta 12/16, small 13/18, body 14/20, title 16/22,
+ *   h2 20/26, h1 28/34 (phone 24/30), stat 28/32, hero 36/42 (phone 28/34).
+ *   Allowed font sizes: 12, 13, 14, 16, 20, 24, 28, 36. `NUM` for numerals,
+ *   `LABEL` for labels (sentence case, untracked).
+ * - Spacing `SP`: 4, 8, 12, 16, 24, 32, 48. `SECTION.gap` 12, `GRID_GAP` 16,
+ *   `SCREEN.gap` 32 (24 on phone via `SCREEN_CLASS`).
+ * - Radii `R`: 8 (badges, bars, inputs), 14 (tiles, inner panels, media),
+ *   20 (cards, panels, modal), 999 (chips, pills).
+ * - Colour grammar: client colours (theme.primary / theme.accent) mean only
+ *   "this is you". Status uses GOOD / BAD (+ *_BG). Categorical series use
+ *   SERIES. Text on ORANGE or on the client accent is INK, never white.
+ * - Responsive behaviour lives in app/globals.css (`si-*` classes), because
+ *   inline styles cannot hold media queries.
  *
  * The view model carries inline CSS fragments ("background: #F8E800; color:
  * #0B0A0B") in fields like `c`, `fill`, `style`, `card`, `row`, `av`,
  * `paidStyle`, `ls`: turn them into React style objects with `css()`.
  */
-import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from "react";
 import type { BrandRef, Insight, Leg, Seg } from "@/lib/model/dashboard";
 
 // ---------- colours ----------
 
 export const INK = "#0B0A0B";
 export const BG = "#F6F5F2";
-export const ORANGE = "#FF6428"; // Schbang orange
-export const MUTED = "#5E5E5E";
+export const SURFACE = "#FFFFFF";
+export const ORANGE = "#FF6428"; // Schbang orange: Schbang actions and the focus ring. Text on it is INK.
+export const MUTED = "#5E5E5E"; // secondary text (6.4:1 on white)
+export const SUBTLE = "#8A8A8A"; // non-text only on light surfaces (tracks, dividers)
 export const BORDER = "#ECECEC";
+export const BORDER_STRONG = "#DADADA";
+export const GOOD = "#0B5A23";
+export const GOOD_BG = "#E8F7EE";
+export const BAD = "#B42318";
+export const BAD_BG = "#FDECEC";
+/** Muted text on the ink panels and sidebar. */
+export const MUTED_ON_DARK = "#A3A3A3";
+/** Categorical chart series (format, destination, category, tier). Never the client colours, never ORANGE. */
+export const SERIES = ["#2F4B7C", "#4C9A8F", "#E0A43A", "#8C6BB1", "#9AA5B1", "#C76B4E"] as const;
 
 /** Client brand colours (d.client.colors). Shell provides them; defaults match the demo prototype. */
 export interface Theme {
-  primary: string; // prototype YBY (yellow): chips, "why it works" tags, highlights
-  accent: string; // prototype YBP (pink): "Top performer", watch button
+  primary: string; // client primary: marks the client (bars, row tint, chips)
+  accent: string; // client accent: marks the client ("Top performer"); text on it is INK
 }
 export const DEFAULT_THEME: Theme = { primary: "#F8E800", accent: "#F80060" };
 export const ThemeContext = createContext<Theme>(DEFAULT_THEME);
 export function useTheme(): Theme {
   return useContext(ThemeContext);
 }
+
+// ---------- type, spacing, radii ----------
+
+/** Type roles (Sora). Spread into a style: `style={{ ...T.body, color: MUTED }}`. */
+export const T = {
+  meta: { fontSize: 12, lineHeight: "16px", fontWeight: 500 },
+  small: { fontSize: 13, lineHeight: "18px", fontWeight: 400 },
+  body: { fontSize: 14, lineHeight: "20px", fontWeight: 400 },
+  title: { fontSize: 16, lineHeight: "22px", fontWeight: 600 },
+  h2: { fontSize: 20, lineHeight: "26px", fontWeight: 600, letterSpacing: "-0.01em" },
+  /** Page title; 24/30 on phone through the --si-h1-* custom properties in globals.css. */
+  h1: { fontSize: "var(--si-h1-size, 28px)", lineHeight: "var(--si-h1-lh, 34px)", fontWeight: 600, letterSpacing: "-0.02em" },
+  stat: { fontSize: 28, lineHeight: "32px", fontWeight: 700, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" },
+  /** Smaller stat for PointList / PulseCard values. */
+  statSm: { fontSize: 24, lineHeight: "28px", fontWeight: 700, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" },
+  /** DarkPanel headline; 28/34 on phone through --si-hero-* custom properties. */
+  hero: { fontSize: "var(--si-hero-size, 36px)", lineHeight: "var(--si-hero-lh, 42px)", fontWeight: 600, letterSpacing: "-0.02em" },
+} satisfies Record<string, CSSProperties>;
+
+/** Tabular numerals for every numeric cell, stat and score. */
+export const NUM: CSSProperties = { fontVariantNumeric: "tabular-nums" };
+
+/** Labels and small headings above content: 12/16, 600, sentence case, untracked, MUTED. Use MUTED_ON_DARK on ink. */
+export const LABEL: CSSProperties = { fontSize: 12, lineHeight: "16px", fontWeight: 600, color: MUTED };
+
+/** The DarkPanel headline style (= T.hero). Responsive size comes from globals.css. */
+export const HERO: CSSProperties = { ...T.hero, margin: 0 };
+export const HERO_CLASS = "si-hero";
+
+/** Spacing steps (4px base). No other gap, padding or margin values. */
+export const SP = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
+
+/** Radii. Bars may use half their height. */
+export const R = { s: 8, m: 14, l: 20, pill: 999 } as const;
+
+/** Gap between cards in a grid. */
+export const GRID_GAP = 16;
+
+/** Panel padding: 24, 16 on phone (custom property set in globals.css). */
+export const PANEL_PAD = "var(--si-pad, 24px)";
 
 // ---------- css fragment helper ----------
 
@@ -80,50 +153,70 @@ export function sx(...xs: (CSSProperties | string | null | undefined | false)[])
 
 // ---------- layout constants ----------
 
-/** The prototype's `card` fragment. */
-export const CARD: CSSProperties = { background: "#FFFFFF", border: `1px solid ${BORDER}`, borderRadius: 20 };
+/** The card surface: white, hairline border, radius 20. */
+export const CARD: CSSProperties = { background: SURFACE, border: `1px solid ${BORDER}`, borderRadius: R.l };
 
-/** Responsive creative grid (the prototype's GRID4). */
+/**
+ * Creative grid. Add `className={GRID4_CLASS}` next to `style={GRID4}`: the
+ * class gives 2 columns under 600px, 3 to 1099px and 4 from 1100px. Without
+ * the class the grid falls back to auto-fill columns of at least 210px.
+ */
 export const GRID4: CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))",
-  gap: 14,
+  gridTemplateColumns: "var(--si-grid4-cols, repeat(auto-fill, minmax(min(210px, 100%), 1fr)))",
+  gap: GRID_GAP,
 };
+export const GRID4_CLASS = "si-grid4";
 
-/** Table header / cell styles (prototype TH / TD). */
-export const TH: CSSProperties = { padding: 12, fontWeight: 600 };
-export const TD: CSSProperties = { padding: 12, borderTop: "1px solid #F0F0F0" };
+/** Table header / cell styles. */
+export const TH: CSSProperties = { padding: SP.m, fontSize: 12, lineHeight: "16px", fontWeight: 600 };
+export const TD: CSSProperties = { padding: SP.m, borderTop: "1px solid #F0F0F0" };
 
-/** Section wrapper: column with 14px gap (most prototype sections). */
-export const SECTION: CSSProperties = { display: "flex", flexDirection: "column", gap: 14 };
+/** Section wrapper: heading to its content 12px. */
+export const SECTION: CSSProperties = { display: "flex", flexDirection: "column", gap: SP.m };
 
-/** Screen wrapper: column with 28px gap (prototype screen roots use 22–28px). */
-export const SCREEN: CSSProperties = { display: "flex", flexDirection: "column", gap: 28 };
+/** Screen wrapper: 32px between sections (24 on phone with `className={SCREEN_CLASS}`). */
+export const SCREEN: CSSProperties = { display: "flex", flexDirection: "column", gap: SP.xxl };
+export const SCREEN_CLASS = "si-screen";
 
 // ---------- primitives ----------
 
 export function Card({
   children,
   style,
-  pad = 18,
+  pad,
   as: Tag = "div",
+  className,
 }: {
   children?: ReactNode;
   style?: CSSProperties | string;
+  /** Padding; default 24 (16 on phone). */
   pad?: number | string;
   as?: "div" | "section" | "article";
+  className?: string;
 }) {
-  return <Tag style={sx(CARD, { padding: pad }, style)}>{children}</Tag>;
+  return (
+    <Tag className={className} style={sx(CARD, { padding: pad ?? PANEL_PAD }, style)}>
+      {children}
+    </Tag>
+  );
 }
 
-/** Section title + optional sub line (prototype h2). */
+/** Card title (16/22, 600) as a real heading. */
+export function H3({ children, style, id }: { children: ReactNode; style?: CSSProperties; id?: string }) {
+  return (
+    <h3 id={id} style={sx(T.title, { margin: 0 }, style)}>
+      {children}
+    </h3>
+  );
+}
+
+/** Section title + optional sub line. */
 export function H2({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <h2 style={{ margin: 0, fontSize: 22, lineHeight: "28px", fontWeight: 600, letterSpacing: "-0.02em" }}>
-        {title ?? children}
-      </h2>
-      {sub ? <span style={{ fontSize: 13, color: MUTED }}>{sub}</span> : null}
+    <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
+      <h2 style={{ margin: 0, ...T.h2 }}>{title ?? children}</h2>
+      {sub ? <span style={{ ...T.small, color: MUTED }}>{sub}</span> : null}
     </div>
   );
 }
@@ -131,7 +224,7 @@ export function H2({ title, sub, children }: { title: ReactNode; sub?: ReactNode
 /** H2 on the left, actions (buttons, chips) on the right, wrapping on small screens. */
 export function SectionHead({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: 12 }}>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: SP.m }}>
       <H2 title={title} sub={sub} />
       <span style={{ flex: "1 1 auto" }} />
       {children}
@@ -139,24 +232,22 @@ export function SectionHead({ title, sub, children }: { title: ReactNode; sub?: 
   );
 }
 
-/** Green "Live · ..." badge. */
+/** Neutral provenance badge ("Data as of 21 Dec 2026, refreshed weekly"). */
 export function Live({ children }: { children: ReactNode }) {
   return (
     <span
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: 6,
-        padding: "4px 10px",
-        borderRadius: 999,
-        background: "#E8F7EE",
-        color: "#0B5A23",
-        fontSize: 11,
-        fontWeight: 600,
+        gap: SP.s,
+        padding: "4px 12px",
+        borderRadius: R.pill,
+        background: "#EDEBE6",
+        color: MUTED,
+        ...T.meta,
         whiteSpace: "nowrap",
       }}
     >
-      <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#0AAC23" }} />
       {children}
     </span>
   );
@@ -164,23 +255,24 @@ export function Live({ children }: { children: ReactNode }) {
 
 export type Tone = "good" | "bad" | "neutral" | "accent";
 
-/** Sub-line colour for a tone, matching the prototype's hero tiles (dark) and light tiles. */
+/** Text colour for a tone on light tiles or on the ink panels (`dark`). Accent marks the client. */
 export function toneColor(tone: Tone | undefined, dark: boolean, theme: Theme = DEFAULT_THEME): string {
   switch (tone) {
     case "good":
-      return dark ? "#7CE08A" : "#0B5A23";
+      return dark ? "#7CE08A" : GOOD;
     case "bad":
-      return dark ? "#FF8FB4" : "#C2003F";
+      return dark ? "#FF9C8F" : BAD;
     case "accent":
-      return dark ? theme.primary : ORANGE;
+      // client primary reads on ink; on white the client colours fail contrast, so ink carries it
+      return dark ? theme.primary : INK;
     default:
       return dark ? "#D4D4D4" : MUTED;
   }
 }
 
 /**
- * Stat tile (prototype stat()). `subColor` wins over `tone`. `dark` is the
- * variant used on the ink hero panels.
+ * Stat tile. `subColor` wins over `tone`. `dark` is the variant used on the
+ * ink hero panels.
  */
 export function StatTile({
   label,
@@ -201,43 +293,37 @@ export function StatTile({
 }) {
   const theme = useTheme();
   const bg: CSSProperties = dark ? { background: "#1A1A1A", border: "1px solid #2B2B2B" } : CARD;
-  const sc = subColor ?? (tone ? toneColor(tone, dark, theme) : MUTED);
+  const sc = subColor ?? (tone ? toneColor(tone, dark, theme) : dark ? MUTED_ON_DARK : MUTED);
   return (
     <div
       style={sx(
         bg,
-        { borderRadius: 20, padding: 18, display: "flex", flexDirection: "column", gap: 4, minWidth: 0 },
+        { borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs, minWidth: 0 },
         style,
       )}
     >
-      <span style={{ fontSize: 12, color: dark ? "#A3A3A3" : MUTED }}>{label}</span>
-      <span
-        style={{
-          fontSize: 30,
-          lineHeight: "36px",
-          fontWeight: 700,
-          letterSpacing: "-0.02em",
-          color: dark ? "#FFFFFF" : INK,
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        {value}
-      </span>
-      {sub ? <span style={{ fontSize: 12, fontWeight: 600, color: sc }}>{sub}</span> : null}
+      <span style={{ ...LABEL, color: dark ? MUTED_ON_DARK : MUTED }}>{label}</span>
+      <span style={{ ...T.stat, color: dark ? "#FFFFFF" : INK }}>{value}</span>
+      {sub ? <span style={{ ...T.meta, fontWeight: 600, color: sc }}>{sub}</span> : null}
     </div>
   );
 }
 
-/** Auto-fit grid for stat tiles (prototype hero: minmax(170px, 1fr)). */
+/** Auto-fit grid for stat tiles (columns of at least `min` px). */
 export function StatGrid({ children, min = 170, style }: { children: ReactNode; min?: number; style?: CSSProperties }) {
   return (
-    <div style={sx({ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))`, gap: 12 }, style)}>
+    <div
+      style={sx(
+        { display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(min(${min}px, 100%), 1fr))`, gap: SP.m },
+        style,
+      )}
+    >
       {children}
     </div>
   );
 }
 
-// ---------- chips ----------
+// ---------- chips, tabs, buttons ----------
 
 export interface ChipOption<K extends string = string> {
   key: K;
@@ -249,8 +335,8 @@ export const CHIP_ON = "background: #0B0A0B; color: #FFFFFF; border: 1px solid #
 export const CHIP_OFF = "background: #FFFFFF; color: #0B0A0B; border: 1px solid #DADADA";
 
 /**
- * Toggle chips (prototype chips()). `variant="sort"` uses the yellow selected
- * style of the prototype's sort chips.
+ * Toggle chips (filters). `variant="sort"` uses the client primary as the
+ * selected style. For switching between views use `SegTabs`.
  */
 export function Chips<K extends string>({
   options,
@@ -269,7 +355,7 @@ export function Chips<K extends string>({
   const on =
     variant === "sort" ? `background: ${theme.primary}; color: #0B0A0B; border: 1px solid ${theme.primary}` : CHIP_ON;
   return (
-    <div role="group" aria-label={label} style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+    <div role="group" aria-label={label} style={{ display: "flex", flexWrap: "wrap", gap: SP.s }}>
       {options.map((o) => {
         const sel = o.key === value;
         return (
@@ -278,19 +364,19 @@ export function Chips<K extends string>({
             type="button"
             aria-pressed={sel}
             onClick={() => onChange(o.key)}
+            className={sel ? "si-tap" : "si-chip"}
             style={sx(
               {
                 fontFamily: "inherit",
                 fontStyle: "inherit",
-                lineHeight: "inherit",
-                fontSize: 13,
+                ...T.small,
                 fontWeight: 600,
                 minHeight: 40,
-                padding: o.logo ? "6px 14px 6px 8px" : "6px 14px",
-                borderRadius: 999,
+                padding: o.logo ? "4px 12px 4px 8px" : "8px 12px",
+                borderRadius: R.pill,
                 display: "inline-flex",
                 alignItems: "center",
-                gap: 8,
+                gap: SP.s,
                 cursor: "pointer",
               },
               sel ? on : CHIP_OFF,
@@ -298,7 +384,98 @@ export function Chips<K extends string>({
           >
             {o.logo ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={o.logo} alt="" style={{ width: 24, height: 24, borderRadius: "50%", objectFit: "cover" }} />
+              <img src={o.logo} alt="" width={24} height={24} style={{ width: 24, height: 24, borderRadius: "50%", objectFit: "cover" }} />
+            ) : null}
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Segmented tabs for switching views (e.g. Meta / Google). Real tabs:
+ * role="tablist", arrow keys move the selection. Pass `idPrefix` and give the
+ * panel `id={`${idPrefix}-panel`}` + `aria-labelledby={`${idPrefix}-${value}`}`
+ * to link them.
+ */
+export function SegTabs<K extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  idPrefix,
+}: {
+  options: ChipOption<K>[];
+  value: K;
+  onChange: (k: K) => void;
+  label: string;
+  idPrefix?: string;
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const i = options.findIndex((o) => o.key === value);
+    let j = -1;
+    if (e.key === "ArrowRight") j = (i + 1) % options.length;
+    else if (e.key === "ArrowLeft") j = (i - 1 + options.length) % options.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = options.length - 1;
+    if (j < 0) return;
+    e.preventDefault();
+    onChange(options[j].key);
+    refs.current[j]?.focus();
+  };
+  return (
+    <div
+      role="tablist"
+      aria-label={label}
+      onKeyDown={onKey}
+      style={{
+        display: "inline-flex",
+        alignSelf: "flex-start",
+        flexWrap: "wrap",
+        gap: SP.xs,
+        padding: SP.xs,
+        borderRadius: R.pill,
+        background: BORDER,
+      }}
+    >
+      {options.map((o, i) => {
+        const sel = o.key === value;
+        return (
+          <button
+            key={o.key}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            id={idPrefix ? `${idPrefix}-${o.key}` : undefined}
+            type="button"
+            role="tab"
+            aria-selected={sel}
+            aria-controls={idPrefix ? `${idPrefix}-panel` : undefined}
+            tabIndex={sel ? 0 : -1}
+            onClick={() => onChange(o.key)}
+            className={sel ? "si-seg si-tap" : "si-seg si-seg-off si-tap"}
+            style={{
+              fontFamily: "inherit",
+              ...T.small,
+              fontWeight: 600,
+              minHeight: 36,
+              padding: o.logo ? "4px 16px 4px 8px" : "8px 16px",
+              borderRadius: R.pill,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: SP.s,
+              cursor: "pointer",
+              color: sel ? INK : MUTED,
+              background: sel ? SURFACE : "transparent",
+              border: sel ? `1px solid ${BORDER_STRONG}` : "1px solid transparent",
+            }}
+          >
+            {o.logo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={o.logo} alt="" width={20} height={20} style={{ width: 20, height: 20, borderRadius: "50%", objectFit: "cover" }} />
             ) : null}
             {o.label}
           </button>
@@ -323,24 +500,134 @@ export function brandChipOptions(
   return opts.all ? [{ key: "all", label: opts.allLabel ?? "All brands" }, ...list] : list;
 }
 
-// ---------- insights, bars, legends ----------
+// ---------- tables ----------
 
-/** Insight cards with a colour bar (prototype ins()). */
-export function InsightGrid({ items, min = 240 }: { items: Insight[]; min?: number }) {
+/**
+ * Horizontally scrollable table wrapper. The first column stays put
+ * (`th:first-child, td:first-child`, or any cell with `data-sticky` in a CSS
+ * grid table), the right edge fades while more columns are hidden, and a
+ * "Swipe for more" hint shows on phones when the table overflows.
+ */
+export function ScrollTable({
+  children,
+  minWidth = 640,
+  label,
+  style,
+}: {
+  children: ReactNode;
+  /** Width the content keeps before it starts to scroll. */
+  minWidth?: number | string;
+  /** Accessible name of the scroll region, e.g. "Competitor comparison". */
+  label: string;
+  style?: CSSProperties;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [over, setOver] = useState(false);
+  const [end, setEnd] = useState(false);
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    setOver(el.scrollWidth > el.clientWidth + 1);
+    setEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 2);
+  }, []);
+  useEffect(() => {
+    measure();
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure]);
   return (
-    <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))`, gap: 12 }}>
-      {items.map((x, i) => (
-        <div key={i} style={sx(CARD, { padding: 18, display: "flex", flexDirection: "column", gap: 8 })}>
-          <span style={{ width: 28, height: 6, borderRadius: 3, background: x.c }} />
-          <b style={{ fontSize: 16, lineHeight: "22px", letterSpacing: "-0.01em" }}>{x.h}</b>
-          <span style={{ fontSize: 13, lineHeight: "20px", color: "#4A4A4A" }}>{x.p}</span>
-        </div>
-      ))}
+    <div style={{ display: "flex", flexDirection: "column", gap: SP.s, minWidth: 0 }}>
+      <div
+        ref={ref}
+        className="si-scroll"
+        role="region"
+        aria-label={label}
+        tabIndex={over ? 0 : -1}
+        data-overflow={over ? "true" : undefined}
+        data-end={end ? "true" : undefined}
+        onScroll={measure}
+        style={sx({ overflowX: "auto", minWidth: 0 }, style)}
+      >
+        <div style={{ minWidth }}>{children}</div>
+      </div>
+      {over ? (
+        <span className="si-scroll-hint" aria-hidden="true" style={{ ...T.meta, color: MUTED }}>
+          Swipe for more
+        </span>
+      ) : null}
     </div>
   );
 }
 
-/** Stacked horizontal bar of segments (prototype stack()). Each segment has a title tooltip "k p". */
+// ---------- insights, bars, legends ----------
+
+type InsightTone = "good" | "bad" | "watch" | "client" | "note";
+
+const GOOD_HUES = new Set(["#006C10", "#0B5A23", "#43EF18", "#0AAC23"]);
+const BAD_HUES = new Set(["#DC3C3D", "#C2003F", "#B42318"]);
+const WATCH_HUES = new Set(["#FF6428", "#E0A43A"]);
+
+/** Read the tone of an insight from its colour (the view model carries colours, not tones). */
+export function insightTone(c: string, theme: Theme = DEFAULT_THEME): InsightTone {
+  const x = (c || "").trim().toUpperCase();
+  if (GOOD_HUES.has(x)) return "good";
+  if (BAD_HUES.has(x)) return "bad";
+  if (WATCH_HUES.has(x)) return "watch";
+  if (x === theme.accent.toUpperCase() || x === theme.primary.toUpperCase()) return "client";
+  return "note";
+}
+
+const INSIGHT_TAG: Record<InsightTone, { t: string; fg: string; bg: string; bar: string }> = {
+  good: { t: "Strength", fg: GOOD, bg: GOOD_BG, bar: GOOD },
+  bad: { t: "Gap", fg: BAD, bg: BAD_BG, bar: BAD },
+  watch: { t: "Watch", fg: "#6B4A00", bg: "#FBF1DC", bar: SERIES[2] },
+  client: { t: "Opportunity", fg: INK, bg: "#F2F2F2", bar: INK },
+  note: { t: "Note", fg: MUTED, bg: "#F2F2F2", bar: SUBTLE },
+};
+
+/**
+ * Insight cards. Each card carries a text tag for its tone (Strength, Gap,
+ * Watch, Opportunity, Note), so tone never depends on colour alone. Columns
+ * follow the item count (5 or 6 items give 3 columns). Passing `min` keeps the
+ * old auto-fit behaviour.
+ */
+export function InsightGrid({ items, min }: { items: Insight[]; min?: number }) {
+  const theme = useTheme();
+  const n = items.length;
+  const cols = n <= 4 ? Math.max(1, n) : n % 3 === 0 || n === 5 ? 3 : 4;
+  return (
+    <div
+      className={min ? undefined : "si-insights"}
+      data-cols={cols}
+      style={
+        min
+          ? { display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(min(${min}px, 100%), 1fr))`, gap: SP.m }
+          : { display: "grid", gap: SP.m }
+      }
+    >
+      {items.map((x, i) => {
+        const tag = INSIGHT_TAG[insightTone(x.c, theme)];
+        return (
+          <div key={i} style={sx(CARD, { padding: SP.l, display: "flex", flexDirection: "column", gap: SP.s })}>
+            <span style={{ display: "flex", alignItems: "center", gap: SP.s }}>
+              <span aria-hidden="true" style={{ width: 24, height: 6, borderRadius: 3, background: tag.bar }} />
+              <span style={{ ...T.meta, fontWeight: 600, padding: "0 8px", borderRadius: R.pill, background: tag.bg, color: tag.fg }}>
+                {tag.t}
+              </span>
+            </span>
+            <H3>{x.h}</H3>
+            <span style={{ ...T.body, color: "#4A4A4A" }}>{x.p}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Stacked horizontal bar of segments. Each segment has a title tooltip "k p". */
 export function StackBar({ segs, h = 14, style }: { segs: Seg[]; h?: number; style?: CSSProperties }) {
   return (
     <span
@@ -349,7 +636,7 @@ export function StackBar({ segs, h = 14, style }: { segs: Seg[]; h?: number; sty
           flex: "1 1 160px",
           display: "flex",
           height: h,
-          borderRadius: 6,
+          borderRadius: h / 2,
           overflow: "hidden",
           background: "#F2F2F2",
           minWidth: 120,
@@ -364,13 +651,13 @@ export function StackBar({ segs, h = 14, style }: { segs: Seg[]; h?: number; sty
   );
 }
 
-/** Colour legend (prototype legend()). */
+/** Colour legend. */
 export function Legend({ items }: { items: Leg[] }) {
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 14, fontSize: 12, color: "#4A4A4A" }}>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 16px", ...T.meta, color: "#4A4A4A" }}>
       {items.map((l, i) => (
-        <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <span style={sx({ width: 10, height: 10, borderRadius: 3 }, l.c)} />
+        <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}>
+          <span aria-hidden="true" style={sx({ width: 10, height: 10, borderRadius: 3, flex: "none" }, l.c)} />
           {l.k}
         </span>
       ))}
@@ -407,72 +694,85 @@ export function BrandLogo({ src, size = 22, alt = "", style }: { src: string; si
   );
 }
 
-/** Initials avatar (prototype avatar()); `av` is the CSS fragment from CreatorView.av. */
-export function Avatar({ ini, av, size = 40 }: { ini: string; av: string; size?: number }) {
+/**
+ * Initials avatar. Neutral fill with ink initials; `av` (the view model's
+ * colour fragment) is accepted for compatibility but no longer colours it,
+ * since the hues carried no meaning.
+ */
+export function Avatar({ ini, size = 40 }: { ini: string; av: string; size?: number }) {
+  const fs = size >= 56 ? 20 : size >= 40 ? 14 : 12;
   return (
     <span
       aria-hidden="true"
-      style={sx(
-        {
-          width: size,
-          height: size,
-          borderRadius: "50%",
-          flex: "none",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontSize: Math.round(size * 0.34),
-          fontWeight: 700,
-        },
-        av,
-      )}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: "50%",
+        flex: "none",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: fs,
+        fontWeight: 600,
+        background: "#F2F2F2",
+        color: INK,
+        border: `1px solid ${BORDER}`,
+      }}
     >
       {ini}
     </span>
   );
 }
 
-/** Small rounded label. `style` is a fragment or object (e.g. paidStyle). */
+const WHITE = /^(#fff|#ffffff|white)$/i;
+
+/** Small rounded label. `style` is a fragment or object (e.g. paidStyle). Text on the client accent or orange is ink. */
 export function Pill({ children, style }: { children: ReactNode; style?: CSSProperties | string }) {
-  return (
-    <span style={sx({ padding: "3px 10px", borderRadius: 999, fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }, style)}>
-      {children}
-    </span>
-  );
+  const theme = useTheme();
+  const st = sx({ padding: "2px 8px", borderRadius: R.pill, ...T.meta, fontWeight: 600, whiteSpace: "nowrap" }, style);
+  const bgc = String(st.background ?? st.backgroundColor ?? "").trim().toUpperCase();
+  if (WHITE.test(String(st.color ?? "").trim()) && (bgc === theme.accent.toUpperCase() || bgc === ORANGE)) st.color = INK;
+  return <span style={st}>{children}</span>;
 }
 
-/** Ink pill button (prototype "See all content"). `light` gives the white outlined variant. */
+/** Ink pill button. `light` gives the white outlined variant. */
 export function Button({
   children,
   onClick,
   light = false,
   style,
   ariaLabel,
+  ariaExpanded,
+  ariaControls,
 }: {
   children: ReactNode;
   onClick?: () => void;
   light?: boolean;
   style?: CSSProperties | string;
   ariaLabel?: string;
+  ariaExpanded?: boolean;
+  ariaControls?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
+      aria-expanded={ariaExpanded}
+      aria-controls={ariaControls}
+      className={light ? "si-chip" : "si-btn si-tap"}
       style={sx(
         {
           fontFamily: "inherit",
           fontStyle: "inherit",
-          lineHeight: "inherit",
-          fontSize: 13,
-          fontWeight: 700,
+          ...T.small,
+          fontWeight: 600,
           minHeight: 40,
           padding: "8px 16px",
-          borderRadius: 999,
+          borderRadius: R.pill,
           cursor: "pointer",
         },
-        light ? { border: "1px solid #DADADA", background: "#FFFFFF", color: INK } : { border: "none", background: INK, color: "#FFFFFF" },
+        light ? { border: `1px solid ${BORDER_STRONG}`, background: SURFACE, color: INK } : { border: "none", background: INK, color: "#FFFFFF" },
         style,
       )}
     >
@@ -482,12 +782,13 @@ export function Button({
 }
 
 /**
- * Ink hero panel with the prototype's decorative circles (Overview, Influencers).
- * Pass `circles={false}` for a plain dark panel.
+ * Ink hero panel (Overview, Influencers, SEO). The decorative circles are off
+ * by default (they competed with the headline and broke contrast on phones);
+ * `circles` is kept for compatibility. Use `HERO` + `HERO_CLASS` for the headline.
  */
 export function DarkPanel({
   children,
-  circles = true,
+  circles = false,
   style,
 }: {
   children: ReactNode;
@@ -497,15 +798,16 @@ export function DarkPanel({
   const theme = useTheme();
   return (
     <section
+      className="si-panel"
       style={sx(
         {
           background: INK,
           color: "#FFFFFF",
-          borderRadius: 28,
-          padding: 28,
+          borderRadius: R.l,
+          padding: PANEL_PAD,
           display: "flex",
           flexDirection: "column",
-          gap: 22,
+          gap: SP.xl,
           position: "relative",
           overflow: "hidden",
         },
@@ -516,15 +818,17 @@ export function DarkPanel({
         <>
           <div
             aria-hidden="true"
+            className="si-panel-deco"
             style={{ position: "absolute", right: -110, top: -130, width: 300, height: 300, borderRadius: "50%", background: theme.primary }}
           />
           <div
             aria-hidden="true"
+            className="si-panel-deco"
             style={{ position: "absolute", right: 120, top: 70, width: 80, height: 80, borderRadius: "50%", background: theme.accent }}
           />
         </>
       ) : null}
-      <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 22 }}>{children}</div>
+      <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: SP.xl }}>{children}</div>
     </section>
   );
 }

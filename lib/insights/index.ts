@@ -8,6 +8,8 @@ import { buildCreatives } from "./creatives";
 import { buildInfluencers } from "./influencers";
 import { buildOverview } from "./overview";
 import { buildPlan } from "./plan";
+import { buildProspects } from "./prospects";
+import { buildSeo } from "./seo";
 import { buildSocial } from "./social";
 import { buildWeb } from "./web";
 
@@ -37,5 +39,7 @@ export function buildDashboard(ds: Dataset): Dashboard {
     client: buildClient(ds),
     overview: buildOverview(ds),
     plan: buildPlan(ds),
+    seo: buildSeo(ds),
+    goodFit: buildProspects(ds),
   };
 }

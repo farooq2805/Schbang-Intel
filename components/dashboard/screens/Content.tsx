@@ -11,19 +11,36 @@ import type { Dashboard, Item, SocialBlock } from "@/lib/model/dashboard";
 import CreativeCard from "../CreativeCard";
 import type { ScreenProps } from "../types";
 import {
+  BAD,
   BG,
-  CARD,
+  Card,
   Chips,
+  GOOD,
   GRID4,
+  GRID4_CLASS,
+  GRID_GAP,
   H2,
+  H3,
+  INK,
   InsightGrid,
+  LABEL,
   MUTED,
+  NUM,
+  R,
+  SCREEN,
+  SCREEN_CLASS,
+  SECTION,
+  SERIES,
+  SP,
   SectionHead,
+  StatTile,
+  T,
   brandChipOptions,
   css,
   sx,
   useTheme,
   type ChipOption,
+  type Theme,
 } from "../ui";
 import { clientBrand } from "./Overview";
 
@@ -68,15 +85,38 @@ export function socialBrand(d: Pick<Dashboard, "brands" | "comp"> & { client?: {
 
 function Panel({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
-    <div style={sx(CARD, { padding: 20, display: "flex", flexDirection: "column", gap: 12, minWidth: 0 })}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <b style={{ fontSize: 16 }}>{title}</b>
-        {sub ? <span style={{ fontSize: 12, color: MUTED }}>{sub}</span> : null}
+    <Card style={{ display: "flex", flexDirection: "column", gap: SP.m, minWidth: 0 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
+        <H3>{title}</H3>
+        {sub ? <span style={{ ...T.meta, color: MUTED }}>{sub}</span> : null}
       </div>
       {children}
-    </div>
+    </Card>
   );
 }
+
+/** Theme rows measured in interactions rather than plays (image posts have no play count). */
+export function isInteractionRow(v: string): boolean {
+  return /interaction/i.test(v);
+}
+
+/** Map the insight engine's literal status hues onto the shared tokens (good, bad, neutral series). */
+function tokenise(fragment: string): string {
+  return fragment
+    .replace(/#0AAC23|#006C10|#43EF18/gi, GOOD)
+    .replace(/#DC3C3D|#C2003F/gi, BAD)
+    .replace(/#257DE0/gi, SERIES[0]);
+}
+
+/** Client colours only mark the client: on a competitor's chart they turn ink. */
+function neutralise(fragment: string, theme: Theme, isClient: boolean): string {
+  if (isClient) return fragment;
+  const re = new RegExp(`${theme.primary}|${theme.accent}`, "gi");
+  return fragment.replace(re, INK);
+}
+
+const HATCH = "repeating-linear-gradient(45deg, #E5E5E5 0 4px, #F2F2F2 4px 8px)";
+const FILTER_LABEL = { ...LABEL, color: INK, width: 64, flex: "none" } as const;
 
 const EMPTY_SOC: SocialBlock = { stats: [], themes: [], pulse: [], pulseN: "", week: [], timing: "", sample: "" };
 
@@ -90,66 +130,74 @@ export default function ContentScreen({ d, open, initial }: ScreenProps) {
 
   const isAll = brand === "all";
   const socB = socialBrand(d, brand);
+  const isClient = socB === client;
   const soc = d.social[socB] ?? EMPTY_SOC;
   const socName = d.comp.find((c) => c.brand === socB)?.short ?? d.brands.find((b) => b.b === socB)?.short ?? socB;
   const list = contentList(d.items, brand, type, sort);
   const nBrands = d.brands.length;
+  const hasInteractionRows = soc.themes.some((t) => isInteractionRow(t.v));
+  const erDef = soc.stats.find((s) => /engagement/i.test(s.l))?.s;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-      <div style={sx(CARD, { padding: 16, display: "flex", flexDirection: "column", gap: 12 })}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-          <b style={{ fontSize: 13, width: 64 }}>Brand</b>
+    <div style={SCREEN} className={SCREEN_CLASS}>
+      <Card pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: SP.m, alignItems: "center" }}>
+          <span style={FILTER_LABEL}>Brand</span>
           <Chips label="Brand" options={brandChipOptions(d.brands, { all: true })} value={brand} onChange={setBrand} />
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-          <b style={{ fontSize: 13, width: 64 }}>Format</b>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: SP.m, alignItems: "center" }}>
+          <span style={FILTER_LABEL}>Format</span>
           <Chips label="Format" options={TYPE_OPTIONS} value={type} onChange={setType} />
           <span style={{ flex: "1 1 auto" }} />
           <Chips label="Sort" variant="sort" options={SORT_OPTIONS} value={sort} onChange={setSort} />
         </div>
-      </div>
+      </Card>
 
       {!isAll && soc.stats.length ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(160px, 100%), 1fr))", gap: GRID_GAP }}>
           {soc.stats.map((s, i) => (
-            <div key={i} style={sx(CARD, { padding: 16, display: "flex", flexDirection: "column", gap: 4, minWidth: 0 })}>
-              <span style={{ fontSize: 12, color: MUTED }}>{s.l}</span>
-              <b style={{ fontSize: 26, lineHeight: "32px", letterSpacing: "-0.02em" }}>{s.v}</b>
-              <span style={{ fontSize: 12, color: MUTED }}>{s.s}</span>
-            </div>
+            <StatTile key={i} label={/engagement/i.test(s.l) && erDef ? <span title={erDef}>{s.l}</span> : s.l} value={s.v} sub={s.s} />
           ))}
         </div>
       ) : null}
 
       {isAll && d.brandBars.length ? (
-        <div style={sx(CARD, { padding: 20, display: "flex", flexDirection: "column", gap: 12 })}>
+        <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
           <H2
             title="Median reel plays, by brand"
             sub="How far each brand’s Reels travel. Engagement rate on the right."
           />
           {d.brandBars.map((g) => (
-            <div key={g.short} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 13 }}>
+            <div
+              key={g.short}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "28px minmax(64px, 110px) minmax(40px, 1fr) minmax(48px, auto) minmax(44px, auto)",
+                alignItems: "center",
+                gap: SP.m,
+                ...T.small,
+              }}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={g.logo} alt="" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover", flex: "none" }} />
-              <b style={{ width: 110 }}>{g.short}</b>
-              <span style={{ flex: "1 1 auto", height: 18, background: "#F2F2F2", borderRadius: 6 }}>
+              <img src={g.logo} alt="" width={28} height={28} style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }} />
+              <b style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.short}</b>
+              <span style={{ height: 16, background: "#F2F2F2", borderRadius: 8 }}>
                 <span
                   style={sx(
-                    { display: "block", height: 18, borderRadius: 6, width: g.w },
+                    { display: "block", height: 16, borderRadius: 8, width: g.w },
                     g.fill.includes(":") ? css(g.fill) : { background: g.fill },
                   )}
                 />
               </span>
-              <b style={{ width: 70, textAlign: "right" }}>{g.v}</b>
-              <span style={{ width: 60, textAlign: "right", color: MUTED }}>{g.er}</span>
+              <b style={{ textAlign: "right", ...NUM }}>{g.v}</b>
+              <span style={{ textAlign: "right", color: MUTED, ...NUM }}>{g.er}</span>
             </div>
           ))}
-        </div>
+        </Card>
       ) : null}
 
       {d.socialIns.length ? (
-        <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <section style={SECTION}>
           <H2
             title="What the content data says"
             sub={`Read across the latest posts, plays and comments of all ${nBrands} brands`}
@@ -158,48 +206,61 @@ export default function ContentScreen({ d, open, initial }: ScreenProps) {
         </section>
       ) : null}
 
-      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
-        <Panel title={`What content works for ${socName}`} sub={`Average plays per theme${soc.sample ? ` · ${soc.sample}` : ""}`}>
-          {soc.themes.map((t, i) => (
-            <div key={i} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <div style={{ display: "flex", gap: 8, fontSize: 13 }}>
-                <b style={{ flex: "1 1 auto" }}>{t.t}</b>
-                <span style={{ color: MUTED }}>{t.n}</span>
-                <b>{t.v}</b>
+      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))", gap: GRID_GAP }}>
+        <Panel title={`What content works for ${socName}`} sub={`Average plays per theme${soc.sample ? `, ${soc.sample.charAt(0).toLowerCase()}${soc.sample.slice(1)}` : ""}`}>
+          {soc.themes.map((t, i) => {
+            const inter = isInteractionRow(t.v);
+            return (
+              <div key={i} style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
+                <div style={{ display: "flex", gap: SP.s, ...T.small }}>
+                  <b style={{ flex: "1 1 auto" }}>{t.t}</b>
+                  <span style={{ color: MUTED, ...NUM }}>{t.n}</span>
+                  <b style={NUM}>{t.v}</b>
+                </div>
+                {inter ? (
+                  <span
+                    title="Measured in interactions, not plays: not on the plays scale"
+                    style={{ display: "block", height: 10, borderRadius: 5, background: HATCH, width: t.w }}
+                  />
+                ) : (
+                  <span style={{ display: "block", height: 10, background: "#F2F2F2", borderRadius: 5 }}>
+                    <span style={{ display: "block", height: 10, borderRadius: 5, background: isClient ? theme.accent : INK, width: t.w }} />
+                  </span>
+                )}
               </div>
-              <span style={{ display: "block", height: 10, background: "#F2F2F2", borderRadius: 5 }}>
-                <span style={{ display: "block", height: 10, borderRadius: 5, background: theme.accent, width: t.w }} />
-              </span>
-            </div>
-          ))}
+            );
+          })}
+          {hasInteractionRows ? (
+            <span style={{ ...T.meta, color: MUTED }}>Image posts are measured in interactions, not plays; their bars are not to scale.</span>
+          ) : null}
         </Panel>
 
         <Panel title="Comment pulse" sub={soc.pulseN ? `${soc.pulseN}, sorted by what people are saying` : undefined}>
-          <span style={{ display: "flex", height: 22, borderRadius: 8, overflow: "hidden", background: "#F2F2F2" }}>
+          <span style={{ display: "flex", height: 24, borderRadius: R.s, overflow: "hidden", background: "#F2F2F2" }}>
             {soc.pulse.map((z, i) => (
-              <span key={i} title={`${z.k} ${z.p}`} style={sx({ display: "block", height: 22, width: z.w }, z.c)} />
+              <span key={i} title={`${z.k} ${z.p}`} style={sx({ display: "block", height: 24, width: z.w }, tokenise(z.c))} />
             ))}
           </span>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: SP.s }}>
             {soc.pulse.map((z, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, background: BG, borderRadius: 12, padding: 10 }}>
-                <span style={sx({ width: 10, height: 10, borderRadius: 3, flex: "none" }, z.c)} />
-                <span style={{ flex: "1 1 auto", fontSize: 13 }}>{z.k}</span>
-                <b style={{ fontSize: 15 }}>{z.p}</b>
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: SP.s, background: BG, borderRadius: R.m, padding: SP.m }}>
+                <span aria-hidden="true" style={sx({ width: 10, height: 10, borderRadius: 3, flex: "none" }, tokenise(z.c))} />
+                <span style={{ flex: "1 1 auto", ...T.small }}>{z.k}</span>
+                <b style={{ ...T.body, fontWeight: 700, ...NUM }}>{z.p}</b>
               </div>
             ))}
           </div>
-          <span style={{ fontSize: 12, color: MUTED }}>Questions are buying signals: answer them in captions and stories.</span>
+          <span style={{ ...T.meta, color: MUTED }}>Questions are buying signals: answer them in captions and stories.</span>
         </Panel>
 
         <Panel title={`When ${socName} posts`} sub="Posts by day of week, IST">
           <div
-            style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 8, alignItems: "end", height: 96 }}
+            style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: SP.s, alignItems: "end", height: 96 }}
           >
             {soc.week.map((w) => (
-              <div key={w.d} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-                <b style={{ fontSize: 12 }}>{w.n}</b>
-                <span style={sx({ width: "100%", borderRadius: 6, height: w.h }, w.c)} />
+              <div key={w.d} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: SP.xs }}>
+                <b style={{ ...T.meta, fontWeight: 700, ...NUM }}>{w.n}</b>
+                <span style={sx({ width: "100%", borderRadius: 6, height: w.h }, neutralise(w.c, theme, isClient))} />
               </div>
             ))}
           </div>
@@ -207,8 +268,8 @@ export default function ContentScreen({ d, open, initial }: ScreenProps) {
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
-              gap: 8,
-              fontSize: 11,
+              gap: SP.s,
+              ...T.meta,
               color: MUTED,
               textAlign: "center",
             }}
@@ -217,18 +278,22 @@ export default function ContentScreen({ d, open, initial }: ScreenProps) {
               <span key={w.d}>{w.d}</span>
             ))}
           </div>
-          {soc.timing ? <span style={{ fontSize: 13 }}>{soc.timing}</span> : null}
+          {soc.timing ? <span style={T.small}>{soc.timing}</span> : null}
         </Panel>
       </section>
 
-      <SectionHead title="Every post" sub="Click any post for plays, comments and a link to watch it on Instagram">
-        <span style={{ fontSize: 13, color: MUTED }}>{list.length} creatives · click any to open</span>
-      </SectionHead>
-      <div style={GRID4}>
-        {list.map((it) => (
-          <CreativeCard key={it.id} item={it} open={open} />
-        ))}
-      </div>
+      <section style={SECTION}>
+        <SectionHead title="Every post" sub="Click any post for plays, comments and a link to watch it on Instagram">
+          <span style={{ ...T.small, color: MUTED }} aria-live="polite">
+            {list.length} creatives, click any to open
+          </span>
+        </SectionHead>
+        <div style={GRID4} className={GRID4_CLASS}>
+          {list.map((it) => (
+            <CreativeCard key={it.id} item={it} open={open} />
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

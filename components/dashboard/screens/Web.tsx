@@ -7,68 +7,125 @@
  */
 import type { StatTile as StatTileView } from "@/lib/model/dashboard";
 import type { ScreenProps } from "../types";
-import { BrandLogo, CARD, H2, InsightGrid, Legend, MUTED, StackBar, StatTile, sx } from "../ui";
+import {
+  BAD,
+  BG,
+  BrandLogo,
+  Card,
+  GOOD,
+  H2,
+  H3,
+  InsightGrid,
+  Legend,
+  MUTED,
+  R,
+  SCREEN,
+  SCREEN_CLASS,
+  SECTION,
+  SP,
+  StackBar,
+  StatGrid,
+  StatTile,
+  T,
+} from "../ui";
 
-/** Sub-line colours of the prototype's light stat tiles. */
+/** Sub-line colours of the light stat tiles (status pair from the shared colour grammar). */
 export function tileSubColor(tone: StatTileView["tone"]): string | undefined {
-  if (tone === "good") return "#006C10";
-  if (tone === "bad") return "#DC3C3D";
+  if (tone === "good") return GOOD;
+  if (tone === "bad") return BAD;
   if (tone === "neutral") return MUTED;
   return undefined; // accent: StatTile's own tone colour
+}
+
+/** The part of the client's source line that covers the finance figures (e.g. "RoC filings via press"), if any. */
+export function financeSource(sources: string): string {
+  const parts = sources
+    .replace(/\.$/, "")
+    .split(/,\s*|;\s*/)
+    .map((s) => s.trim());
+  return parts.find((s) => /filing|annual report|financ|tracxn|tofler/i.test(s)) ?? "";
 }
 
 function Tiles({ tiles }: { tiles: StatTileView[] }) {
   if (!tiles.length) return null;
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+    <StatGrid min={200}>
       {tiles.map((t, i) => (
         <StatTile key={`${t.l}-${i}`} label={t.l} value={t.v} sub={t.s} tone={t.tone} subColor={tileSubColor(t.tone)} />
       ))}
-    </div>
+    </StatGrid>
   );
 }
 
 export default function WebScreen({ d }: ScreenProps) {
   const web = d.web ?? { finance: [], site: [], martech: [], domain: "" };
   const domain = web.domain || "the website";
+  const productsLabel = web.domain ? `Products on ${web.domain}` : "";
+  const hasProducts = web.finance.some((t) => t.l === productsLabel);
+  const hasNotes = web.finance.some((t) => t.l !== productsLabel);
+  const finSrc = financeSource(d.client.sources ?? "");
+  const finLine = [
+    hasNotes && finSrc ? `Revenue and spend: ${finSrc}, for the financial years named on each tile` : "",
+    hasProducts ? `product count: ${web.domain}, ${d.client.asOfLabel}` : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      <Tiles tiles={web.finance} />
-      <Tiles tiles={web.site} />
+    <div className={SCREEN_CLASS} style={SCREEN}>
+      {web.finance.length ? (
+        <section style={SECTION}>
+          <Tiles tiles={web.finance} />
+          {finLine ? (
+            <span style={{ ...T.meta, color: MUTED }}>Source: {finLine.charAt(0).toUpperCase() + finLine.slice(1)}.</span>
+          ) : null}
+        </section>
+      ) : null}
+      {web.site.length ? (
+        <section style={SECTION}>
+          <Tiles tiles={web.site} />
+          {web.domain ? (
+            <span style={{ ...T.meta, color: MUTED }}>
+              Source: {web.domain} homepage, data as of {d.client.asOfLabel}
+            </span>
+          ) : null}
+        </section>
+      ) : null}
       {web.martech.length ? (
-        <div style={sx(CARD, { padding: 20, display: "flex", flexDirection: "column", gap: 12 })}>
-          <b style={{ fontSize: 15 }}>Martech stack detected on {domain}</b>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
+        <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+          <H3>Martech stack detected on {domain}</H3>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(170px, 100%), 1fr))", gap: SP.m }}>
             {web.martech.map((m) => (
-              <div key={m.name} style={{ background: "#F6F5F2", borderRadius: 14, padding: 14, display: "flex", flexDirection: "column", gap: 2 }}>
-                <b style={{ fontSize: 15 }}>{m.name}</b>
-                <span style={{ fontSize: 12, color: MUTED }}>{m.role}</span>
+              <div key={m.name} style={{ background: BG, borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
+                <span style={T.title}>{m.name}</span>
+                <span style={{ ...T.meta, color: MUTED }}>{m.role}</span>
               </div>
             ))}
           </div>
-        </div>
+        </Card>
       ) : null}
       {d.webIns.length ? (
-        <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <section style={SECTION}>
           <H2 title="What the business data says" sub="Joining the financials, the website and where ad money sends people" />
           <InsightGrid items={d.webIns} />
         </section>
       ) : null}
-      <div style={sx(CARD, { padding: 20, display: "flex", flexDirection: "column", gap: 12 })}>
+      <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
         <H2 title="Where Meta ads send people" sub="Share of sampled ads by destination, vs competitors" />
         <Legend items={d.legD} />
         {d.metaRows.map((r) => (
-          <div key={r.short} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 13 }}>
+          <div key={r.short} style={{ display: "flex", alignItems: "center", gap: SP.m, ...T.small }}>
             <BrandLogo src={r.logo} size={28} style={{ border: "none" }} />
-            <b style={{ width: 110 }}>{r.short}</b>
-            <StackBar segs={r.dest} h={18} />
+            <span style={{ width: 112, flex: "none", fontWeight: 600 }}>{r.short}</span>
+            <StackBar segs={r.dest} h={16} />
           </div>
         ))}
-      </div>
-      <div style={sx(CARD, { padding: 20, display: "flex", flexDirection: "column", gap: 8 })}>
-        <b style={{ fontSize: 15 }}>Core Web Vitals and SEO rankings</b>
-        <span style={{ fontSize: 14, color: MUTED }}>Adds Google PageSpeed scores and keyword positions once a Google API key is connected.</span>
-      </div>
+      </Card>
+      <Card style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
+        <H3>Core Web Vitals</H3>
+        <span style={{ ...T.body, color: MUTED }}>
+          Adds Google PageSpeed scores once a Google API key is connected. Keyword positions are on the SEO &amp; search screen.
+        </span>
+      </Card>
     </div>
   );
 }

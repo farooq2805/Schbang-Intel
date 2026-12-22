@@ -91,3 +91,16 @@ test("actorPath and env", () => {
   assert.equal(apifyFromEnv({} as NodeJS.ProcessEnv), null);
   assert.ok(apifyFromEnv({ APIFY_TOKEN: "x" } as unknown as NodeJS.ProcessEnv));
 });
+
+test("runActor: maxTotalChargeUsd is sent as a run option (spend cap)", async () => {
+  const { fetcher, calls } = fakeApify((c) =>
+    c.method === "POST"
+      ? Response.json({ data: { id: "r9", status: "SUCCEEDED" } }, { status: 201 })
+      : new Response("?", { status: 404 }),
+  );
+  const client = createApifyClient({ token: "tok", fetcher, sleep: noSleep });
+  await client.runActor("apify/google-search-scraper", {}, { maxTotalChargeUsd: 1.5 });
+  assert.equal(new URL(calls[0].url).searchParams.get("maxTotalChargeUsd"), "1.5");
+  await client.runActor("apify/google-search-scraper", {});
+  assert.equal(new URL(calls[1].url).searchParams.get("maxTotalChargeUsd"), null);
+});

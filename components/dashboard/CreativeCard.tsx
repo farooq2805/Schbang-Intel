@@ -1,9 +1,9 @@
 "use client";
 
-/** Creative card used in every grid (prototype ccard()). Clicking it opens the detail modal. */
+/** Creative card used in every grid. Clicking it opens the detail modal. */
 import type { CSSProperties } from "react";
 import type { Item } from "@/lib/model/dashboard";
-import { BORDER, MUTED, css, useTheme } from "./ui";
+import { BORDER, INK, MUTED, css, useTheme } from "./ui";
 
 export function PlayIcon({ size = 20, color = "#0B0A0B" }: { size?: number; color?: string }) {
   return (
@@ -25,10 +25,21 @@ export default function CreativeCard({
 }) {
   const theme = useTheme();
   const mediaStyle = typeof media === "string" ? css(media) : media;
-  const pill: CSSProperties = { position: "absolute", top: 10, padding: "4px 10px", borderRadius: 999, color: "#FFFFFF", fontSize: 11 };
+  const pill: CSSProperties = {
+    position: "absolute",
+    top: 8,
+    padding: "2px 8px",
+    borderRadius: 999,
+    color: "#FFFFFF",
+    fontSize: 12,
+    lineHeight: "16px",
+  };
+  // Ad cards already show "Nd live" / "Nd served" on the media; the footer would repeat it.
+  const showDate = item.src === "ig" || !item.engLabel;
   return (
     <button
       type="button"
+      className="si-card"
       onClick={() => open(item)}
       aria-label={`Open ${item.brand} ${item.kind}`}
       style={{
@@ -38,16 +49,26 @@ export default function CreativeCard({
         flexDirection: "column",
         background: "#FFFFFF",
         border: `1px solid ${BORDER}`,
-        borderRadius: 18,
+        borderRadius: 20,
         overflow: "hidden",
         minWidth: 0,
       }}
     >
       <div style={{ position: "relative", width: "100%", background: "#F2F2F2", overflow: "hidden", ...mediaStyle }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={item.image} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-        {item.top ? <span style={{ ...pill, left: 10, background: theme.accent, fontWeight: 700 }}>Top performer</span> : null}
-        <span style={{ ...pill, right: 10, background: "rgba(11,10,11,0.78)", fontWeight: 600 }}>{item.kind}</span>
+        <img src={item.image} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        {/* One row for both badges so they never overlap on narrow (2-up phone) cards: "Top performer" truncates first. */}
+        <span style={{ position: "absolute", top: 8, left: 8, right: 8, display: "flex", gap: 4, alignItems: "flex-start", pointerEvents: "none" }}>
+          {item.top ? (
+            <span
+              title="Top performer"
+              style={{ ...pill, position: "static", minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: theme.accent, color: INK, fontWeight: 600 }}
+            >
+              Top performer
+            </span>
+          ) : null}
+          <span style={{ ...pill, position: "static", flex: "none", marginLeft: "auto", whiteSpace: "nowrap", background: "rgba(11,10,11,0.78)", fontWeight: 600 }}>{item.kind}</span>
+        </span>
         {item.isVideo ? (
           <span
             aria-hidden="true"
@@ -71,20 +92,22 @@ export default function CreativeCard({
         <span
           style={{
             position: "absolute",
-            left: 10,
-            bottom: 10,
-            padding: "6px 10px",
-            borderRadius: 10,
+            left: 8,
+            bottom: 8,
+            padding: "4px 8px",
+            borderRadius: 8,
             background: "rgba(11,10,11,0.82)",
             color: "#FFFFFF",
             fontSize: 13,
+            lineHeight: "18px",
             fontWeight: 700,
+            fontVariantNumeric: "tabular-nums",
           }}
         >
           {item.engLabel}
         </span>
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: 12 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={item.logo}
@@ -95,7 +118,8 @@ export default function CreativeCard({
           style={{
             flex: "1 1 auto",
             minWidth: 0,
-            fontSize: 12,
+            fontSize: 13,
+            lineHeight: "18px",
             fontWeight: 600,
             whiteSpace: "nowrap",
             overflow: "hidden",
@@ -104,7 +128,11 @@ export default function CreativeCard({
         >
           {item.title}
         </span>
-        <span style={{ fontSize: 11, color: MUTED, whiteSpace: "nowrap" }}>{item.dateLabel}</span>
+        {showDate && item.dateLabel ? (
+          <span style={{ flex: "none", fontSize: 12, lineHeight: "16px", color: MUTED, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+            {item.dateLabel}
+          </span>
+        ) : null}
       </div>
     </button>
   );

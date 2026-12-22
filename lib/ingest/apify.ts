@@ -20,6 +20,8 @@ export interface RunActorOptions {
   memoryMbytes?: number;
   /** Stop paging after this many dataset items. */
   maxItems?: number;
+  /** Hard spend cap for pay-per-result / pay-per-event actors (Apify `maxTotalChargeUsd` run option). */
+  maxTotalChargeUsd?: number;
 }
 
 export interface ActorRunResult {
@@ -93,6 +95,7 @@ export function createApifyClient(opts: ApifyClientOptions): ApifyRunner {
       const qs = new URLSearchParams({ waitForFinish: String(wait) });
       if (ro.timeoutSecs) qs.set("timeout", String(Math.round(ro.timeoutSecs)));
       if (ro.memoryMbytes) qs.set("memory", String(Math.round(ro.memoryMbytes)));
+      if (ro.maxTotalChargeUsd != null && ro.maxTotalChargeUsd > 0) qs.set("maxTotalChargeUsd", String(ro.maxTotalChargeUsd));
       const started = await call<{ data?: RunData }>(`${base}/acts/${actorPath(actorId)}/runs?${qs}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

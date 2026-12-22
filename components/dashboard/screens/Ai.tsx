@@ -5,14 +5,53 @@
  * qrows / selQ). The client brand comes from `d.client`; engine names and
  * counts come from `d.eng`, `d.qrows`, `d.aiTotal`, `d.aiN`.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import type { Dashboard, Qrow } from "@/lib/model/dashboard";
 import { pyFixed } from "@/lib/insights/format";
 import type { ScreenProps } from "../types";
-import { BG, CARD, H2, INK, InsightGrid, MUTED, sx, useTheme } from "../ui";
+import {
+  BAD,
+  BAD_BG,
+  BG,
+  BORDER_STRONG,
+  CARD,
+  Card,
+  GRID_GAP,
+  H2,
+  H3,
+  INK,
+  InsightGrid,
+  LABEL,
+  MUTED,
+  MUTED_ON_DARK,
+  NUM,
+  R,
+  SCREEN,
+  SCREEN_CLASS,
+  SP,
+  ScrollTable,
+  T,
+  css,
+  sx,
+  useTheme,
+} from "../ui";
 
-const COL20 = { display: "flex", flexDirection: "column", gap: 20 } as const;
-const PANEL = sx(CARD, { padding: 20, display: "flex", flexDirection: "column", gap: 12 });
+const PANEL = { display: "flex", flexDirection: "column", gap: SP.m } as const;
+
+/** "#1" cells: ink with white text (the engine's style string puts white on the client accent, which fails contrast). */
+function cellStyle(label: string, style: string) {
+  if (label.trim() === "#1") return { background: INK, color: "#FFFFFF" };
+  return css(style);
+}
+
+/** "X missing" tags use the shared bad pair; "X named" keeps the client colour (it marks the client). */
+function clientTagStyle(label: string, style: string) {
+  if (/missing/i.test(label)) return { background: BAD_BG, color: BAD };
+  return css(style);
+}
+
+/** Phone: the "where AI leaves you out" rows stack to one column. */
+const LOST_CSS = `@media (max-width: 600px) { .si-ai-lost { grid-template-columns: minmax(0, 1fr) !important; gap: 8px !important; } }`;
 
 /** Grid template of the question table: question, one 96px column per engine, score. */
 export function qGrid(engines: number): string {
@@ -35,58 +74,73 @@ export function toggleQ(cur: number | null, i: number): number | null {
   return cur === i ? null : i;
 }
 
-function QuestionDetail({ r }: { r: Qrow }) {
-  return (
-    <div style={sx(CARD, { padding: 20, display: "flex", flexDirection: "column", gap: 14, border: `2px solid ${INK}` })}>
-      <b style={{ fontSize: 17 }}>“{r.q}”</b>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 }}>
-        {r.answers.map((a) => (
-          <div key={a.engine} style={{ background: BG, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <b style={{ fontSize: 14 }}>{a.engine}</b>
-              <span style={sx({ padding: "3px 9px", borderRadius: 999, fontSize: 11, fontWeight: 700 }, a.clientStyle)}>{a.client}</span>
-            </div>
-            <span style={{ fontSize: 13, lineHeight: "20px", whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{a.excerpt}</span>
-            <span style={{ fontSize: 12, color: MUTED }}>
-              <b>Brands named:</b> {a.named}
-            </span>
-            <span style={{ fontSize: 12, color: MUTED }}>
-              <b>Sources:</b> {a.sources}
-            </span>
+const QuestionDetail = ({ r, ref }: { r: Qrow; ref?: Ref<HTMLDivElement> }) => (
+  <div
+    ref={ref}
+    id="ai-question-detail"
+    tabIndex={-1}
+    style={sx(CARD, { padding: "var(--si-pad, 24px)", display: "flex", flexDirection: "column", gap: SP.l, border: `1px solid ${INK}`, scrollMarginTop: 72 })}
+  >
+    <H3>“{r.q}”</H3>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))", gap: SP.m }}>
+      {r.answers.map((a) => (
+        <div key={a.engine} style={{ background: BG, borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.s }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: SP.s }}>
+            <b style={T.body}>{a.engine}</b>
+            <span style={sx({ padding: "2px 8px", borderRadius: R.pill, ...T.meta, fontWeight: 600 }, clientTagStyle(a.client, a.clientStyle))}>{a.client}</span>
           </div>
-        ))}
-      </div>
+          <span style={{ ...T.small, lineHeight: "20px", whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{a.excerpt}</span>
+          <span style={{ ...T.meta, color: MUTED }}>
+            <b>Brands named:</b> {a.named}
+          </span>
+          <span style={{ ...T.meta, color: MUTED }}>
+            <b>Sources:</b> {a.sources}
+          </span>
+        </div>
+      ))}
     </div>
-  );
-}
+  </div>
+);
 
 export default function AiScreen({ d }: ScreenProps) {
   const theme = useTheme();
   const [q, setQ] = useState<number | null>(null);
+  const detailRef = useRef<HTMLDivElement>(null);
   const name = d.client?.short || d.client?.name || d.comp.find((c) => c.me)?.short || "";
   const head = aiHeadline(d);
   const grid = qGrid(d.eng.length);
   const sel = q === null ? null : (d.qrows.find((r) => r.i === q) ?? null);
-  const selBg = `color-mix(in srgb, ${theme.primary} 16%, #FFFFFF)`;
+  const clientName = d.client?.name || d.comp.find((c) => c.me)?.brand || "";
+  // Share of AI answers: the client first, then by value (a sorted copy; the view model keeps brand order).
+  const sov = [...d.sov].sort((a, b) => Number(b.brand === clientName) - Number(a.brand === clientName) || b.n - a.n);
+
+  useEffect(() => {
+    if (q === null) return;
+    const el = detailRef.current;
+    if (!el) return;
+    const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [q]);
 
   return (
-    <div style={COL20}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-        <div style={{ background: INK, color: "#FFFFFF", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 6 }}>
-          <span style={{ fontSize: 12, color: "#A3A3A3" }}>AI answers that name {name}</span>
-          <b style={{ fontSize: 44, lineHeight: "48px", color: theme.primary }}>{head.pct}</b>
-          <span style={{ fontSize: 13, color: "#D4D4D4" }}>{head.sub}</span>
+    <div style={SCREEN} className={SCREEN_CLASS}>
+      <style>{LOST_CSS}</style>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: GRID_GAP }}>
+        <div style={{ background: INK, color: "#FFFFFF", borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
+          <span style={{ ...LABEL, color: MUTED_ON_DARK }}>AI answers that name {name}</span>
+          <b style={{ fontSize: 36, lineHeight: "42px", fontWeight: 700, letterSpacing: "-0.02em", color: theme.primary, ...NUM }}>{head.pct}</b>
+          <span style={{ ...T.small, color: "#D4D4D4", ...NUM }}>{head.sub.replace(/ · /g, ", ")}</span>
         </div>
         {d.eng.map((e) => (
-          <div key={e.name} style={sx(CARD, { padding: 20, display: "flex", flexDirection: "column", gap: 8 })}>
-            <span style={{ fontSize: 13, fontWeight: 600 }}>{e.name}</span>
-            <b style={{ fontSize: 32, lineHeight: "36px" }}>
+          <div key={e.name} style={sx(CARD, { borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.s })}>
+            <span style={{ ...T.small, fontWeight: 600 }}>{e.name}</span>
+            <b style={T.stat}>
               {e.hits}/{e.of}
             </b>
             <span style={{ height: 10, background: "#F2F2F2", borderRadius: 5 }}>
               <span style={{ display: "block", height: 10, borderRadius: 5, background: theme.accent, width: e.w }} />
             </span>
-            <span style={{ fontSize: 12, color: MUTED }}>Ranked #1 in {e.first} answers</span>
+            <span style={{ ...T.meta, color: MUTED, ...NUM }}>Ranked #1 in {e.first} answers</span>
           </div>
         ))}
       </div>
@@ -94,103 +148,112 @@ export default function AiScreen({ d }: ScreenProps) {
       <InsightGrid items={d.aiIns} />
 
       {d.lost.length ? (
-        <div style={PANEL}>
+        <Card style={PANEL}>
           <H2 title={`Where AI leaves ${name} out, and who it names instead`} sub="Every question where at least one engine skipped you, with the fix" />
           {d.lost.map((l) => (
             <div
               key={l.q}
+              className="si-ai-lost"
               style={{
                 display: "grid",
                 gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.4fr)",
-                gap: 16,
-                padding: "14px 0",
+                gap: SP.l,
+                padding: `${SP.l}px 0`,
                 borderTop: "1px solid #F0F0F0",
                 alignItems: "start",
               }}
             >
-              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <b style={{ fontSize: 14 }}>“{l.q}”</b>
+              <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
+                <b style={T.body}>“{l.q}”</b>
                 <span
-                  style={{ alignSelf: "flex-start", padding: "3px 9px", borderRadius: 999, background: "#FDE7EF", color: "#A1003E", fontSize: 11, fontWeight: 700 }}
+                  style={{ alignSelf: "flex-start", padding: "2px 8px", borderRadius: R.pill, background: BAD_BG, color: BAD, ...T.meta, fontWeight: 600 }}
                 >
                   Missing on {l.eng}
                 </span>
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <span style={{ fontSize: 11, color: MUTED }}>NAMED INSTEAD</span>
-                <span style={{ fontSize: 13, fontWeight: 600 }}>{l.win}</span>
+              <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
+                <span style={LABEL}>Named instead</span>
+                <span style={{ ...T.small, fontWeight: 600 }}>{l.win}</span>
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <span style={{ fontSize: 11, color: MUTED }}>THE FIX</span>
-                <span style={{ fontSize: 13 }}>{l.fix}</span>
+              <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
+                <span style={LABEL}>The fix</span>
+                <span style={T.small}>{l.fix}</span>
               </div>
             </div>
           ))}
-        </div>
+        </Card>
       ) : null}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(360px, 100%), 1fr))", gap: 16 }}>
-        <div style={PANEL}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(360px, 100%), 1fr))", gap: GRID_GAP }}>
+        <Card style={PANEL}>
           <H2 title="Share of AI answers" sub={`How often each brand is named, out of ${d.aiN} answers`} />
-          {d.sov.map((s) => (
-            <div key={s.brand} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13 }}>
+          {sov.map((s) => (
+            <div key={s.brand} style={{ display: "flex", alignItems: "center", gap: SP.m, ...T.small }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={s.logo} alt="" style={{ width: 24, height: 24, borderRadius: "50%", objectFit: "cover", flex: "none" }} />
-              <span style={sx({ width: 104 }, s.bold)}>{s.short}</span>
-              <span style={{ flex: "1 1 auto", height: 16, background: "#F2F2F2", borderRadius: 5 }}>
-                <span style={{ display: "block", height: 16, borderRadius: 5, background: s.fill, width: s.w }} />
+              <img src={s.logo} alt="" width={24} height={24} style={{ width: 24, height: 24, borderRadius: "50%", objectFit: "cover", flex: "none" }} />
+              <span style={sx({ width: 104, flex: "none" }, s.bold)}>{s.short}</span>
+              <span style={{ flex: "1 1 auto", height: 16, background: "#F2F2F2", borderRadius: 8 }}>
+                <span style={{ display: "block", height: 16, borderRadius: 8, background: s.fill, width: s.w }} />
               </span>
-              <b style={{ width: 44, textAlign: "right" }}>{s.n}</b>
+              <b style={{ width: 44, textAlign: "right", ...NUM }}>{s.n}</b>
             </div>
           ))}
-        </div>
-        <div style={PANEL}>
+        </Card>
+        <Card style={PANEL}>
           <H2 title="Sources AI trusts in this category" sub={`Get ${name} into these and AI follows. A PR and SEO list.`} />
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: SP.s }}>
             {d.domains.map((x) => (
-              <span key={x.d} style={{ padding: "8px 12px", borderRadius: 12, background: BG, fontSize: 13 }}>
-                <b>{x.d}</b> · cited {x.n}×
+              <span key={x.d} style={{ padding: "8px 12px", borderRadius: R.pill, background: BG, ...T.small, ...NUM }}>
+                <b>{x.d}</b> <span style={{ color: MUTED }}>cited {x.n}×</span>
               </span>
             ))}
           </div>
-        </div>
+        </Card>
       </div>
 
       {d.hidden.length ? (
-        <div style={PANEL}>
+        <Card style={PANEL}>
           <H2
             title="Brands AI recommends that you don’t track"
             sub={`Named in the same answers as ${name} or instead of it. The challengers to watch.`}
           />
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: SP.s }}>
             {d.hidden.map((x) => (
-              <span key={x.b} style={{ padding: "8px 14px", borderRadius: 999, background: INK, color: "#FFFFFF", fontSize: 13, fontWeight: 600 }}>
-                {x.b} <span style={{ color: theme.primary }}>· {x.n}×</span>
+              <span
+                key={x.b}
+                style={{ padding: "8px 12px", borderRadius: R.pill, background: "#FFFFFF", border: `1px solid ${BORDER_STRONG}`, color: INK, ...T.small, fontWeight: 600, ...NUM }}
+              >
+                {x.b} <span style={{ color: MUTED, fontWeight: 400 }}>{x.n}×</span>
               </span>
             ))}
           </div>
-        </div>
+        </Card>
       ) : null}
 
-      <div style={sx(CARD, { padding: 20, display: "flex", flexDirection: "column", gap: 10 })}>
+      <Card style={PANEL}>
         <H2 title="Question by question" sub="Click a question to read what each AI actually said" />
-        <div style={{ overflowX: "auto" }}>
-          <div style={{ minWidth: 560, display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ display: "grid", gridTemplateColumns: grid, gap: 8, fontSize: 12, color: MUTED, padding: "0 12px" }}>
-              <span>Buyer question</span>
+        <ScrollTable label="Buyer questions by AI engine" minWidth={560}>
+          <div style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
+            <div style={{ display: "grid", gridTemplateColumns: grid, gap: SP.s, ...T.meta, color: MUTED, padding: `0 ${SP.m}px` }}>
+              <span data-sticky="">Buyer question</span>
               {d.eng.map((e) => (
-                <span key={e.name}>{e.name}</span>
+                <span key={e.name} style={{ textAlign: "center" }}>
+                  {e.name}
+                </span>
               ))}
-              <span>Score</span>
+              <span style={{ textAlign: "right" }}>Score</span>
             </div>
             {d.qrows.map((r) => {
               const on = q === r.i;
+              const bg = on ? BG : "#FFFFFF";
               return (
                 <button
                   key={r.i}
                   type="button"
                   aria-expanded={on}
+                  aria-controls={on ? "ai-question-detail" : undefined}
                   onClick={() => setQ((cur) => toggleQ(cur, r.i))}
+                  className={on ? undefined : "si-row"}
                   style={{
                     fontFamily: "inherit",
                     fontStyle: "inherit",
@@ -202,29 +265,33 @@ export default function AiScreen({ d }: ScreenProps) {
                     cursor: "pointer",
                     display: "grid",
                     gridTemplateColumns: grid,
-                    gap: 8,
+                    gap: SP.s,
                     alignItems: "center",
                     minHeight: 48,
-                    padding: "8px 12px",
-                    borderRadius: 12,
-                    ...(on ? { background: selBg, border: `1px solid ${theme.primary}` } : { background: "#FFFFFF", border: "1px solid #F0F0F0" }),
+                    padding: `${SP.s}px ${SP.m}px`,
+                    borderRadius: R.m,
+                    background: bg,
+                    border: on ? `1px solid ${INK}` : "1px solid #F0F0F0",
+                    ["--si-sticky-bg" as string]: bg,
                   }}
                 >
-                  <span style={{ fontSize: 14, fontWeight: 600 }}>{r.q}</span>
+                  <span data-sticky="" style={{ ...T.body, fontWeight: 600 }}>
+                    {r.q}
+                  </span>
                   {r.cells.map((x, j) => (
-                    <span key={j} style={sx({ textAlign: "center", padding: "6px 0", borderRadius: 8, fontSize: 12, fontWeight: 700 }, x.style)}>
+                    <span key={j} style={sx({ textAlign: "center", padding: "4px 0", borderRadius: R.s, ...T.meta, fontWeight: 700 }, cellStyle(x.label, x.style))}>
                       {x.label}
                     </span>
                   ))}
-                  <b style={{ textAlign: "right" }}>{r.hits}</b>
+                  <b style={{ textAlign: "right", ...NUM }}>{r.hits}</b>
                 </button>
               );
             })}
           </div>
-        </div>
-      </div>
+        </ScrollTable>
+      </Card>
 
-      {sel ? <QuestionDetail r={sel} /> : null}
+      {sel ? <QuestionDetail r={sel} ref={detailRef} /> : null}
     </div>
   );
 }

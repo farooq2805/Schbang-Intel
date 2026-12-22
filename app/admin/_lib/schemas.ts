@@ -13,6 +13,10 @@ export const SOURCES = [
   "ig_tagged",
   "creators",
   "website",
+  "serp",
+  "trends",
+  "ig_hashtag",
+  "prospects",
 ] as const satisfies readonly SourceKey[];
 
 export const SOURCE_LABELS: Record<SourceKey, string> = {
@@ -24,6 +28,10 @@ export const SOURCE_LABELS: Record<SourceKey, string> = {
   ig_tagged: "Tagged posts",
   creators: "Creators",
   website: "Website",
+  serp: "Google search (SEO)",
+  trends: "Google Trends",
+  ig_hashtag: "Hashtag reels",
+  prospects: "Good-fit creators",
 };
 
 export const ENGINES = ["chatgpt", "perplexity", "gemini"] as const;

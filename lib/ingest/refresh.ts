@@ -3,6 +3,8 @@ import type { BrandRow, ClientRow, CreatorRow, SourceKey, TaggedPostRow, WebSnap
 import { apifyFromEnv, ApifyError, type ApifyRunner } from "./apify";
 import { ACTOR_SOURCES } from "./actors";
 import { creatorsInput } from "./actors/creators";
+import type { HashtagHit } from "./actors/instagram-hashtag";
+import { prospectUsernames, MAX_PROSPECTS_PER_RUN } from "./actors/prospects";
 import { scanWebsite } from "./actors/website";
 import type { Fetcher, UrlGuard } from "./http";
 import { createMediaSaver, supabaseMediaStorage, type MediaSaver } from "./media";
@@ -17,7 +19,8 @@ import { errMsg, mapLimit, normHandle, str } from "./util";
  *
  * Order: sources run as independent chains with small concurrency;
  * ig_profiles -> ig_posts (posts need follower counts) and
- * ig_tagged -> creators (creators come from the tagged posts).
+ * ig_tagged -> creators (creators come from the tagged posts) and
+ * ig_hashtag -> prospects (prospects are the owners of this run's hashtag reels).
  */
 
 // ---------------------------------------------------------------------------
@@ -59,6 +62,10 @@ export const ALL_SOURCES: SourceKey[] = [
   "ig_tagged",
   "creators",
   "website",
+  "serp",
+  "trends",
+  "ig_hashtag",
+  "prospects",
 ];
 
 /** Independent chains; sources inside a chain run in order. */
@@ -69,6 +76,9 @@ const CHAINS: SourceKey[][] = [
   ["google_ads"],
   ["ai_answers"],
   ["website"],
+  ["serp"],
+  ["trends"],
+  ["ig_hashtag", "prospects"],
 ];
 
 export const CREATOR_MAX_AGE_DAYS = 30;
@@ -87,6 +97,7 @@ export interface RefreshOptions {
   concurrency?: number;
   mediaConcurrency?: number;
   maxCreators?: number;
+  maxProspects?: number;
   creatorMaxAgeDays?: number;
   log?: (msg: string) => void;
 }
@@ -202,12 +213,18 @@ export async function refreshClient(slug: string, opts: RefreshOptions = {}): Pr
     let apifyRunId: string | null = null;
     let cost: number | null = null;
     try {
-      const out = await apify.runActor(src.actorId, input, { timeoutSecs: src.timeoutSecs, memoryMbytes: src.memoryMbytes });
+      const out = await apify.runActor(src.actorId, input, {
+        timeoutSecs: src.timeoutSecs,
+        memoryMbytes: src.memoryMbytes,
+        ...(src.maxItems ? { maxItems: src.maxItems } : {}),
+        ...(src.maxTotalChargeUsd ? { maxTotalChargeUsd: src.maxTotalChargeUsd } : {}),
+      });
       apifyRunId = out.runId;
       cost = out.costUsd;
-      const { rows, media: refs } = src.normalise(out.items, ctx);
+      const { rows, media: refs, extra } = src.normalise(out.items, ctx);
       const images = await saveMedia(src.source, refs);
-      if (rows.length) await store.upsertRows(src.table, rows.map((r) => toDbRow(src.table, r)), src.onConflict);
+      if (rows.length && src.table) await store.upsertRows(src.table, rows.map((r) => toDbRow(src.table, r)), src.onConflict);
+      for (const x of extra ?? []) if (x.rows.length) await store.upsertRows(x.table, x.rows.map((r) => toDbRow(x.table, r)), x.onConflict);
       after?.(rows);
       const note = images.failed ? `${images.failed} of ${refs.length} images not saved` : null;
       await finish(run.id, { status: "succeeded", items: rows.length, cost_usd: cost, error: note, apify_run_id: apifyRunId });
@@ -282,6 +299,22 @@ export async function refreshClient(slug: string, opts: RefreshOptions = {}): Pr
     return names.slice(0, opts.maxCreators ?? MAX_CREATORS_PER_RUN);
   }
 
+  /** Owners of this run's hashtag reels that are not tracked brands, stored creators or tagged-post owners. */
+  async function prospectNames(hits: HashtagHit[]): Promise<string[]> {
+    const exclude = new Set(brands.map((b) => normHandle(b.ig_handle)).filter(Boolean));
+    const tagged = taggedThisRun
+      ? (taggedThisRun as TaggedPostRow[]).map((t) => t.owner_username)
+      : store.getTaggedOwners
+        ? await store.getTaggedOwners(brands.map((b) => b.id))
+        : [];
+    for (const o of tagged) exclude.add(normHandle(o));
+    const owners = [...new Set(hits.map((h) => h.owner))].filter((o) => o && !exclude.has(o));
+    if (store.getCreatorsUpdatedAt && owners.length) {
+      for (const u of Object.keys(await store.getCreatorsUpdatedAt(owners))) exclude.add(normHandle(u));
+    }
+    return prospectUsernames(hits, exclude, opts.maxProspects ?? MAX_PROSPECTS_PER_RUN);
+  }
+
   async function runSource(source: SourceKey): Promise<SourceResult> {
     try {
       switch (source) {
@@ -304,6 +337,18 @@ export async function refreshClient(slug: string, opts: RefreshOptions = {}): Pr
           return await runActorSource(src, src.buildInput(client, brands), (rows) => {
             for (const r of rows as { brand_id: string; followers: number }[]) ctx.followersByBrand![r.brand_id] = r.followers;
           });
+        }
+        case "ig_hashtag": {
+          const src = ACTOR_SOURCES.ig_hashtag;
+          return await runActorSource(src, src.buildInput(client, brands), (rows) => {
+            ctx.hashtagHits = rows as HashtagHit[];
+          });
+        }
+        case "prospects": {
+          if (!ctx.hashtagHits) return result("prospects", { error: "needs ig_hashtag in the same refresh" });
+          const names = await prospectNames(ctx.hashtagHits);
+          if (!names.length) return result("prospects", { error: "no new creators in the hashtag reels" });
+          return await runActorSource(ACTOR_SOURCES.prospects, { usernames: names });
         }
         case "ig_tagged": {
           const src = ACTOR_SOURCES.ig_tagged;

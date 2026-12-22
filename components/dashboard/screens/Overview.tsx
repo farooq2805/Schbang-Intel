@@ -9,7 +9,36 @@
 import type { Comp, Dashboard, Item, StatTile as StatTileView } from "@/lib/model/dashboard";
 import CreativeCard from "../CreativeCard";
 import type { ScreenProps } from "../types";
-import { Button, CARD, DarkPanel, GRID4, H2, INK, SCREEN, SECTION, SectionHead, StatGrid, StatTile, css, sx, useTheme } from "../ui";
+import {
+  BAD,
+  Button,
+  Card,
+  DarkPanel,
+  GOOD,
+  GRID4,
+  GRID4_CLASS,
+  GRID_GAP,
+  H2,
+  H3,
+  HERO,
+  HERO_CLASS,
+  INK,
+  MUTED,
+  NUM,
+  R,
+  SCREEN,
+  SCREEN_CLASS,
+  SECTION,
+  SP,
+  SectionHead,
+  StatGrid,
+  StatTile,
+  T,
+  css,
+  sx,
+  useTheme,
+} from "../ui";
+import { metaFootnote } from "./Ads";
 
 /** The audited brand's name: d.client.name, else the first brand. */
 export function clientBrand(d: Pick<Dashboard, "brands" | "comp"> & { client?: { name?: string } }): string {
@@ -71,60 +100,87 @@ export function fallbackStats(comp: Comp[]): StatTileView[] {
 
 function PointList({ title, rows, color }: { title: string; rows: { v: string; t: string }[]; color: string }) {
   return (
-    <div style={sx(CARD, { padding: 20, display: "flex", flexDirection: "column", gap: 12 })}>
-      <b style={{ fontSize: 16 }}>{title}</b>
-      {rows.map((r, i) => (
-        <div key={i} style={{ display: "flex", gap: 12, alignItems: "baseline" }}>
-          <b style={{ fontSize: 26, color, width: 74, flex: "none" }}>{r.v}</b>
-          <span style={{ fontSize: 14 }}>{r.t}</span>
-        </div>
-      ))}
-    </div>
+    <Card style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
+      <H3>{title}</H3>
+      <div style={{ display: "grid", gridTemplateColumns: "max-content minmax(0, 1fr)", columnGap: SP.l, rowGap: SP.m, alignItems: "baseline" }}>
+        {rows.map((r, i) => (
+          <div key={i} style={{ display: "contents" }}>
+            <span style={{ ...T.statSm, color }}>{r.v}</span>
+            <span style={{ ...T.body, color: INK }}>{r.t}</span>
+          </div>
+        ))}
+      </div>
+    </Card>
   );
 }
 
-function PulseCard({ k, onClick }: { k: Comp; onClick: () => void }) {
-  const sub = { fontSize: 11, color: "#3D3A00" } as const;
-  const cells: [string, string][] = [
-    ["Followers", k.followers],
-    ["Engagement", k.er],
-    ["Meta ads live", k.meta],
-    ["AI answers", k.ai],
+/** Definition of "engagement rate" as the Content screen states it (from the client's social block), if present. */
+function engagementDefinition(d: Dashboard, client: string): string | undefined {
+  return d.social?.[client]?.stats.find((s) => /engagement/i.test(s.l))?.s || undefined;
+}
+
+function PulseCard({ k, onClick, erDef }: { k: Comp; onClick: () => void; erDef?: string }) {
+  // On the client's own (tinted) card the secondary text takes the dark olive that reads on the brand colour.
+  const sub = { ...T.meta, color: k.me ? "#3D3A00" : MUTED } as const;
+  const cells: [string, string, string | undefined][] = [
+    ["Followers", k.followers, undefined],
+    ["Engagement", k.er, erDef],
+    ["Meta ads live", k.meta, undefined],
+    ["AI answers", k.ai, undefined],
   ];
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={`${k.short}: open competitor view`}
+      className="si-card"
       style={sx(
-        { all: "unset", cursor: "pointer" },
+        { all: "unset", cursor: "pointer", boxSizing: "border-box", minWidth: 0 },
         css(k.card),
-        { borderRadius: 20, padding: 16, display: "flex", flexDirection: "column", gap: 12 },
+        { borderRadius: R.l, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.m },
       )}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: SP.m }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={k.logo}
           alt=""
-          style={{ width: 44, height: 44, borderRadius: "50%", objectFit: "cover", border: "1px solid #ECECEC" }}
+          width={44}
+          height={44}
+          style={{ width: 44, height: 44, borderRadius: "50%", objectFit: "cover", border: "1px solid #ECECEC", flex: "none" }}
         />
         <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <b style={{ fontSize: 15 }}>{k.short}</b>
-          <span style={sub}>{k.pos}</span>
+          <span style={{ ...T.title }}>{k.short}</span>
+          <span
+            style={{
+              ...sub,
+              display: "-webkit-box",
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+              minHeight: 32,
+            }}
+            title={k.pos}
+          >
+            {k.pos}
+          </span>
         </div>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
-        {cells.map(([l, v]) => (
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: SP.s }}>
+        {cells.map(([l, v, def]) => (
           <div key={l} style={{ display: "flex", flexDirection: "column" }}>
-            <span style={sub}>{l}</span>
-            <b style={{ fontSize: 17 }}>{v}</b>
+            <span style={sub} title={def}>
+              {l}
+            </span>
+            <span style={{ ...T.title, fontWeight: 700, ...NUM }}>{v}</span>
           </div>
         ))}
       </div>
     </button>
   );
 }
+
+const BADGE = { alignSelf: "flex-start", padding: "4px 12px", borderRadius: R.pill, color: INK, ...T.meta, fontWeight: 600 } as const;
 
 export default function OverviewScreen({ d, go, open }: ScreenProps) {
   const theme = useTheme();
@@ -133,52 +189,31 @@ export default function OverviewScreen({ d, go, open }: ScreenProps) {
   const hl = ov?.headline;
   const stats = ov?.stats?.length ? ov.stats : fallbackStats(d.comp);
   const best = bestCreatives(d.items, client);
+  const bestPosts = best.filter((i) => i.src !== "meta");
+  const bestAds = best.filter((i) => i.src === "meta");
   const winning = ov?.winning ?? [];
   const losing = ov?.losing ?? [];
+  const erDef = engagementDefinition(d, client);
+  const starred = d.comp.some((c) => c.meta.trim().endsWith("*"));
+  const foot = starred ? metaFootnote(d) : "";
 
   return (
-    <div style={SCREEN}>
+    <div style={SCREEN} className={SCREEN_CLASS}>
       <DarkPanel>
         {hl && (hl.title || hl.accent || hl.body) ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 620 }}>
-            {hl.badge ? (
-              <span
-                style={{
-                  alignSelf: "flex-start",
-                  padding: "5px 12px",
-                  borderRadius: 999,
-                  background: theme.primary,
-                  color: INK,
-                  fontSize: 12,
-                  fontWeight: 700,
-                }}
-              >
-                {hl.badge}
-              </span>
-            ) : null}
-            <p style={{ margin: 0, fontSize: 38, lineHeight: "44px", fontWeight: 700, letterSpacing: "-0.03em" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: SP.m, maxWidth: 680 }}>
+            {hl.badge ? <span style={{ ...BADGE, background: theme.primary }}>{hl.badge}</span> : null}
+            <p className={HERO_CLASS} style={HERO}>
               {hl.title}
               {hl.title && hl.accent ? " " : null}
               {hl.accent ? <span style={{ color: theme.primary }}>{hl.accent}</span> : null}
             </p>
-            {hl.body ? <p style={{ margin: 0, fontSize: 15, lineHeight: "23px", color: "#D4D4D4" }}>{hl.body}</p> : null}
+            {hl.body ? <p style={{ margin: 0, fontSize: 16, lineHeight: "24px", color: "#D4D4D4", maxWidth: "60ch" }}>{hl.body}</p> : null}
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 620 }}>
-            <span
-              style={{
-                alignSelf: "flex-start",
-                padding: "5px 12px",
-                borderRadius: 999,
-                background: theme.primary,
-                color: INK,
-                fontSize: 12,
-                fontWeight: 700,
-              }}
-            >
-              {hl?.badge || "This month's headline"}
-            </span>
-            <p style={{ margin: 0, fontSize: 38, lineHeight: "44px", fontWeight: 700, letterSpacing: "-0.03em" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: SP.m, maxWidth: 680 }}>
+            <span style={{ ...BADGE, background: theme.primary }}>{hl?.badge || "This month's headline"}</span>
+            <p className={HERO_CLASS} style={HERO}>
               {d.client?.short || client}{" "}
               <span style={{ color: theme.primary }}>vs {d.comp.filter((c) => !c.me).length} competitors.</span>
             </p>
@@ -187,7 +222,14 @@ export default function OverviewScreen({ d, go, open }: ScreenProps) {
         {stats.length ? (
           <StatGrid>
             {stats.map((s, i) => (
-              <StatTile key={i} dark label={s.l} value={s.v} sub={s.s} tone={s.tone} />
+              <StatTile
+                key={i}
+                dark
+                label={erDef && /engagement/i.test(s.l) ? <span title={erDef}>{s.l}</span> : s.l}
+                value={s.v}
+                sub={s.s}
+                tone={s.tone}
+              />
             ))}
           </StatGrid>
         ) : null}
@@ -201,29 +243,45 @@ export default function OverviewScreen({ d, go, open }: ScreenProps) {
           >
             <Button onClick={() => go("content", { brand: client })}>See all content</Button>
           </SectionHead>
-          <div style={GRID4}>
-            {best.map((it) => (
-              <CreativeCard key={it.id} item={it} open={open} />
-            ))}
-          </div>
+          {bestPosts.length ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+              <H3>Top posts vs your median</H3>
+              <div style={GRID4} className={GRID4_CLASS}>
+                {bestPosts.map((it) => (
+                  <CreativeCard key={it.id} item={it} open={open} />
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {bestAds.length ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: SP.m, marginTop: bestPosts.length ? SP.l : 0 }}>
+              <H3>Longest-running ads</H3>
+              <div style={GRID4} className={GRID4_CLASS}>
+                {bestAds.map((it) => (
+                  <CreativeCard key={it.id} item={it} open={open} />
+                ))}
+              </div>
+            </div>
+          ) : null}
         </section>
       ) : null}
 
       {d.comp.length ? (
         <section style={SECTION}>
           <H2 title="Competitor pulse" sub={`Same metrics, same day, ${d.comp.length} brands`} />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))", gap: GRID_GAP }}>
             {d.comp.map((k) => (
-              <PulseCard key={k.brand} k={k} onClick={() => go("comp", k.me ? undefined : { compBrand: k.brand })} />
+              <PulseCard key={k.brand} k={k} erDef={erDef} onClick={() => go("comp", k.me ? undefined : { compBrand: k.brand })} />
             ))}
           </div>
+          {foot ? <span style={{ ...T.meta, color: MUTED }}>{foot}</span> : null}
         </section>
       ) : null}
 
       {winning.length || losing.length ? (
-        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
-          {winning.length ? <PointList title="Where you're winning" rows={winning} color="#006C10" /> : null}
-          {losing.length ? <PointList title="Where you're losing" rows={losing} color="#DC3C3D" /> : null}
+        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: GRID_GAP }}>
+          {winning.length ? <PointList title="Where you're winning" rows={winning} color={GOOD} /> : null}
+          {losing.length ? <PointList title="Where you're losing" rows={losing} color={BAD} /> : null}
         </section>
       ) : null}
     </div>

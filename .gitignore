@@ -53,3 +53,4 @@ HANDOFF.md
 # CLI build output
 /cli/dist/
 /cli/LICENSE
+__pycache__/
