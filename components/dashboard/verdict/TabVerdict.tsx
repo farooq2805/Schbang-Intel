@@ -1,20 +1,22 @@
 "use client";
 
 /**
- * The consulting frame on every tab: a dark "So what" verdict card at the top
- * (one headline, client vs the field, with the proof number and rank) and a
- * "Moves from this tab" section at the bottom (gap -> do -> outcome, effort /
- * impact, the Schbang team, and an "Ask Schbang to run this" mail link, the
- * same mailto mechanism as the sidebar CTA). Reads d.tabs[tab] only.
+ * The consulting frame on every tab: a dark verdict card at the top (one
+ * headline, where you stand, an optional KPI strip from the tab) and a
+ * "Moves" section at the bottom, drawn with the shared MoveCard (gap -> do ->
+ * outcome, impact / effort, the Schbang team, and one "Brief Schbang on this
+ * move" mail link, the same mailto mechanism as the sidebar CTA). Reads
+ * d.tabs[tab] only.
  */
-import type { Dashboard, Move, TabKey, TabVerdict as TabVerdictView } from "@/lib/model/dashboard";
-import { LevelDots } from "../kit";
-import { askHref } from "../board/Board";
-import { BG, BORDER_STRONG, Card, GOOD, GOOD_BG, INK, LABEL, MUTED, MUTED_ON_DARK, ORANGE, R, SECTION, SP, SectionHead, T, useTheme } from "../ui";
+import type { ReactNode } from "react";
+import type { Dashboard, TabKey, TabVerdict as TabVerdictView } from "@/lib/model/dashboard";
+import { MoveCard, askHref } from "../kit";
+import { INK, MUTED_ON_DARK, R, SECTION, SP, SectionHead, T } from "../ui";
 
+/** Where you stand, as a word and a dot (the word carries the meaning, the dot only echoes it). */
 const TONE: Record<TabVerdictView["tone"], { label: string; dot: string }> = {
-  good: { label: "You lead", dot: "#7CE08A" },
-  warn: { label: "Mid-pack", dot: "#F5C04A" },
+  good: { label: "Ahead", dot: "#7CE08A" },
+  warn: { label: "Close", dot: "#F5C04A" },
   bad: { label: "Behind", dot: "#FF9C8F" },
   neutral: { label: "Snapshot", dot: "#D4D4D4" },
 };
@@ -30,35 +32,58 @@ function ArrowDown({ color }: { color: string }) {
   );
 }
 
-/** Dark "So what" card. Renders nothing when the tab has no verdict. */
-export function TabVerdict({ d, tab }: { d: Pick<Dashboard, "tabs">; tab: TabKey }) {
-  const theme = useTheme();
-  const v = d.tabs?.[tab];
-  if (!v) return null;
-  const tone = TONE[v.tone];
+/**
+ * The verdict panel itself: where you stand, one headline, a sub line, the
+ * tab's KPI strip (`children`) and the jump to its moves. Every tab, Shelf
+ * included, uses this one component, so a tab has one answer at the top.
+ */
+export function VerdictPanel({
+  headline,
+  sub,
+  tone,
+  meta,
+  moves,
+  movesHref,
+  children,
+}: {
+  headline?: ReactNode;
+  sub?: ReactNode;
+  tone?: TabVerdictView["tone"];
+  /** One muted line under the sub (capture date, sample). */
+  meta?: ReactNode;
+  moves?: number;
+  movesHref?: string;
+  children?: ReactNode;
+}) {
+  const t = tone ? TONE[tone] : null;
   return (
     <section
-      aria-label="So what"
+      aria-label="Verdict"
       className="si-panel"
-      style={{ background: INK, color: "#FFFFFF", borderRadius: R.l, padding: "var(--si-pad, 24px)", display: "flex", flexDirection: "column", gap: SP.m }}
+      style={{ background: INK, color: "#FFFFFF", borderRadius: R.l, padding: "var(--si-pad, 24px)", display: "flex", flexDirection: "column", gap: SP.l }}
     >
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: SP.s }}>
-        <span style={{ padding: "2px 10px", borderRadius: R.pill, background: theme.primary, color: INK, ...T.meta, fontWeight: 700 }}>So what</span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, ...T.meta, color: "#D4D4D4" }}>
-          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: tone.dot }} />
-          {tone.label}
-        </span>
-      </div>
-      <p style={{ margin: 0, fontSize: "var(--si-verdict-size, 22px)", lineHeight: "var(--si-verdict-lh, 30px)", fontWeight: 600, letterSpacing: "-0.01em", maxWidth: "52ch", textWrap: "balance" }}>
-        {v.headline}
-      </p>
-      {v.sub ? <p style={{ margin: 0, ...T.small, color: MUTED_ON_DARK, maxWidth: "90ch" }}>{v.sub}</p> : null}
-      {v.moves.length ? (
+      {headline ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+          {t ? (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, ...T.meta, fontWeight: 600, color: "#E5E5E5" }}>
+              <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: t.dot }} />
+              {t.label}
+            </span>
+          ) : null}
+          <p style={{ margin: 0, fontSize: "var(--si-verdict-size, 24px)", lineHeight: "var(--si-verdict-lh, 32px)", fontWeight: 600, letterSpacing: "-0.01em", maxWidth: "48ch", textWrap: "balance" }}>
+            {headline}
+          </p>
+          {sub ? <p style={{ margin: 0, ...T.small, color: MUTED_ON_DARK, maxWidth: "80ch" }}>{sub}</p> : null}
+          {meta ? <span style={{ ...T.meta, color: MUTED_ON_DARK }}>{meta}</span> : null}
+        </div>
+      ) : null}
+      {children}
+      {moves && movesHref ? (
         <a
-          href={`#moves-${tab}`}
-          style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 6, ...T.small, fontWeight: 600, color: "#FFFFFF", textDecoration: "underline", textUnderlineOffset: 3 }}
+          href={movesHref}
+          style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 6, minHeight: 32, ...T.small, fontWeight: 600, color: "#FFFFFF", textDecoration: "underline", textUnderlineOffset: 3 }}
         >
-          {v.moves.length} {v.moves.length === 1 ? "move" : "moves"} from this tab
+          {moves} {moves === 1 ? "move" : "moves"} for this tab
           <ArrowDown color="#FFFFFF" />
         </a>
       ) : null}
@@ -66,79 +91,51 @@ export function TabVerdict({ d, tab }: { d: Pick<Dashboard, "tabs">; tab: TabKey
   );
 }
 
-function MoveCard({ m, n, client }: { m: Move; n: number; client: string }) {
-  const theme = useTheme();
+/**
+ * Dark verdict card for a tab. `children` slots the tab's own KPI strip under
+ * the headline. Renders `children` alone (in the same panel) when the tab has
+ * no verdict, and nothing when both are empty.
+ */
+export function TabVerdict({ d, tab, children }: { d: Pick<Dashboard, "tabs">; tab: TabKey; children?: ReactNode }) {
+  const v = d.tabs?.[tab];
+  if (!v && !children) return null;
   return (
-    <Card as="article" pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.m, minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", gap: SP.m }}>
-        <span
-          aria-hidden="true"
-          style={{ width: 28, height: 28, flex: "none", borderRadius: "50%", background: theme.primary, color: INK, display: "flex", alignItems: "center", justifyContent: "center", ...T.meta, fontWeight: 700 }}
-        >
-          {n}
-        </span>
-        <h3 style={{ ...T.title, margin: 0, minWidth: 0, overflowWrap: "anywhere", textWrap: "balance" }}>{m.title}</h3>
-      </div>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${SP.xs}px ${SP.m}px` }}>
-        <span style={{ padding: "2px 8px", borderRadius: R.pill, border: `1px solid ${BORDER_STRONG}`, ...T.meta, fontWeight: 600, whiteSpace: "nowrap" }}>{m.team}</span>
-        <span style={{ ...T.meta, color: MUTED, whiteSpace: "nowrap" }}>{m.timeToImpact}</span>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <span style={{ ...LABEL, color: "#B42318" }}>Gap</span>
-        <span style={{ ...T.small, color: INK, overflowWrap: "anywhere" }}>{m.gap}</span>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: SP.xs, alignItems: "stretch" }}>
-        <div style={{ background: BG, borderRadius: R.s, padding: `${SP.s}px ${SP.m}px`, display: "flex", flexDirection: "column", gap: 2 }}>
-          <span style={LABEL}>Do</span>
-          <span style={{ ...T.small, overflowWrap: "anywhere" }}>{m.do}</span>
-        </div>
-        <span style={{ alignSelf: "center", display: "inline-flex" }}>
-          <ArrowDown color={MUTED} />
-        </span>
-        <div style={{ background: GOOD_BG, borderRadius: R.s, padding: `${SP.s}px ${SP.m}px`, display: "flex", flexDirection: "column", gap: 2 }}>
-          <span style={{ ...LABEL, color: GOOD }}>Outcome</span>
-          <span style={{ ...T.small, color: "#0B3D19", overflowWrap: "anywhere" }}>{m.outcome}</span>
-        </div>
-      </div>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${SP.xs}px ${SP.l}px` }}>
-        <LevelDots label="Impact" level={m.impact} good />
-        <LevelDots label="Effort" level={m.effort} />
-      </div>
-      <a
-        href={askHref(client, m)}
-        className="si-cta"
-        style={{
-          marginTop: "auto",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          minHeight: 44,
-          padding: "0 16px",
-          borderRadius: R.pill,
-          background: ORANGE,
-          color: INK,
-          ...T.small,
-          fontWeight: 600,
-          textDecoration: "none",
-        }}
-      >
-        Ask Schbang to run this
-      </a>
-    </Card>
+    <VerdictPanel headline={v?.headline} sub={v?.sub} tone={v?.tone} moves={v?.moves.length} movesHref={`#moves-${tab}`}>
+      {children}
+    </VerdictPanel>
   );
 }
 
-/** "Moves from this tab": 2-3 move cards. Renders nothing when the tab has no moves. */
+/** "Moves": 2-3 move cards in the shared grammar. Renders nothing when the tab has no moves. */
 export function TabMoves({ d, tab }: { d: Pick<Dashboard, "tabs" | "client">; tab: TabKey }) {
   const v = d.tabs?.[tab];
   if (!v || !v.moves.length) return null;
   const client = d.client?.name ?? "";
+  // A proof shared by several moves is the tab's headline number, not each move's own evidence: show it only where it is distinct.
+  const proofKey = (p: { them: string; us: string; label: string }) => `${p.label}|${p.them}|${p.us}`;
+  const seen = new Map<string, number>();
+  for (const m of v.moves) seen.set(proofKey(m.proof), (seen.get(proofKey(m.proof)) ?? 0) + 1);
   return (
-    <section id={`moves-${tab}`} style={{ ...SECTION, scrollMarginTop: 80 }} aria-label="Moves from this tab">
-      <SectionHead title="Moves from this tab" sub="Gap, the step, the metric it moves. Effort and impact are Schbang's judgement." />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))", gap: SP.l }}>
+    <section id={`moves-${tab}`} style={{ ...SECTION, scrollMarginTop: 80 }} aria-labelledby={`moves-${tab}-h`}>
+      <SectionHead title={<span id={`moves-${tab}-h`}>Moves</span>} sub="The gap, the step, the number it should move. Impact and effort are Schbang's judgement; each brief opens an email to your Schbang team with the move filled in." />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))", gap: SP.l }}>
         {v.moves.map((m, i) => (
-          <MoveCard key={m.id} m={m} n={i + 1} client={client} />
+          <MoveCard
+            key={m.id}
+            n={i + 1}
+            title={m.title}
+            team={[m.team, ...(m.alsoTeams ?? [])].join(" + ")}
+            time={m.timeToImpact}
+            proof={(seen.get(proofKey(m.proof)) ?? 0) > 1 ? null : m.proof}
+            gap={m.gap}
+            do={m.do}
+            outcome={m.outcome}
+            impact={m.impact}
+            effort={m.effort}
+            ask={askHref(client, m)}
+            nextStep={m.nextStep}
+            impactBasis={m.impactBasis}
+          />
         ))}
       </div>
     </section>

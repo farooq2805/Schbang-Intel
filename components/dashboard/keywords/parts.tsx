@@ -8,7 +8,7 @@ import { BrandLogo } from "../ui";
 
 export const INTENT: Record<string, { label: string; bg: string; fg: string }> = {
   transactional: { label: "Buy", bg: "#E8F7EE", fg: "#0B5A23" },
-  commercial: { label: "Compare", bg: "#EAF0FA", fg: "#2F4B7C" },
+  commercial: { label: "Compare", bg: "#EEF0F2", fg: "#3E4A56" },
   informational: { label: "Learn", bg: "#F2F2F2", fg: "#4A4A4A" },
   navigational: { label: "Brand", bg: "#F3EEFA", fg: "#5B3F86" },
 };

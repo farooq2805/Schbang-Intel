@@ -262,7 +262,7 @@ export function buildShelf(ds: Dataset): ShelfView {
       avgBestRank: avgBest,
       avgBestRankLabel: avgBest == null ? "not ranked" : `#${pyFixed(avgBest, 1)}`,
       pricePer100g: ppg,
-      pricePer100gLabel: ppg == null ? "n/a" : `${rupee(ppg)} /100 g`,
+      pricePer100gLabel: ppg == null ? "n/a" : `${rupee(ppg)}/100 g`,
       priceListings: prices.length,
       discount: disc,
       discountLabel: disc == null ? "n/a" : `${disc}% off`,
@@ -320,7 +320,7 @@ export function buildShelf(ds: Dataset): ShelfView {
       rank: r.rank,
       title: r.name,
       priceLabel: r.price == null ? "n/a" : rupee(r.price),
-      per100gLabel: p == null ? "n/a" : `${rupee(Math.round(p))} /100 g`,
+      per100gLabel: p == null ? "n/a" : `${rupee(Math.round(p))}/100 g`,
       discountLabel: r.discount_pct == null ? "n/a" : `${Math.round(r.discount_pct)}% off`,
       ratingLabel: r.rating == null ? "n/a" : `${pyFixed(r.rating, 1)}★`,
       available: r.available,
@@ -434,16 +434,16 @@ export function buildShelf(ds: Dataset): ShelfView {
   const headline = leadsShelf
     ? {
         title: `${client.short} owns the ${strong.q} shelf, but not the rest of the aisle`,
-        body: `${meStat.shareLabel} of all ${commas(rows.length)} captured positions, more than any tracked rival. ${weak.share === 0 ? "None" : `Only ${weak.share}%`} of ${weak.q} results, where ${weakRow.owner || "untracked brands"} lead${weakRow.owner ? "s" : ""} the first slots.`,
+        body: `${meStat.shareLabel} of all ${commas(rows.length)} captured positions, more than any tracked rival. ${weak.share === 0 ? `Not in the top ${topN} for ${weak.q}; ${weakRow.owner || "untracked brands"} lead${weakRow.owner ? "s" : ""} the top 3.` : `Only ${weak.share}% of ${weak.q} results, where ${weakRow.owner || "untracked brands"} lead${weakRow.owner ? "s" : ""} the top 3.`}`,
       }
     : {
         title: `${topRival.short} out-ranks ${client.short} on the digital shelf`,
-        body: `${topRival.short} holds ${topRival.shareLabel} of captured positions to your ${meStat.shareLabel}. The first 3 results are where quick-commerce baskets are filled.`,
+        body: `${topRival.short} holds ${topRival.shareLabel} of captured positions to your ${meStat.shareLabel}. The top 3 results are what a shopper sees first on a quick-commerce app.`,
       };
 
   const tiles: ShelfTile[] = [
     { label: "Share of shelf", value: meStat.shareLabel, sub: leadsShelf ? `#1 of ${ser.length} tracked` : `#${meStat.rank}; ${topRival.short} ${topRival.shareLabel}`, tone: leadsShelf ? "good" : "bad" },
-    { label: "First-3 slots held", value: `${meF3} of ${totalF3}`, sub: `${Math.round((meF3 / Math.max(1, totalF3)) * 100)}% of the slots shoppers see first`, tone: meF3 / Math.max(1, totalF3) > 1 / ser.length ? "good" : "neutral" },
+    { label: "Top-3 slots held", value: `${meF3} of ${totalF3}`, sub: `${Math.round((meF3 / Math.max(1, totalF3)) * 100)}% of the slots shoppers see first`, tone: meF3 / Math.max(1, totalF3) > 1 / ser.length ? "good" : "neutral" },
     { label: `${cap(weak.q)} shelf`, value: `${weak.share}%`, sub: weakRow.owner ? `${weakRow.owner} owns the first slots` : "no tracked brand leads", tone: weak.share < 10 ? "bad" : "neutral" },
     { label: "Quick vs e-com share", value: `${quickMe.quickLabel} / ${quickMe.ecomLabel}`, sub: quickMe.quick >= quickMe.ecom ? "stronger on quick commerce" : "stronger on marketplaces", tone: "neutral" },
   ];
@@ -454,13 +454,13 @@ export function buildShelf(ds: Dataset): ShelfView {
   const strongRow = first3.find((r) => r.query === strong.q)!;
   insights.push({
     h: `${cap(strong.q)}: you hold ${strong.share}% of the shelf`,
-    p: `${strongRow.clientSlots} of ${strongRow.slots} first-3 slots across ${strongRow.cells.length} platforms. ${strong.s.cells.filter((c) => !c.me && c.key !== "others").sort((a, b) => b.n - a.n)[0]?.short ?? "Rivals"} is next at ${strong.s.cells.filter((c) => !c.me && c.key !== "others").sort((a, b) => b.n - a.n)[0]?.share ?? 0}%.`,
+    p: `${strongRow.clientSlots} of ${strongRow.slots} top-3 slots across ${strongRow.cells.length} platforms. ${strong.s.cells.filter((c) => !c.me && c.key !== "others").sort((a, b) => b.n - a.n)[0]?.short ?? "Rivals"} is next at ${strong.s.cells.filter((c) => !c.me && c.key !== "others").sort((a, b) => b.n - a.n)[0]?.share ?? 0}%.`,
     c: strong.share >= 20 ? C_GOOD : C_WATCH,
   });
   const weakOther = byQuery.find((s) => s.k === weak.q)!.topOther;
   insights.push({
     h: `${cap(weak.q)}: ${weak.share === 0 ? "not in the top " + topN : `${weak.share}% of the shelf`}`,
-    p: `${weakRow.clientSlots} of ${weakRow.slots} first-3 slots.${weakOther ? ` ${weakOther.name} alone holds ${weakOther.share}% of ${weak.q} results.` : ""} Category incumbents, not tracked rivals, own this aisle.`,
+    p: `${weakRow.clientSlots} of ${weakRow.slots} top-3 slots.${weakOther ? ` ${weakOther.name} alone holds ${weakOther.share}% of ${weak.q} results.` : ""} The top slots sit with brands not tracked here.`,
     c: C_BAD,
   });
   // present in the query but under someone else's first slots
@@ -470,7 +470,7 @@ export function buildShelf(ds: Dataset): ShelfView {
     const ownerSlots = fold.cells.reduce((a, c) => a + c.slots.filter((x) => x.name === fold.owner).length, 0);
     insights.push({
       h: `${cap(fold.query)}: on the shelf, below the fold`,
-      p: `You hold ${fs.clientShare}% of ${fold.query} results but ${fold.clientSlots} of ${fold.slots} first-3 slots. ${fold.owner} holds ${ownerSlots}.`,
+      p: `You hold ${fs.clientShare}% of ${fold.query} results but ${fold.clientSlots} of ${fold.slots} top-3 slots. ${fold.owner} holds ${ownerSlots}.`,
       c: C_WATCH,
     });
   }
@@ -486,14 +486,14 @@ export function buildShelf(ds: Dataset): ShelfView {
   if (meP && rivP && meP.per100g != null && rivP.per100g != null && meP.discount != null && rivP.discount != null && meP.discount > rivP.discount) {
     insights.push({
       h: `${rivName} ranks at ${rivP.discountLabel} off; you discount ${meP.discountLabel}`,
-      p: `${cap(strong.q)}: ${rivName} holds ${f3Rival.get(rivName!)} first-3 slots at ${rivP.per100gLabel} per 100 g. You are at ${meP.per100gLabel}. Rank is not being bought with price alone.`,
+      p: `${cap(strong.q)}: ${rivName} holds ${f3Rival.get(rivName!)} top-3 slots at ${rivP.per100gLabel} per 100 g. You are at ${meP.per100gLabel}. Discount depth alone does not explain the rank gap.`,
       c: C_WATCH,
     });
   }
   if (meStock.length) {
     insights.push({
       h: `${plural(meStat.outOfStock, "listing")} shown out of stock`,
-      p: `Including the #${meStock[0].rank} ${meStock[0].query} result on ${meStock[0].platform}. A ranked listing nobody can buy hands the sale to the next slot.`,
+      p: `Including the #${meStock[0].rank} ${meStock[0].query} result on ${meStock[0].platform}. Shoppers who reach it could not buy it at capture.`,
       c: C_BAD,
     });
   }
@@ -516,28 +516,36 @@ export function buildShelf(ds: Dataset): ShelfView {
       gap: `${plural(meStat.outOfStock, "ranked listing")} of yours show unavailable at capture`,
       proof: { label: "Listings out of stock", them: String(topRival.outOfStock), us: String(meStat.outOfStock), leader: topRival.short },
       do: "Daily stock checks on top-ranked SKUs per platform, with auto-alerts to the account manager and a reorder buffer for the top 10 listings.",
-      outcome: "Ranked slots stay buyable; protects the first-3 positions you already hold",
-      timeToImpact: "1-2 weeks",
+      outcome: `Ranked listings buyable on the next shelf capture (${meStat.outOfStock} out of stock today), keeping the top-3 slots you already hold.`,
+      timeToImpact: "a few days",
       effort: "low",
       impact: "high",
       team: TEAM,
       screen: "shelf",
+      topic: "stock",
+      impactBasis: "High: a ranked listing that cannot be bought loses the slot's sales",
     });
   }
   if (weak.share < 15) {
     const qPlat = weakRow.cells.filter((c) => c.clientBest == null || c.clientBest > 3).map((c) => c.platform);
+    const notSeen = weak.share === 0;
+    const loc0 = rows[0].location.replace(/\s+\d{6}$/, "");
     moves.push({
       id: "shelf-weak-query",
-      title: `Break into the first 3 for "${weak.q}"`,
-      gap: `${weakRow.owner || "Untracked brands"} lead${weakRow.owner ? "s" : ""} the first-3 slots; you hold ${weakRow.clientSlots} of ${weakRow.slots}`,
-      proof: { label: `First-3 slots, ${weak.q}`, them: String(weakRow.cells.reduce((a, c) => a + c.slots.filter((s) => s.name === weakRow.owner).length, 0)), us: String(weakRow.clientSlots), leader: weakRow.owner || "Others" },
-      do: `Sponsored-listing bids on "${weak.q}" on ${listWords(qPlat.slice(0, 3))}, plus titles that lead with the search term and a hero pack size.`,
-      outcome: `A first-3 slot for "${weak.q}" on at least two apps (today ${weakRow.clientSlots} of ${weakRow.cells.length})`,
-      timeToImpact: "2-4 weeks",
+      title: notSeen ? `Test a top-3 push for "${weak.q}"` : `Break into the top 3 for "${weak.q}"`,
+      gap: notSeen
+        ? `Not in the top ${topN} for "${weak.q}" on any of ${weakRow.cells.length} apps (${loc0}, ${dayMon(rows.map((r) => r.captured_at.slice(0, 10)).sort()[0])}); ${weakRow.owner || "untracked brands"} lead${weakRow.owner ? "s" : ""} the top 3`
+        : `${weakRow.owner || "Untracked brands"} lead${weakRow.owner ? "s" : ""} the top-3 slots; you hold ${weakRow.clientSlots} of ${weakRow.slots}`,
+      proof: { label: `Top-3 slots, ${weak.q}`, them: String(weakRow.cells.reduce((a, c) => a + c.slots.filter((s) => s.name === weakRow.owner).length, 0)), us: String(weakRow.clientSlots), leader: weakRow.owner || "Others" },
+      do: `${notSeen ? `If ${weak.q} is in your range on these apps, start with s` : "S"}ponsored-listing bids on "${weak.q}" on ${listWords(qPlat.slice(0, 3))}, plus titles that lead with the search term and a hero pack size.`,
+      outcome: `A top-3 slot for "${weak.q}" on at least two apps on the next capture (today ${weakRow.clientSlots} of ${weakRow.cells.length}).`,
+      timeToImpact: "4-6 weeks",
       effort: "medium",
-      impact: "high",
+      impact: notSeen ? "medium" : "high",
       team: TEAM,
       screen: "shelf",
+      topic: `shelf:top3:${weak.q}`,
+      impactBasis: notSeen ? "Medium: an option; whether you sell into this search is not in the data" : "High: a search where you are listed but rarely in the top 3",
     });
   }
   // where a tracked rival holds #1 above the client
@@ -557,12 +565,13 @@ export function buildShelf(ds: Dataset): ShelfView {
       gap: `${r1.short} sits at #1; your best is #${myBest}`,
       proof: { label: `Best rank, ${l.q} on ${platformLabel(l.p)}`, them: "#1", us: `#${myBest}`, leader: r1.short },
       do: `Ratings push on your top ${l.q} SKU (post-purchase nudges), sharper price per 100 g on the hero pack and a sponsored slot on the search term during peak hours.`,
-      outcome: `#1 rank for "${l.q}" on ${platformLabel(l.p)}`,
+      outcome: `#1 for "${l.q}" on ${platformLabel(l.p)} on the next shelf capture (#${myBest} today).`,
       timeToImpact: "4-6 weeks",
       effort: "medium",
       impact: "medium",
       team: TEAM,
       screen: "shelf",
+      topic: `shelf:first:${l.q}:${l.p}`,
     });
   }
   // social proof gap on the client's strongest query
@@ -574,12 +583,13 @@ export function buildShelf(ds: Dataset): ShelfView {
       gap: `${revRival.short}'s top listing has ${revRival.reviewsLabel} ratings on ${revRival.platform}; yours has ${kfmt(clientTopRated.rating_count!)}`,
       proof: { label: "Ratings on the most-rated listing", them: revRival.reviewsLabel, us: kfmt(clientTopRated.rating_count!), leader: revRival.short },
       do: "In-pack QR and post-delivery prompts to rate on the app the order came from; reply to low ratings on marketplaces weekly.",
-      outcome: "More ratings on hero SKUs; supports rank on the queries you already lead",
+      outcome: `Ratings on your most-rated listing, re-counted on the next capture (${kfmt(clientTopRated.rating_count!)} today).`,
       timeToImpact: "1 quarter",
       effort: "low",
       impact: "medium",
       team: TEAM,
       screen: "shelf",
+      topic: "shelf:ratings",
     });
   }
   if (fold && moves.length < 4) {
@@ -587,24 +597,25 @@ export function buildShelf(ds: Dataset): ShelfView {
     const bests = fold.cells.map((c) => c.clientBest).filter((x): x is number => x != null);
     moves.push({
       id: "shelf-fold",
-      title: `Climb into the first 3 for "${fold.query}"`,
-      gap: `${fold.owner} holds ${ownerSlots} of ${fold.slots} first-3 slots; you are listed but lower`,
-      proof: { label: `First-3 slots, ${fold.query}`, them: String(ownerSlots), us: String(fold.clientSlots), leader: fold.owner },
+      title: `Win a top-3 slot for "${fold.query}" on the apps`,
+      gap: `${fold.owner} holds ${ownerSlots} of ${fold.slots} top-3 slots; you are listed but lower`,
+      proof: { label: `Top-3 slots, ${fold.query}`, them: String(ownerSlots), us: String(fold.clientSlots), leader: fold.owner },
       do: `Sponsored slots on "${fold.query}" on the apps where you rank lowest, titles that lead with the search term, and a ratings push on the hero pack.`,
-      outcome: `Best rank on "${fold.query}" from #${bests.length ? Math.round(median(bests)) : "–"} (median) into the top 3 on two or more apps`,
+      outcome: `Best rank on "${fold.query}" from #${bests.length ? Math.round(median(bests)) : "–"} (median) into the top 3 on two or more apps, on the next capture.`,
       timeToImpact: "4-6 weeks",
       effort: "medium",
       impact: "medium",
       team: TEAM,
       screen: "shelf",
+      topic: `shelf:top3:${fold.query}`,
     });
   }
-  const actions: Action[] = moves.map((m) => ({ title: m.title, why: m.gap, do: m.do, outcome: m.outcome, effort: m.effort, impact: m.impact }));
+  const actions: Action[] = moves.map((m) => ({ title: m.title, why: m.gap, do: m.do, outcome: m.outcome, effort: m.effort, impact: m.impact, proof: m.proof, topic: m.topic }));
 
   // ---- labels ----
   const loc = rows[0].location.replace(/\s+\d{6}$/, "");
   const capDate = rows.map((r) => r.captured_at.slice(0, 10)).sort()[0];
-  const capturedLabel = `${loc} · ${dayMon(capDate)} · top ${topN} results per search · one moment`;
+  const capturedLabel = `${loc}, ${dayMon(capDate)}: top ${topN} results per search, captured once`;
   const noRatings = platforms.filter((p) => !rows.some((r) => r.platform === p.k && r.rating_count != null)).map((p) => p.label);
   const chanNames = (c: ShelfChannelKey) => listWords(platforms.filter((p) => p.channel === c).map((p) => p.label));
   const quickNames = chanNames("quick");

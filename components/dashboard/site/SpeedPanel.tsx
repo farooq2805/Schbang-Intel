@@ -125,7 +125,7 @@ function BrandSpeed({ c, dev }: { c: SiteScorecard; dev: "mobile" | "desktop" })
               whiteSpace: "nowrap",
             }}
           >
-            {c.domain} · home
+            {c.domain}, home page
           </span>
         </span>
       </div>

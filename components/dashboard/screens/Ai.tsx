@@ -33,7 +33,10 @@ import {
   T,
   css,
   sx,
+  brandHue,
   useTheme,
+  SECTION,
+  StatTile,
 } from "../ui";
 import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
 
@@ -125,29 +128,52 @@ export default function AiScreen({ d }: ScreenProps) {
 
   return (
     <div style={SCREEN} className={SCREEN_CLASS}>
-      <TabVerdict d={d} tab="ai" />
       <style>{LOST_CSS}</style>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: GRID_GAP }}>
-        <div style={{ background: INK, color: "#FFFFFF", borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
-          <span style={{ ...LABEL, color: MUTED_ON_DARK }}>AI answers that name {name}</span>
-          <b style={{ fontSize: 36, lineHeight: "42px", fontWeight: 700, letterSpacing: "-0.02em", color: theme.primary, ...NUM }}>{head.pct}</b>
-          <span style={{ ...T.small, color: "#D4D4D4", ...NUM }}>{head.sub.replace(/ · /g, ", ")}</span>
-        </div>
-        {d.eng.map((e) => (
-          <div key={e.name} style={sx(CARD, { borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.s })}>
-            <span style={{ ...T.small, fontWeight: 600 }}>{e.name}</span>
-            <b style={T.stat}>
-              {e.hits}/{e.of}
-            </b>
-            <span style={{ height: 10, background: "#F2F2F2", borderRadius: 5 }}>
-              <span style={{ display: "block", height: 10, borderRadius: 5, background: theme.accent, width: e.w }} />
-            </span>
-            <span style={{ ...T.meta, color: MUTED, ...NUM }}>Ranked #1 in {e.first} answers</span>
+      {d.tabs?.ai ? (
+        // One dark answer per tab: the engine tiles join the verdict.
+        <TabVerdict d={d} tab="ai">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, calc(50% - 8px)), 1fr))", gap: SP.m }}>
+            <StatTile dark label={`AI answers that name ${name}`} value={head.pct} sub={head.sub.replace(/ · /g, ", ")} subColor={MUTED_ON_DARK} />
+            {d.eng.map((e) => (
+              <div key={e.name} style={{ background: "#1A1A1A", border: "1px solid #2B2B2B", borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.s, minWidth: 0 }}>
+                <span style={{ ...LABEL, color: MUTED_ON_DARK }}>{e.name}</span>
+                <b style={{ ...T.stat, color: "#FFFFFF" }}>
+                  {e.hits} of {e.of}
+                </b>
+                <span aria-hidden="true" style={{ height: 6, background: "rgba(255,255,255,0.1)", borderRadius: 3 }}>
+                  <span style={{ display: "block", height: 6, borderRadius: 3, background: theme.primary, width: e.w }} />
+                </span>
+                <span style={{ ...T.meta, color: MUTED_ON_DARK, ...NUM }}>Ranked #1 in {e.first} answers</span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </TabVerdict>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: GRID_GAP }}>
+          <div style={{ background: INK, color: "#FFFFFF", borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
+            <span style={{ ...LABEL, color: MUTED_ON_DARK }}>AI answers that name {name}</span>
+            <b style={{ fontSize: 36, lineHeight: "42px", fontWeight: 700, letterSpacing: "-0.02em", color: theme.primary, ...NUM }}>{head.pct}</b>
+            <span style={{ ...T.small, color: "#D4D4D4", ...NUM }}>{head.sub.replace(/ · /g, ", ")}</span>
+          </div>
+          {d.eng.map((e) => (
+            <div key={e.name} style={sx(CARD, { borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.s })}>
+              <span style={{ ...T.small, fontWeight: 600 }}>{e.name}</span>
+              <b style={T.stat}>
+                {e.hits} of {e.of}
+              </b>
+              <span style={{ height: 10, background: "#F2F2F2", borderRadius: 5 }}>
+                <span style={{ display: "block", height: 10, borderRadius: 5, background: theme.primary, width: e.w }} />
+              </span>
+              <span style={{ ...T.meta, color: MUTED, ...NUM }}>Ranked #1 in {e.first} answers</span>
+            </div>
+          ))}
+        </div>
+      )}
 
+      <section style={SECTION} aria-labelledby="ai-ins">
+        <H2 title={<span id="ai-ins">What the AI data says</span>} />
       <InsightGrid items={d.aiIns} />
+      </section>
 
       {d.lost.length ? (
         <Card style={PANEL}>
@@ -178,7 +204,7 @@ export default function AiScreen({ d }: ScreenProps) {
                 <span style={{ ...T.small, fontWeight: 600 }}>{l.win}</span>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
-                <span style={LABEL}>The fix</span>
+                <span style={LABEL}>Do</span>
                 <span style={T.small}>{l.fix}</span>
               </div>
             </div>
@@ -188,21 +214,30 @@ export default function AiScreen({ d }: ScreenProps) {
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(360px, 100%), 1fr))", gap: GRID_GAP }}>
         <Card style={PANEL}>
-          <H2 title="Share of AI answers" sub={`How often each brand is named, out of ${d.aiN} answers`} />
+          <H2 title={`Answers naming each brand, of ${d.aiN}`} sub="One answer can name several brands, so these do not add up to the total." />
           {sov.map((s) => (
             <div key={s.brand} style={{ display: "flex", alignItems: "center", gap: SP.m, ...T.small }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={s.logo} alt="" width={24} height={24} style={{ width: 24, height: 24, borderRadius: "50%", objectFit: "cover", flex: "none" }} />
               <span style={sx({ width: 104, flex: "none" }, s.bold)}>{s.short}</span>
               <span style={{ flex: "1 1 auto", height: 16, background: "#F2F2F2", borderRadius: 8 }}>
-                <span style={{ display: "block", height: 16, borderRadius: 8, background: s.fill, width: s.w }} />
+                <span
+                  style={{
+                    display: "block",
+                    height: 16,
+                    borderRadius: 8,
+                    width: s.w,
+                    background: s.brand === clientName ? theme.primary : brandHue(d, s.brand, s.fill),
+                    boxShadow: s.brand === clientName ? `inset 0 0 0 1.5px ${INK}` : undefined,
+                  }}
+                />
               </span>
               <b style={{ width: 44, textAlign: "right", ...NUM }}>{s.n}</b>
             </div>
           ))}
         </Card>
         <Card style={PANEL}>
-          <H2 title="Sources AI trusts in this category" sub={`Get ${name} into these and AI follows. A PR and SEO list.`} />
+          <H2 title="Sources AI trusts in this category" sub="The pages these engines cited most in your category: a PR and SEO target list." />
           <div style={{ display: "flex", flexWrap: "wrap", gap: SP.s }}>
             {d.domains.map((x) => (
               <span key={x.d} style={{ padding: "8px 12px", borderRadius: R.pill, background: BG, ...T.small, ...NUM }}>
@@ -217,7 +252,7 @@ export default function AiScreen({ d }: ScreenProps) {
         <Card style={PANEL}>
           <H2
             title="Brands AI recommends that you don’t track"
-            sub={`Named in the same answers as ${name} or instead of it. The challengers to watch.`}
+            sub={`Named in the same answers as ${name}, or instead of it.`}
           />
           <div style={{ display: "flex", flexWrap: "wrap", gap: SP.s }}>
             {d.hidden.map((x) => (

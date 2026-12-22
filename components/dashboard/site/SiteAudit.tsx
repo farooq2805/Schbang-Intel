@@ -166,6 +166,7 @@ function FixCard({ f, i }: { f: Fix; i: number }) {
       n={i + 1}
       title={f.title}
       why={f.evidence}
+      proof={f.proof}
       do={f.do}
       outcome={f.outcome}
       impact={f.impact}
@@ -175,15 +176,15 @@ function FixCard({ f, i }: { f: Fix; i: number }) {
   );
 }
 
-function Fixes({ fixes }: { fixes: Fix[] }) {
+function Fixes({ fixes, more }: { fixes: Fix[]; more: boolean }) {
   const [all, setAll] = useState(false);
   if (!fixes.length) return null;
   const shown = all ? fixes : fixes.slice(0, 6);
   return (
     <section style={SECTION}>
       <SectionHead
-        title="Fix these, in this order"
-        sub="Ranked by impact, then effort. Outcomes follow Google's thresholds; no invented uplift numbers."
+        title={more ? "More fixes, in order" : "Fixes, in order"}
+        sub={`Ranked by impact, then effort.${more ? " The first ones are in Moves at the end of this tab." : ""} Outcomes follow Google's thresholds; no invented uplift numbers.`}
       >
         {fixes.length > 6 ? (
           <Button light onClick={() => setAll(!all)} ariaExpanded={all}>
@@ -218,12 +219,34 @@ function Hero({ site }: { site: SiteView }) {
   );
 }
 
+/** The site's KPI tiles, for the tab's verdict panel (so the tab has one dark answer, not two). */
+export function SiteStats({ site }: { site: SiteView }) {
+  if (!site.stats.length) return null;
+  return (
+    <StatGrid min={170} className="si-tiles">
+      {site.stats.map((s) => (
+        <StatTile key={s.l} label={s.l} value={s.v} sub={s.s} tone={s.tone} dark />
+      ))}
+    </StatGrid>
+  );
+}
+
 export default function SiteAudit({ d }: SiteAuditProps) {
   const site = d.site;
   if (!site || site.empty !== false) return null;
+  const v = d.tabs?.web;
+  // With a tab verdict the stats sit in it (Web.tsx) and the site headline becomes a plain section heading.
+  const merged = !!v;
+  const inMoves = new Set((v?.moves ?? []).map((m) => m.title));
+  const fixes = site.fixes.filter((f) => !inMoves.has(f.title));
+  const sameHead = merged && v?.headline.trim() === site.headline.title.trim();
   return (
     <>
-      <Hero site={site} />
+      {merged ? (
+        sameHead ? null : <SectionHead title={site.headline.title} sub={site.headline.body || undefined} />
+      ) : (
+        <Hero site={site} />
+      )}
       {site.h2h.length ? (
         <section style={SECTION}>
           <SectionHead
@@ -237,7 +260,7 @@ export default function SiteAudit({ d }: SiteAuditProps) {
           </div>
         </section>
       ) : null}
-      <Fixes fixes={site.fixes} />
+      <Fixes fixes={fixes} more={fixes.length < site.fixes.length} />
       <ShotWall site={site} />
       <SpeedPanel site={site} />
       <TechMatrix m={site.checks} />

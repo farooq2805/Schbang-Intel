@@ -72,7 +72,7 @@ export function SearchCopy({ v, onOpen }: { v: GoogleAdsView; onOpen: (c: GadCre
     });
   return (
     <Card style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
-      <H2 title="Search ad copy, as shoppers see it" sub="Real text ads from the sample, live ones first · tap to see every detail" />
+      <H2 title="Search ad copy, as shoppers see it" sub="Real text ads from the sample, live ones first. Tap one to see every detail." />
       <Chips
         label="Brand"
         options={[{ key: "all", label: "All brands" }, ...brands.map((b) => ({ key: b.brand, label: b.short, logo: b.logo }))]}
@@ -147,7 +147,7 @@ export function Gallery({ v, onOpen }: { v: GoogleAdsView; onOpen: (c: GadCreati
   );
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
-      <H2 title="Creative gallery" sub={`${list.length} of ${v.gallery.length} creatives · image and video previews first`} />
+      <H2 title="Creative gallery" sub={`${list.length} of ${v.gallery.length} creatives, image and video previews first`} />
       <Card pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
         {row("Brand", <Chips label="Brand" options={brandOpts} value={brand} onChange={(k) => (setBrand(k), setAll(false))} />)}
         {row("Platform", <Chips label="Platform" options={platOpts} value={plat} onChange={(k) => (setPlat(k), setAll(false))} />)}
@@ -203,7 +203,7 @@ function GalleryCard({ c, onOpen }: { c: GadCreativeView; onOpen: (c: GadCreativ
       <span style={{ position: "relative", aspectRatio: "4 / 3", background: c.image ? "#EFEDE8" : "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", borderBottom: `1px solid ${BORDER}`, overflow: "hidden" }}>
         {c.image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={c.image} alt={c.title ? `${c.short} ad: ${c.title}` : `${c.short} ad preview`} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+          <img width={400} height={500} src={c.image} alt={c.title ? `${c.short} ad: ${c.title}` : `${c.short} ad preview`} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
         ) : (
           <span style={{ padding: SP.m, width: "100%", boxSizing: "border-box", alignSelf: "flex-start", paddingTop: 36 }}>
             {c.title || c.text ? <SerpAd c={c} compact /> : <span style={{ ...T.meta, color: MUTED }}>Preview not captured</span>}
@@ -226,7 +226,7 @@ function GalleryCard({ c, onOpen }: { c: GadCreativeView; onOpen: (c: GadCreativ
           {c.me ? <YouTag /> : null}
         </span>
         <span style={{ ...T.meta, color: MUTED, ...NUM, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {c.daysLabel} · {c.platformLabels.join(", ")}
+          {c.daysLabel}, {c.platformLabels.join(", ")}
         </span>
       </span>
     </button>
@@ -316,7 +316,7 @@ export function GadModal({ c, onClose }: { c: GadCreativeView | null; onClose: (
               {c.brand}
             </h2>
             <span style={{ ...T.meta, color: MUTED }}>
-              Google {c.formatLabel.toLowerCase()} ad · {c.platformLabels.join(", ")}
+              Google {c.formatLabel.toLowerCase()} ad on {c.platformLabels.join(", ")}
             </span>
           </div>
           <button
@@ -336,7 +336,7 @@ export function GadModal({ c, onClose }: { c: GadCreativeView | null; onClose: (
           <div style={{ flex: "1 1 360px", background: c.image ? "#EFEDE8" : BG, display: "flex", alignItems: "center", justifyContent: "center", padding: c.image ? 0 : SP.xl, minHeight: 260, position: "relative" }}>
             {c.image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={c.image} alt={c.title || `${c.short} ad preview`} style={{ width: "100%", maxHeight: 520, objectFit: "contain", display: "block" }} />
+              <img width={400} height={500} src={c.image} alt={c.title || `${c.short} ad preview`} style={{ width: "100%", height: "auto", maxHeight: 520, objectFit: "contain", display: "block" }} />
             ) : (
               <div style={{ background: "#FFFFFF", borderRadius: R.m, padding: SP.l, width: "100%", maxWidth: 520, boxShadow: "0 1px 6px rgba(32,33,36,0.18)" }}>
                 <SerpAd c={c} />

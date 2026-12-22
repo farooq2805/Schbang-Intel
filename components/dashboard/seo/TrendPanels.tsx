@@ -171,7 +171,7 @@ export function BrandInterestPanel({ bi }: { bi: BrandInterestView }) {
     if (stateSort === "client" && meI >= 0) s.sort((a, b) => (b.values[meI] ?? 0) - (a.values[meI] ?? 0));
     return s.slice(0, 10);
   }, [bi.states, stateSort, meI]);
-  const fillFor = (i: number) => (ser[i].me ? theme.accent : ser[i].color);
+  const fillFor = (i: number) => (ser[i].me ? theme.primary : ser[i].color);
 
   return (
     <section style={PANEL} aria-label="Brand search interest">
@@ -224,7 +224,7 @@ export function BrandInterestPanel({ bi }: { bi: BrandInterestView }) {
               <div
                 key={s.term}
                 style={{
-                  border: `1px solid ${s.me ? theme.accent : "#ECECEC"}`,
+                  border: `1px solid ${s.me ? INK : "#ECECEC"}`,
                   borderRadius: R.m,
                   padding: SP.m,
                   display: "flex",
@@ -242,7 +242,7 @@ export function BrandInterestPanel({ bi }: { bi: BrandInterestView }) {
                   points={s.points}
                   w={150}
                   h={40}
-                  color={s.me ? theme.accent : INK}
+                  color={INK}
                   fill={s.me ? `color-mix(in srgb, ${theme.primary} 45%, transparent)` : "#F2F2F2"}
                   label={`${s.short}: average ${s.avg} of 100, last 8 weeks vs prior 8 ${s.momentumLabel}`}
                 />

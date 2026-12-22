@@ -6,7 +6,7 @@
  * the filterable "Every creator" table.
  */
 import { useMemo, useState, type CSSProperties } from "react";
-import type { CreatorView, Dashboard, InflRow } from "@/lib/model/dashboard";
+import type { CreatorView, Dashboard, InflRow, Leg, Seg } from "@/lib/model/dashboard";
 import type { ScreenProps } from "../types";
 import GoodFit, { GOOD_FIT_ID } from "../GoodFit";
 import { IconExternal } from "../goodfit/parts";
@@ -18,11 +18,8 @@ import {
   Button,
   CARD,
   Chips,
-  DarkPanel,
   H2,
   H3,
-  HERO,
-  HERO_CLASS,
   INK,
   InsightGrid,
   LABEL,
@@ -30,10 +27,10 @@ import {
   MUTED,
   MUTED_ON_DARK,
   NUM,
-  ORANGE,
   PANEL_PAD,
   Pill,
   R,
+  SERIES,
   SCREEN,
   SCREEN_CLASS,
   SECTION,
@@ -52,6 +49,15 @@ import {
 import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
 
 const TH: CSSProperties = { ...TH0, verticalAlign: "bottom" };
+
+/** Creator type is categorical (neutral series); creator size is ordinal (one ink ramp, light to dark).
+ *  Brand hues stay reserved for brands, so neither uses them. */
+const SIZE_RAMP = ["#3E4A56", "#7C8794", "#B4BCC4", "#DADFE3"];
+function recolour(leg: Leg[], ramp: readonly string[]): Map<string, string> {
+  return new Map(leg.map((l, i) => [l.k, ramp[i] ?? "#BDBDBD"]));
+}
+const legWith = (leg: Leg[], m: Map<string, string>): Leg[] => leg.map((l) => ({ ...l, c: `background: ${m.get(l.k) ?? "#BDBDBD"}` }));
+const segsWith = (segs: Seg[], m: Map<string, string>): Seg[] => segs.map((z) => ({ ...z, c: m.has(z.k) ? `background: ${m.get(z.k)}` : z.c }));
 const THR: CSSProperties = { ...TH, textAlign: "right" };
 const TD: CSSProperties = TD0;
 const TDR: CSSProperties = { ...TD, textAlign: "right", ...NUM };
@@ -133,23 +139,14 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
   const list = showAll ? all : all.slice(0, CREATOR_LIMIT);
   const showDeal = new Set(list.map((c) => c.paid)).size > 1;
   const perBrand = d.inflRows.length ? Math.round(st.posts / d.inflRows.length) : 0;
+  const catColors = recolour(d.legCat, SERIES);
+  const sizeColors = recolour(d.legTier, SIZE_RAMP);
   const goodFitN = d.goodFit?.prospects.filter((p) => !p.alsoSeen).length ?? 0;
 
   return (
     <div className={SCREEN_CLASS} style={SCREEN}>
-      <TabVerdict d={d} tab="infl" />
-      <DarkPanel>
-        <div style={{ display: "flex", flexDirection: "column", gap: SP.s, maxWidth: 680 }}>
-          <span style={{ ...LABEL, color: MUTED_ON_DARK }}>Influencer tracker</span>
-          <h2 className={HERO_CLASS} style={HERO}>
-            Lots of creators tag {cl.short}. Few of them are heard.
-          </h2>
-          <p style={{ margin: 0, ...T.body, color: "#D4D4D4" }}>
-            The latest {st.posts} Instagram posts that tagged {cl.short} or one of {numWord(rivals)} competitors, and the {st.creators} creators
-            behind them.
-          </p>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(170px, 100%), 1fr))", gap: SP.m }}>
+      <TabVerdict d={d} tab="infl">
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(170px, calc(50% - 8px)), 1fr))", gap: SP.m }}>
           <StatTile dark label="Creators tracked" value={st.creators} sub={`${st.nano} are nano (under 10K)`} subColor={MUTED_ON_DARK} />
           <StatTile
             dark
@@ -158,37 +155,19 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
             sub={st.leader && st.leader !== cl.short ? `${st.leader} gets ${st.leaderX} more` : `Most plays of all ${rivals + 1} brands`}
             subColor={toneColor(st.leader && st.leader !== cl.short ? "bad" : "good", true)}
           />
-          <StatTile dark label={`Last 20 ${cl.short} tags came in`} value={st.clientSpeed} sub="People already talk about you" subColor={toneColor("good", true)} />
+          <StatTile dark label={`Last 20 ${cl.short} tags came in`} value={st.clientSpeed} />
           <StatTile dark label="Paid creator posts" value={st.paid} sub={paidSubline(d.inflRows, st.paid, cl.brand, cl.short)} subColor="#D4D4D4" />
         </div>
         {goodFitN ? (
-          <a
-            href={`#${GOOD_FIT_ID}`}
-            className="si-cta si-tap"
-            style={{
-              alignSelf: "flex-start",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: SP.s,
-              minHeight: 40,
-              padding: "8px 16px",
-              borderRadius: R.pill,
-              background: ORANGE,
-              color: INK,
-              ...T.small,
-              fontWeight: 600,
-              textDecoration: "none",
-            }}
-          >
+          <a href={`#${GOOD_FIT_ID}`} style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", minHeight: 32, ...T.small, fontWeight: 600, color: "#FFFFFF", textUnderlineOffset: 4 }}>
             {goodFitN} good-fit creators you have not worked with yet
-            <span aria-hidden="true" style={{ display: "inline-flex" }}>
-              <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 5v14M6 13l6 6 6-6" />
-              </svg>
-            </span>
           </a>
         ) : null}
-      </DarkPanel>
+      </TabVerdict>
+      <H2
+        title={`Lots of creators tag ${cl.short}. Few of them are heard.`}
+        sub={`The latest ${st.posts} Instagram posts that tagged ${cl.short} or one of ${numWord(rivals)} competitors, and the ${st.creators} creators behind them.`}
+      />
 
       <section style={SECTION}>
         <H2 title="What the creator data says" sub="Read across every tagged post and each creator’s profile" />
@@ -237,12 +216,12 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
                     <td style={TDR}>{k.reach}</td>
                     <td style={{ ...TD, minWidth: 120 }}>
                       <span style={{ display: "flex" }}>
-                        <StackBar segs={k.cats} h={12} />
+                        <StackBar segs={segsWith(k.cats, catColors)} h={12} />
                       </span>
                     </td>
                     <td style={{ ...TD, minWidth: 110 }}>
                       <span style={{ display: "flex" }}>
-                        <StackBar segs={k.tiers} h={12} />
+                        <StackBar segs={segsWith(k.tiers, sizeColors)} h={12} />
                       </span>
                     </td>
                     <td style={{ ...TD, ...T.meta, whiteSpace: "nowrap" }}>{k.paidLabel}</td>
@@ -255,11 +234,11 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
         <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 32px" }}>
           <div style={{ display: "flex", gap: SP.m, alignItems: "center" }}>
             <span style={LABEL}>Type</span>
-            <Legend items={d.legCat} />
+            <Legend items={legWith(d.legCat, catColors)} />
           </div>
           <div style={{ display: "flex", gap: SP.m, alignItems: "center" }}>
             <span style={LABEL}>Size</span>
-            <Legend items={d.legTier} />
+            <Legend items={legWith(d.legTier, sizeColors)} />
           </div>
         </div>
       </section>
@@ -301,40 +280,37 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
             </div>
           ))}
         </section>
-        <section
-          className="si-panel"
-          style={{ background: INK, color: "#FFFFFF", borderRadius: R.l, padding: PANEL_PAD, display: "flex", flexDirection: "column", gap: SP.l }}
-        >
+        <section style={sx(CARD, { padding: PANEL_PAD, display: "flex", flexDirection: "column", gap: SP.l })}>
           <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
             <H3>Creators who tag more than one brand</H3>
-            <span style={{ ...T.small, color: MUTED_ON_DARK }}>Loyalty is up for grabs: lock in the ones who already post about you</span>
+            <span style={{ ...T.small, color: MUTED }}>Creators who post for you and a rival</span>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
+          <div style={{ display: "flex", flexDirection: "column" }}>
             {d.shared.map((c) => (
-              <div key={c.u} style={{ display: "flex", gap: SP.m, alignItems: "center", background: "#1A1A1A", borderRadius: R.m, padding: SP.m }}>
+              <div key={c.u} style={{ display: "flex", gap: SP.m, alignItems: "center", padding: `${SP.m}px 0`, borderTop: "1px solid #F0F0F0" }}>
                 <Avatar ini={c.ini} av={c.av} />
                 <div style={{ display: "flex", flexDirection: "column", gap: SP.xs, flex: "1 1 auto", minWidth: 0 }}>
                   <span style={{ ...T.body, fontWeight: 600 }}>{c.u}</span>
-                  <span style={{ ...T.meta, color: MUTED_ON_DARK, ...NUM }}>
+                  <span style={{ ...T.meta, color: MUTED, ...NUM }}>
                     {c.fol} followers, {c.plays} plays
                   </span>
-                  <span style={{ ...T.meta, fontWeight: 600, color: "#FFFFFF" }}>Tags {c.brands}</span>
+                  <span style={{ ...T.meta, fontWeight: 600, color: INK }}>Tags {c.brands}</span>
                 </div>
                 <a
                   href={c.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="si-tap"
+                  className="si-chip si-tap"
                   aria-label={`${c.u} on Instagram (new tab)`}
-                  style={{ ...PROFILE_LINK, background: "#FFFFFF", color: INK }}
+                  style={{ ...PROFILE_LINK, border: `1px solid ${BORDER_STRONG}`, color: INK, background: "#FFFFFF" }}
                 >
                   Profile <IconExternal size={14} />
                 </a>
               </div>
             ))}
           </div>
-          <div style={{ border: "1px solid #333333", borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
-            <span style={{ ...LABEL, color: toneColor("good", true) }}>Schbang move</span>
+          <div style={{ borderTop: `1px solid ${BORDER_STRONG}`, paddingTop: SP.m, display: "flex", flexDirection: "column", gap: SP.xs }}>
+            <span style={{ ...T.meta, fontWeight: 700, color: INK }}>Do</span>
             <span style={T.small}>
               Seed 20 recipe creators (1K–30K followers) with a monthly product box and one brief: a 30-second recipe using {cl.short}. Track plays
               here every week.
@@ -398,7 +374,7 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
                     <td style={{ ...TD, ...T.small }}>{c.brands}</td>
                     <td style={{ ...TD, ...T.small, whiteSpace: "nowrap" }}>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}>
-                        <span aria-hidden="true" style={sx({ width: 8, height: 8, borderRadius: "50%" }, c.catDot)} />
+                        <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: catColors.get(c.cat) ?? "#BDBDBD" }} />
                         {c.cat}
                       </span>
                     </td>

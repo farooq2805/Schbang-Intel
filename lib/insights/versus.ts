@@ -61,10 +61,26 @@ function seriesOf(ds: Dataset): Ser[] {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${commas(n)} ${n === 1 ? one : many}`;
 
-/** "3.2x" (1 dp under 10, whole above). */
+/** "3.2×" (1 dp under 10, whole above). */
 export function times(a: number, b: number): string {
   const r = a / b;
-  return `${r >= 10 ? pyFixed(r, 0) : pyFixed(r, 1)}x`;
+  return `${r >= 10 ? pyFixed(r, 0) : pyFixed(r, 1)}×`;
+}
+
+/** A #1 counts as a win only with a clear margin over the next brand: 10%+ relative and 2+ units. */
+export const WIN_MARGIN = { rel: 0.1, abs: 2 };
+
+/** "win" | "tie" | null for one brand's cell on a channel (null = not #1). */
+export function winState(c: VersusChannel, brand: string): "win" | "tie" | null {
+  const cell = c.cells.find((x) => x.brand === brand);
+  if (!cell || cell.rank !== 1 || cell.v == null) return null;
+  const next = c.cells
+    .filter((x) => x.brand !== brand && x.v != null)
+    .map((x) => x.v!)
+    .sort((a, b) => b - a)[0];
+  if (next == null) return "win";
+  const gap = cell.v - next;
+  return gap >= WIN_MARGIN.abs && gap >= Math.abs(next) * WIN_MARGIN.rel ? "win" : "tie";
 }
 
 /** 349 -> "349", 2140 -> "2.1K", 24300 -> "24K". */
@@ -75,6 +91,20 @@ export function compact(n: number): string {
 
 /** "Acme's", "Foo Elements'". */
 const poss = (s: string) => (/s$/i.test(s) ? `${s}'` : `${s}'s`);
+
+/** Meta count is a keyword-search lower bound for this brand (retailer ads included). */
+function metaLower(p: VersusInputs, short: string): boolean {
+  const note = p.attention?.channels.find((c) => c.k === "meta")?.note ?? "";
+  const m = note.match(/^(.*?): keyword-search count/);
+  return !!m && new RegExp(`(^|, | and )${short.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(,| and |$)`).test(m[1]);
+}
+
+/** Google ads live in the last 7 days, from the Google ads view (null without it). */
+function liveOf(p: VersusInputs, brand: string): number | null {
+  const g = p.gads;
+  if (!g || g.empty) return null;
+  return g.brands.find((x) => x.brand === brand)?.live ?? null;
+}
 
 function listShort(xs: string[]): string {
   if (xs.length <= 1) return xs[0] ?? "";
@@ -89,20 +119,24 @@ function instagramSpec(p: VersusInputs): Spec {
   const vals = new Map<string, { v: number; label: string }>();
   const w = p.week;
   if (w && !w.empty && w.brands.length) {
-    for (const b of w.brands) vals.set(b.brand, { v: b.thisWeek.eng, label: `${compact(b.thisWeek.eng)} eng` });
+    for (const b of w.brands) {
+      const v = b.thisWeek.engClean ?? b.thisWeek.eng;
+      vals.set(b.brand, { v, label: `${compact(v)} likes + comments` });
+    }
+    const odd = w.brands.filter((b) => (b.thisWeek.unusual ?? 0) > 0).map((b) => b.short);
     return {
       k: "instagram",
       label: "Instagram this week",
-      basis: `Visible likes + comments on own posts, ${w.thisWeek.label}`,
+      basis: `Visible likes + comments on own posts, ${w.thisWeek.label}${odd.length ? "; unusual posts left out" : ""}`,
       source: "measured",
       screen: "content",
       vals,
-      note: `Instagram: own posts ${w.thisWeek.label}; collabs and hidden likes are not counted.`,
+      note: `Instagram: own posts ${w.thisWeek.label}; collabs and hidden likes are not counted.${odd.length ? ` Left out: ${odd.length === 1 ? "one post" : "posts"} from ${listShort(odd)} with likes far above comments (20× the brand's median or more).` : ""}`,
     };
   }
   // No weekly pull: fall back to the estimated weekly engagement in Share of attention.
   const ch = p.attention?.channels.find((c) => c.k === "instagram");
-  if (ch && !ch.empty) for (const s of ch.shares) vals.set(s.brand, { v: s.n, label: `${compact(s.n)} eng` });
+  if (ch && !ch.empty) for (const s of ch.shares) vals.set(s.brand, { v: s.n, label: `${compact(s.n)} likes + comments` });
   return {
     k: "instagram",
     label: "Instagram engagement",
@@ -222,7 +256,7 @@ function channelOf(spec: Spec, ser: Ser[]): VersusChannel {
   const lead = leaders.find((c) => !c.me) ?? leaders[0];
   let gapLabel = "";
   if (!empty && me && me.rank != null && lead) {
-    if (me.rank === 1) gapLabel = leaders.length > 1 ? `Tied #1 with ${leaders.length - 1}` : "You lead";
+    if (me.rank === 1) gapLabel = leaders.length > 1 ? `Tied #1 with ${leaders.length - 1} ${leaders.length - 1 === 1 ? "rival" : "rivals"}` : "You lead";
     else if (spec.k === "speed" && me.v != null && lead.v != null) gapLabel = `${lead.short} +${lead.v - me.v} pts`;
     else if (spec.k === "attention" && me.v != null && lead.v != null) gapLabel = `${lead.short} +${lead.v - me.v} pts`;
     else if (me.v && me.v > 0 && lead.v != null) gapLabel = `${lead.short} ${times(lead.v, me.v)} you`;
@@ -261,7 +295,7 @@ const EDGE_SCREEN_LABEL: Record<DeepLink, string> = {
 };
 
 const EDGE_LEVEL: Record<VersusChannelKey, { effort: Level; impact: Level }> = {
-  instagram: { effort: "low", impact: "high" },
+  instagram: { effort: "low", impact: "medium" },
   meta: { effort: "medium", impact: "high" },
   gads: { effort: "medium", impact: "medium" },
   organic: { effort: "high", impact: "high" },
@@ -313,7 +347,7 @@ function edgeCopy(
   them: VersusCell,
   us: VersusCell,
   p: VersusInputs,
-): Pick<VersusEdge, "title" | "why" | "do" | "outcome"> & { proofLabel: string } {
+): Pick<VersusEdge, "title" | "why" | "do" | "outcome"> & { proofLabel: string; proofThem?: string; proofUs?: string } {
   const x = us.v && us.v > 0 && them.v != null ? times(them.v, us.v) : "";
   const s = them.short;
   switch (k) {
@@ -322,36 +356,49 @@ function edgeCopy(
       const fmt = wb?.bestFormat;
       const fmtWord = fmt === "reel" ? "reels" : fmt === "carousel" ? "carousels" : fmt === "image" ? "image posts" : "posts";
       return {
-        title: x ? `${s} gets ${x} your Instagram engagement` : `${s} out-engages you on Instagram`,
+        title: x ? `${s} gets ${x} your Instagram likes + comments` : `${s} out-engages you on Instagram`,
         proofLabel: p.week && !p.week.empty ? `Likes + comments, ${p.week.thisWeek.label}` : "Est. weekly likes + comments",
         why: `${s}: ${them.label} vs your ${us.label}${wb ? ` from ${plural(wb.thisWeek.posts, "post")} (you: ${p.week.brands.find((b) => b.me)?.thisWeek.posts ?? 0})` : ""}.`,
         do: `Reverse-engineer ${poss(s)} top ${fmtWord} this week and brief two of yours in that format.`,
-        outcome: "A higher engagement baseline on your next week's posts.",
+        outcome: "Your likes + comments per post on this screen next week, against your own median.",
       };
     }
     case "meta":
       return {
-        title: x ? `${s} runs ${x} your Meta ads` : `${s} runs Meta ads, you run none`,
-        proofLabel: "Active Meta ads",
-        why: `${s} keeps ${them.label} live vs your ${us.label}.`,
-        do: `Open ${poss(s)} longest-running ads and test the two angles they keep paying for.`,
-        outcome: "More creative tests in market and faster learning on what sells.",
+        title: x ? (metaLower(p, them.short) ? `${poss(s)} name is on ${x} your active Meta ads` : `${s} runs ${x} your active Meta ads`) : `${s} runs Meta ads, you run none`,
+        proofLabel: metaLower(p, them.short) ? `Active Meta ads (${s}: keyword-search count, retailer ads included)` : "Active Meta ads",
+        why: `${s}: ${them.label} vs your ${us.label}${metaLower(p, them.short) ? ", counted by keyword search, so retailer ads that name it are included" : ""}.`,
+        do: `Open ${poss(s)} longest-running ads and test the two angles that run longest.`,
+        outcome: "Your active Meta ad count on this screen next week, against theirs.",
       };
-    case "gads":
+    case "gads": {
+      const live = liveOf(p, them.brand);
+      const mine = liveOf(p, us.brand);
+      if (live != null && mine != null && live > mine)
+        return {
+          title: `${s} keeps ${live} Google ads live; you have ${mine}`,
+          proofLabel: "Google ads live in the last 7 days",
+          proofThem: String(live),
+          proofUs: String(mine),
+          why: `${s}: ${live} live in the last 7 days vs your ${mine} (Transparency Center sample). Ad counts in the sample: ${them.label} vs your ${us.label}.`,
+          do: `Cover the Search and YouTube placements where ${s} shows up and you don't, and keep proven ads always on.`,
+          outcome: "Live Google ads re-counted weekly in the Transparency Center.",
+        };
       return {
         title: x ? `${s} shows ${x} your Google ads` : `${s} advertises on Google, you don't`,
         proofLabel: "Google ad creatives in sample",
         why: `${s}: ${them.label} vs your ${us.label} in the Transparency Center.`,
         do: `Cover the Search and YouTube placements where ${s} shows up and you don't.`,
-        outcome: "Fewer shoppers meeting a rival's ad first when they search.",
+        outcome: "Live Google ads re-counted weekly in the Transparency Center.",
       };
+    }
     case "organic":
       return {
         title: `${s} holds more Google top-3 spots`,
         proofLabel: "Keywords in Google's top 3",
         why: `${s}: ${them.label} vs your ${us.label}.`,
         do: `Build or refresh a landing page for each keyword where ${s} ranks and you don't.`,
-        outcome: "More free clicks from people already searching the category.",
+        outcome: "Top-3 ranks on the next page-one capture.",
       };
     case "branded":
       return {
@@ -359,7 +406,7 @@ function edgeCopy(
         proofLabel: "Monthly branded searches",
         why: `${s}: ${them.label} vs your ${us.label} (Google Keyword Planner).`,
         do: `Pair always-on awareness with your product names so they become search terms, the way ${poss(s)} are.`,
-        outcome: "More people looking for you by name on Google and in AI answers.",
+        outcome: "Branded searches, re-checked monthly in Keyword Planner.",
       };
     case "ai":
       return {
@@ -367,7 +414,7 @@ function edgeCopy(
         proofLabel: "AI answers naming the brand",
         why: `${s}: ${them.label} vs your ${us.label}.`,
         do: `Publish clear, citable product facts on the questions where ${s} is named and you are not.`,
-        outcome: "Being named more often when shoppers ask an AI assistant.",
+        outcome: "Answers naming you on the same questions, re-checked weekly.",
       };
     case "speed":
       return {
@@ -375,7 +422,7 @@ function edgeCopy(
         proofLabel: "Mobile speed score",
         why: `${s} scores ${them.label} vs your ${us.label} on Google PageSpeed (mobile, lab).`,
         do: "Fix the top speed opportunities on your mobile home page first.",
-        outcome: "Fewer visitors leaving before the page loads.",
+        outcome: "A higher mobile speed score on the next lab run.",
       };
     default:
       return {
@@ -430,14 +477,14 @@ function buildEdges(channels: VersusChannel[], ser: Ser[], p: VersusInputs, hero
       return {
         ...s,
         channel: "attention" as const,
-        title: `You lead ${s.short} on every channel tracked`,
+        title: `${s.short} is not ahead of you on the ${plural(live.length, "channel")} compared`,
         proof: { label: "Channels where they beat you", them: "0", us: `${live.length}` },
         img: pic.img,
         imgKind: pic.kind,
         text: pic.text,
         why: `${s.short} does not rank above you on any of the ${plural(live.length, "channel")} compared.`,
         do: `Keep watching ${poss(s.short)} new posts and ads each week.`,
-        outcome: "An early warning if they start to catch up.",
+        outcome: "A weekly check of their posts and ads on this screen.",
         screen: "comp" as const,
         screenLabel: EDGE_SCREEN_LABEL.comp,
       };
@@ -448,7 +495,7 @@ function buildEdges(channels: VersusChannel[], ser: Ser[], p: VersusInputs, hero
       ...s,
       channel: x.c.k,
       title: copy.title,
-      proof: { label: copy.proofLabel, them: x.them.label, us: x.us.label },
+      proof: { label: copy.proofLabel, them: copy.proofThem ?? x.them.label, us: copy.proofUs ?? x.us.label },
       img: pic.img,
       imgKind: pic.kind,
       text: pic.text,
@@ -526,7 +573,9 @@ export function buildVersus(ds: Dataset, parts: VersusInputs): VersusView {
     };
   }
 
-  const winC = counted.filter((c) => c.clientRank === 1);
+  const clientBrand = ser.find((s) => s.me)?.brand ?? "";
+  const winC = counted.filter((c) => winState(c, clientBrand) === "win");
+  const tieC = counted.filter((c) => winState(c, clientBrand) === "tie");
   const lossC = counted.filter((c) => c.clientRank !== 1);
   const record = {
     wins: winC.length,
@@ -534,13 +583,15 @@ export function buildVersus(ds: Dataset, parts: VersusInputs): VersusView {
     channels: counted.length,
     winLabels: winC.map((c) => c.label),
     lossLabels: lossC.map((c) => c.label),
+    ties: tieC.length,
+    tieLabels: tieC.map((c) => c.label),
   };
 
   const stats = ser.map((s) => {
     const ranks = counted.map((c) => c.cells.find((x) => x.brand === s.brand)?.rank ?? null).filter((r): r is number => r != null);
     return {
       ...s,
-      wins: counted.filter((c) => c.cells.find((x) => x.brand === s.brand)?.winner).length,
+      wins: counted.filter((c) => winState(c, s.brand) === "win").length,
       avgRank: ranks.length ? Math.round((ranks.reduce((a, b) => a + b, 0) / ranks.length) * 10) / 10 : null,
     };
   });
@@ -564,18 +615,18 @@ export function buildVersus(ds: Dataset, parts: VersusInputs): VersusView {
     heroShort === leadShort || !hero
       ? `This week, ${leadShort} is winning attention.`
       : `${leadShort} leads attention. ${heroShort} won the week.`;
-  const body = `You are #1 on ${record.wins} of ${record.channels} channels${record.winLabels.length ? ` (${listShort(record.winLabels)})` : ""}. ${
+  const tieBit = record.ties ? ` Tied or within a thin margin on ${record.ties}${record.tieLabels.length ? ` (${listShort(record.tieLabels)})` : ""}.` : "";
+  const body = `You win ${record.wins} of ${record.channels} channels by a clear margin${record.winLabels.length ? ` (${listShort(record.winLabels)})` : ""}.${tieBit} ${
     top.me ? "Most channels won." : `${top.short} wins the most: ${top.wins}.`
   }`;
 
   const insights: Insight[] = [];
   if (!top.me) insights.push({ h: `${top.short} wins ${plural(top.wins, "channel")}`, p: `Average rank ${top.avgRank ?? "n/a"} across ${plural(record.channels, "channel")}, vs your ${me.avgRank ?? "n/a"}.`, c: BAD });
-  if (winC.length) {
-    // a shared #1 is a tie, not a lead
-    const tied = (c: (typeof winC)[number]) => c.cells.filter((x) => x.winner).length > 1;
-    const sole = winC.filter((c) => !tied(c));
-    const ties = winC.filter(tied);
-    const h = [sole.length ? `You lead on ${listShort(sole.map((c) => c.label))}` : "", ties.length ? `${sole.length ? "tied #1" : "You are tied #1"} on ${listShort(ties.map((c) => c.label))}` : ""].filter(Boolean).join("; ");
+  if (winC.length || tieC.length) {
+    // a shared #1 or a thin margin is a tie, not a lead
+    const sole = winC;
+    const ties = tieC;
+    const h = [sole.length ? `You lead on ${listShort(sole.map((c) => c.label))}` : "", ties.length ? `${sole.length ? "level" : "You are level"} on ${listShort(ties.map((c) => c.label))}` : ""].filter(Boolean).join("; ");
     insights.push({ h, p: "Protect these: they are where rivals have to catch up with you.", c: GOOD });
   }
   const worst = lossC
@@ -595,7 +646,7 @@ export function buildVersus(ds: Dataset, parts: VersusInputs): VersusView {
 
   const notes = [
     ...specs.filter((s) => channels.find((c) => c.k === s.k && !c.empty)).map((s) => s.note).filter((x): x is string => !!x),
-    "Ties share a rank. Share of attention is not counted in the win / loss record because it blends the other channels.",
+    `Ties share a rank. A #1 counts as a win only with a margin of ${Math.round(WIN_MARGIN.rel * 100)}%+ and ${WIN_MARGIN.abs}+ units over the next brand; otherwise it is a tie. Share of attention is not counted in the record because it blends the other channels.`,
   ];
 
   return {

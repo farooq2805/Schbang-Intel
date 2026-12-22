@@ -129,7 +129,7 @@ test("shelf: demo reads the captured shelf", () => {
   const me = s.brands.find((b) => b.me)!;
   assert.equal(me.positions, 58);
   assert.equal(me.rank, 1);
-  assert.match(s.capturedLabel, /HSR Layout, Bengaluru · 22 Dec · top 15/);
+  assert.match(s.capturedLabel, /HSR Layout, Bengaluru, 22 Dec: top 15/);
   // every slice of 18 is captured, 3 first slots each
   assert.equal(s.first3.reduce((a, r) => a + r.slots, 0), 54);
   // social proof leaderboard includes the client

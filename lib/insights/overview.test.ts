@@ -72,6 +72,7 @@ test("client view", () => {
     colors: { primary: "#F8E800", accent: "#F80060" },
     asOf: "2026-12-21",
     asOfLabel: "21 Dec 2026",
-    sources: ds.notes.sources,
+    sources: (ds.notes.sources ?? "").replace(/\s*\(via [^)]*\)/gi, ""),
   });
+  assert.doesNotMatch(buildClient(ds).sources, /Apify/);
 });

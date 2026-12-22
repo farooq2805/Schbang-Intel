@@ -15,6 +15,6 @@ export function buildClient(ds: Dataset): ClientView {
     colors: { primary: ds.client.brand_colors.primary, accent: ds.client.brand_colors.accent },
     asOf: ds.asOf,
     asOfLabel: dayMonYear(ds.asOf),
-    sources: ds.notes.sources ?? "",
+    sources: (ds.notes.sources ?? "").replace(/\s*\(via [^)]*\)/gi, ""),
   };
 }

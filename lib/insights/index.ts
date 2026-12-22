@@ -35,6 +35,7 @@ export function buildDashboard(ds: Dataset): Dashboard {
   const competitors = buildCompetitors(ds);
   const web = buildWeb(ds);
   const infl = buildInfluencers(ds);
+  const gads = buildGoogleAds(ds);
   const base = {
     items,
     ...social,
@@ -47,11 +48,11 @@ export function buildDashboard(ds: Dataset): Dashboard {
     web: web.web,
     ...infl,
     client: buildClient(ds),
-    overview: buildOverview(ds),
+    overview: buildOverview(ds, gads),
     plan: buildPlan(ds),
     seo: buildSeo(ds),
     goodFit: buildProspects(ds),
-    gads: buildGoogleAds(ds),
+    gads,
     site: buildSite(ds),
     attention: buildAttention(ds),
     week: buildWeek(ds),

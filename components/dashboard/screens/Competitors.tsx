@@ -40,6 +40,7 @@ import {
   sx,
   toneColor,
   useTheme,
+  brandHue,
 } from "../ui";
 import { metaFootnote } from "./Ads";
 import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
@@ -120,6 +121,7 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
   });
   const cp = d.comp.find((c) => c.brand === compBrand);
   const h2h = d.h2h[compBrand] ?? [];
+  const cpHue = brandHue(d, compBrand);
   const list = useMemo(() => competitorCreatives(d.items, compBrand), [d.items, compBrand]);
   const foot = d.comp.some((c) => c.meta.trim().endsWith("*")) ? metaFootnote(d) : "";
 
@@ -193,6 +195,11 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
           </ScrollTable>
         </div>
         {foot ? <span style={{ ...T.meta, color: MUTED }}>{foot}</span> : null}
+        {d.gads && !d.gads.empty ? (
+          <span style={{ ...T.meta, color: MUTED }}>
+            Google ads and ad life come from an earlier Transparency Center pull that did not reach every advertiser (&quot;0 found&quot; = none in that pull). Overview and the Ads tab use the latest pull, sampled per platform, so their Google numbers differ from these.
+          </span>
+        ) : null}
       </section>
 
       <section style={SECTION}>
@@ -305,7 +312,7 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
                         width: 10,
                         height: 10,
                         borderRadius: 3,
-                        background: theme.accent,
+                        background: theme.primary,
                       }}
                     />
                     {clientShort}
@@ -323,7 +330,7 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
                         width: 10,
                         height: 10,
                         borderRadius: 3,
-                        background: INK,
+                        background: cpHue,
                       }}
                     />
                     {cp.short}
@@ -344,7 +351,7 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
                     <span style={sx({ ...T.meta, fontWeight: 600 }, leadStyle(r.ls))}>{r.lead}</span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: SP.s }}>
-                    <HBar w={r.yw} color={theme.accent} />
+                    <HBar w={r.yw} color={theme.primary} />
                     <span
                       style={{
                         width: 64,
@@ -359,7 +366,7 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
                     </span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: SP.s }}>
-                    <HBar w={r.cw} color={INK} />
+                    <HBar w={r.cw} color={cpHue} />
                     <span
                       style={{
                         width: 64,

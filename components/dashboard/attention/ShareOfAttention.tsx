@@ -142,7 +142,7 @@ function BlendPanel({ v }: { v: AttentionView }) {
   const ranked = [...v.blended].sort((a, b) => a.rank - b.rank);
   return (
     <div style={{ background: INK, color: "#FFFFFF", borderRadius: R.l, padding: SP.xl, display: "flex", flexDirection: "column", gap: SP.l }}>
-      <span style={{ ...LABEL, color: MUTED_ON_DARK }}>Overall share of attention · equal-weight blend</span>
+      <span style={{ ...LABEL, color: MUTED_ON_DARK }}>Overall share of attention, an equal-weight blend</span>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: SP.xl }}>
         <Donut v={v} />
         <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: SP.s, flex: "1 1 140px", minWidth: 0 }}>
@@ -210,7 +210,7 @@ export default function ShareOfAttention({ d, go, compact = false }: ShareOfAtte
               </span>
             ))}
             <span style={{ flex: "1 1 auto" }} />
-            <span style={{ ...T.meta, color: MUTED }}>You · rank</span>
+            <span style={{ ...T.meta, color: MUTED }}>You, rank</span>
           </div>
           {v.channels.map((c) => (
             <ChannelRow key={c.k} c={c} onGo={go && !c.empty ? () => go(SCREEN_FOR[c.k]) : undefined} />

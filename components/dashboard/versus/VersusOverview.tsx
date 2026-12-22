@@ -3,7 +3,7 @@
 /**
  * Competitor-first Overview pieces, all read from the view model:
  * - VersusHero: this week's winner + the attention race (d.versus, d.attention, d.week)
- * - Scoreboard: brands x channels with medals and crowns (d.versus.channels)
+ * - Scoreboard: brands × channels, leader's value in bold, rank as muted text (d.versus.channels)
  * - CompetitorEdges: one visual card per competitor (d.versus.edges)
  * - OutlierStrip: this week's outlier posts across competitors (d.week)
  * - KeywordTeaser: branded search demand per brand (d.kw)
@@ -39,12 +39,6 @@ import {
 } from "../ui";
 
 type Go = ScreenProps["go"];
-
-const MEDAL: Record<number, { bg: string; fg: string }> = {
-  1: { bg: "#E8B931", fg: INK },
-  2: { bg: "#C9CDD2", fg: INK },
-  3: { bg: "#C98A5B", fg: INK },
-};
 
 const CSS = `
 .si-vs-hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:32px;align-items:stretch}
@@ -101,7 +95,7 @@ function Wow({ label, dark, prefix }: { label: string; dark?: boolean; prefix?: 
 function Img({ src, alt, style }: { src: string | null; alt: string; style?: CSSProperties }) {
   if (!src) return <div aria-hidden="true" style={{ background: "#EDEBE6", ...style }} />;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} loading="lazy" style={{ display: "block", objectFit: "cover", objectPosition: "top", background: "#EDEBE6", ...style }} />;
+  return <img width={400} height={500} src={src} alt={alt} loading="lazy" style={{ display: "block", objectFit: "cover", objectPosition: "top", background: "#EDEBE6", ...style }} />;
 }
 
 // ---------------------------------------------------------------------------
@@ -125,7 +119,7 @@ export function VersusHero({ d, go }: { d: Dashboard; go: Go }) {
         <div style={{ display: "flex", flexDirection: "column", gap: SP.xl, minWidth: 0 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
             <span style={{ alignSelf: "flex-start", padding: "4px 12px", borderRadius: R.pill, background: theme.primary, color: INK, ...T.meta, fontWeight: 700 }}>
-              {wk ? `This week · ${wk.thisWeek.label}` : "You vs competitors"}
+              {wk ? `This week, ${wk.thisWeek.label}` : "You vs competitors"}
             </span>
             <h1 className={HERO_CLASS} style={{ ...HERO, textWrap: "balance" }}>
               {v.headline.title}
@@ -207,7 +201,7 @@ export function VersusHero({ d, go }: { d: Dashboard; go: Go }) {
             <span style={{ position: "relative", padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs, color: "#FFFFFF" }}>
               <span style={{ ...LABEL, color: "#D4D4D4" }}>{wk ? "Winner of the week" : "Attention leader"}</span>
               <span style={{ fontSize: 32, lineHeight: "36px", fontWeight: 700, letterSpacing: "-0.02em", ...NUM }}>{post?.metricLabel || hero.stat.v}</span>
-              <span style={{ ...T.small, color: "#D4D4D4" }}>{post ? `${post.formatLabel} · ${post.dayLabel} · ${hero.stat.v} ${hero.stat.l.toLowerCase()}` : hero.stat.l}</span>
+              <span style={{ ...T.small, color: "#D4D4D4" }}>{post ? `${post.formatLabel}, ${post.dayLabel}: ${hero.stat.v} ${hero.stat.l.toLowerCase()}` : hero.stat.l}</span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: SP.xs, ...T.small, fontWeight: 700, color: theme.primary, marginTop: SP.xs }}>
                 See what worked <Arrow />
               </span>
@@ -223,29 +217,13 @@ export function VersusHero({ d, go }: { d: Dashboard; go: Go }) {
 // 2. Channel scoreboard
 // ---------------------------------------------------------------------------
 
-function Medal({ c }: { c: VersusCell }) {
+/** Rank as small muted text; colour only on the client's own cell (good when #1, bad when last). */
+function Medal({ c, n }: { c: VersusCell; n: number }) {
   if (c.rank == null) return <span style={{ ...T.meta, color: MUTED }}>–</span>;
-  const m = MEDAL[c.rank];
+  const color = c.me ? (c.rank === 1 ? GOOD : c.rank === n ? BAD : MUTED) : MUTED;
   return (
-    <span
-      aria-label={`Rank ${c.rank}`}
-      style={{
-        width: 28,
-        height: 28,
-        borderRadius: "50%",
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: m?.bg ?? "#F2F2F2",
-        color: m?.fg ?? MUTED,
-        border: m ? "none" : `1px solid ${BORDER}`,
-        ...T.meta,
-        fontWeight: 700,
-        flex: "none",
-        ...NUM,
-      }}
-    >
-      {c.rank}
+    <span aria-label={`Rank ${c.rank} of ${n}`} style={{ ...T.meta, fontWeight: c.me ? 700 : 500, color, ...NUM }}>
+      #{c.rank}
     </span>
   );
 }
@@ -314,11 +292,8 @@ export function Scoreboard({ d, go }: { d: Dashboard; go: Go }) {
                     return (
                       <td key={b.brand} className={b.me ? "si-vs-me" : undefined} style={{ padding: `${SP.s}px`, borderTop: `1px solid ${BORDER}`, textAlign: "center", ...meStyle(b.me) }} title={`${c.brand}: ${c.label}`}>
                         <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                            <Medal c={c} />
-                            {c.winner ? <span className="si-vs-val" style={{ display: "inline-flex" }}><Crown size={16} /></span> : null}
-                          </span>
-                          <span className="si-vs-val" style={{ ...T.meta, color: c.winner ? INK : MUTED, fontWeight: c.winner ? 700 : 500, whiteSpace: "nowrap", ...NUM }}>{c.label}</span>
+                          <span className="si-vs-val" style={{ ...T.small, color: c.winner ? INK : MUTED, fontWeight: c.winner ? 700 : 500, whiteSpace: "nowrap", ...NUM }}>{c.label}</span>
+                          <Medal c={c} n={ch.cells.length} />
                         </span>
                       </td>
                     );
@@ -472,7 +447,7 @@ export function OutlierStrip({ d, go }: { d: Dashboard; go: Go }) {
                 </span>
                 <span style={{ ...T.title, fontWeight: 700, ...NUM }}>{p.metricLabel}</span>
                 <span style={{ ...T.meta, color: MUTED }}>
-                  {p.formatLabel} · {p.dayLabel}
+                  {p.formatLabel}, {p.dayLabel}
                 </span>
               </span>
             </button>

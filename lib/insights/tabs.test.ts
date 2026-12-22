@@ -20,7 +20,10 @@ test("tabs: every listed screen gets a verdict with 2-3 moves", () => {
     const ids = new Set(v.moves.map((m) => m.id));
     assert.equal(ids.size, v.moves.length, `${k}: unique move ids`);
     for (const m of v.moves) {
-      assert.equal(m.screen, k);
+      // a tab's own move, or the Overview move on the same idea (which keeps its deep link)
+      const board = dash.board.moves.find((x) => x.id === m.id);
+      assert.equal(m.screen, board ? board.screen : k, `${k}: ${m.id} screen`);
+      assert.ok(m.nextStep, `${k}: ${m.id} next step`);
       assert.ok(m.title && m.gap && m.do && m.outcome && m.team && m.timeToImpact, `${k}: ${m.id} complete`);
     }
   }
@@ -29,7 +32,8 @@ test("tabs: every listed screen gets a verdict with 2-3 moves", () => {
 test("tabs: headlines carry a rank and compare with a rival", () => {
   for (const k of TABS) {
     const h = dash.tabs[k]!.headline;
-    assert.match(h, /#\d+ of \d+/, `${k}: ${h}`);
+    // web leads with its broadest finding ("trails rivals on 5 of 6 fronts"), the rest with a rank
+    assert.match(h, k === "web" ? /\d+ of \d+/ : /#\d+ of \d+/, `${k}: ${h}`);
   }
   // The demo client leads AI answers and trails on Meta ads.
   assert.equal(dash.tabs.ai!.tone, "good");
@@ -63,9 +67,9 @@ test("tabs: empty dataset gives no verdicts and does not throw", () => {
 });
 
 test("tabs helpers", () => {
-  assert.equal(times(754, 103), "7.3x");
+  assert.equal(times(754, 103), "7.3×");
   assert.equal(times(100, 100), "");
-  assert.equal(times(1000, 10), "100x");
+  assert.equal(times(1000, 10), "100×");
   assert.equal(times(null, 3), "");
   assert.equal(toneFor(1, 5), "good");
   assert.equal(toneFor(3, 5), "warn");

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Dataset } from "@/lib/model/rows";
-import { buildBoard, CTR_BENCHMARK, emptyBoard, largestRemainder, type BoardInputs } from "./board";
+import { buildBoard, CTR_BENCHMARK, emptyBoard, largestRemainder, monthLabel, trendChange, type BoardInputs } from "./board";
 import { buildDashboard } from "./index";
 
 const dir = path.join(__dirname, "../../data/demo/yogabar");
@@ -42,12 +42,24 @@ test("Share of Search matches the keyword view and the AI share matches the atte
   for (const c of m.shareOfAI.cells) assert.equal(c.share, ai.shares.find((x) => x.brand === c.brand)!.pct, c.short);
 });
 
-test("Share of Search trend: 12 months, each month sums to 100, client change = last - first", () => {
+test("Share of Search trend: 12 months, each month sums to 100, client change = 3-month averages, peak and latest", () => {
   const t = m.sosTrend;
   assert.equal(t.months.length, 12);
   for (let i = 0; i < t.months.length; i++) assert.equal(sum(t.series.map((s) => s.values[i])), 100, t.months[i]);
   const me = t.series.find((s) => s.me)!;
-  assert.equal(t.clientChange, me.values[11] - me.values[0]);
+  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  assert.equal(t.clientChange, Math.round(avg(me.values.slice(-3)) - avg(me.values.slice(0, 3))));
+  assert.equal(t.changeBasis, "3-month average vs a year earlier");
+  assert.equal(t.peak, Math.max(...me.values));
+  assert.equal(t.latest, me.values[11]);
+  assert.equal(t.peakMonth, t.months[me.values.indexOf(t.peak!)]);
+});
+
+test("trendChange: endpoints under 6 months, 3-month averages from 6", () => {
+  assert.equal(trendChange([10]), null);
+  assert.equal(trendChange([10, 14]), 4);
+  assert.equal(trendChange([23, 29, 39, 37, 32, 32, 34, 36, 36, 40, 36, 35]), 7);
+  assert.equal(monthLabel("2026-09"), "Sep 2026");
 });
 
 test("Share of Voice vs Search: excess = SOV - SOS, quadrants follow the excess, basis says counts not spend", () => {
@@ -116,8 +128,72 @@ test("answer and KPIs are filled from the data", () => {
 test("empty inputs give an empty board, not a crash", () => {
   const bare: Dataset = { ...ds, shelf: [] };
   const empty = emptyBoard();
-  const parts = { ...d, kw: { ...d.kw, empty: true }, attention: { ...d.attention, empty: true }, week: { ...d.week, empty: true }, versus: { ...d.versus, empty: true }, eng: [] } as BoardInputs;
+  const parts = { ...d, kw: { ...d.kw, empty: true }, attention: { ...d.attention, empty: true }, week: { ...d.week, empty: true }, versus: { ...d.versus, empty: true }, gads: { ...d.gads, empty: true }, shelf: { ...d.shelf, empty: true }, eng: [] } as BoardInputs;
   const out = buildBoard(bare, parts);
   assert.equal(out.empty, true);
   assert.deepStrictEqual(out, empty);
+});
+
+test("answer line: observed change and voice, no motive or causal claim", () => {
+  const { line, situation, complication } = b.answer;
+  assert.doesNotMatch(`${line} ${complication}`, /buying|tends to lead|will grow|at risk/i);
+  assert.match(situation, /3-month average/);
+  // the demo client gained search share on little voice, while the loudest rival held flat
+  assert.match(line, /^You gained \d+ pts of search share/);
+  assert.match(complication, /slipped from \d+% to \d+%/);
+});
+
+test("voice vs search quadrant labels describe what is observed", () => {
+  const labels = new Set(m.sovVsSos.map((s) => s.quadrantLabel));
+  for (const l of labels) assert.ok(["More voice than search", "In balance", "Less voice than search", "Growing on less voice"].includes(l), l);
+  assert.equal(m.sovVsSos.find((s) => s.me)!.quadrantLabel, "Growing on less voice");
+  assert.match(m.sovBasis, /keyword-search count/);
+  assert.match(m.sovBasis, /% of the counted voice/);
+});
+
+test("moves: one per topic, cheapest high-impact first, each with a next step and no vendor names", () => {
+  const topics = b.moves.map((x) => x.topic).filter(Boolean);
+  assert.equal(new Set(topics).size, topics.length);
+  assert.equal(b.moves[0].impact, "high");
+  assert.equal(b.moves[0].effort, "low");
+  assert.ok(b.moves.some((x) => x.topic === "stock"));
+  assert.ok(b.moves.some((x) => x.topic === "gads:reenable"));
+  for (const x of b.moves) {
+    assert.ok(x.nextStep && /NEED: Schbang confirm/.test(x.nextStep), x.id);
+    assert.doesNotMatch(JSON.stringify(x), /Apify|free-plan|out of credit/);
+  }
+  // time to impact comes from the channel, not the effort
+  assert.equal(b.moves.find((x) => x.topic === "stock")!.timeToImpact, "a few days");
+  assert.equal(b.moves.find((x) => x.topic === "kw:white-space")?.timeToImpact ?? "2-3 months", "2-3 months");
+});
+
+test("open searches: no tracked brand and no marketplace in Google's top 3", () => {
+  const ws = b.whiteSpace!;
+  assert.ok(ws.keywords.length > 0);
+  for (const k of ws.keywords) {
+    const row = d.kw.rows.find((r) => r.keyword === k.keyword)!;
+    assert.ok(!row.clientTop3 && row.top3.every((t) => !t.short), k.keyword);
+    assert.ok(!k.holders.some((h) => /amazon|flipkart|blinkit|zepto/.test(h)), k.keyword);
+  }
+  assert.equal(ws.volume, ws.keywords.reduce((a, k) => a + k.volume, 0));
+});
+
+test("strengths, inaction and threat are built from observed data with a source", () => {
+  assert.ok(b.strengths!.length >= 3);
+  for (const f of [...b.strengths!, ...b.inaction!]) assert.ok(f.h && f.source && f.screen, f.h);
+  assert.ok(b.inaction!.some((f) => /out of stock/.test(f.h)));
+  const t = b.threat!;
+  assert.ok(t && t.facts.length >= 2 && /\?$/.test(t.question), JSON.stringify(t));
+});
+
+test("KPIs name the benchmark honestly and carry a proposed target", () => {
+  for (const k of b.kpis) {
+    assert.ok(k.benchmarkLabel && k.target, k.label);
+    if (!k.current.endsWith("%")) continue;
+    const cur = parseFloat(k.current);
+    const lead = parseFloat(k.leader);
+    if (cur > lead) assert.equal(k.benchmarkLabel, "Next best", k.label);
+    if (cur === lead) assert.equal(k.benchmarkLabel, "Level with", k.label);
+  }
+  assert.ok(b.notes.some((n) => /not forecasts/.test(n)));
 });

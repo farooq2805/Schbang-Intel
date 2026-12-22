@@ -25,7 +25,11 @@ export const SCHBANG_MARK = "/schbang_mark.png";
 
 type NavKey = Exclude<ScreenKey, "locked">;
 
-/** Sidebar order and labels. `dot` is kept for compatibility; the sidebar no longer draws it. */
+/**
+ * Sidebar order and labels. `dot` is kept for compatibility; the sidebar no
+ * longer draws it. The growth plan is out of the client view (the moves on
+ * each tab replace it); its screen is not reachable from the client view.
+ */
 export const NAV: { key: NavKey; label: string; dot: string }[] = [
   { key: "overview", label: "Overview", dot: "#F8E800" },
   { key: "content", label: "Social content", dot: "#F80060" },
@@ -36,10 +40,9 @@ export const NAV: { key: NavKey; label: string; dot: string }[] = [
   { key: "comp", label: "Competitors", dot: "#43EF18" },
   { key: "infl", label: "Influencers", dot: "#7C3AED" },
   { key: "web", label: "Website", dot: "#EFB9E2" },
-  { key: "plan", label: "Growth plan", dot: "#FFFFFF" },
 ];
 
-export const TITLES: Record<NavKey, string> = Object.fromEntries(NAV.map((n) => [n.key, n.label])) as Record<NavKey, string>;
+export const TITLES: Record<NavKey, string> = { ...(Object.fromEntries(NAV.map((n) => [n.key, n.label])) as Record<NavKey, string>), plan: "Growth plan" };
 
 /** "Connect to unlock" features (prototype LOCKED). */
 export const LOCKED: LockedInfo[] = [
@@ -246,7 +249,8 @@ export default function Shell({ d }: { d: Dashboard }) {
     d.kw && !d.kw.empty ? "Google Keyword Planner (search volumes)" : "",
     d.shelf && !d.shelf.empty && d.shelf.byPlatform.length ? `${d.shelf.byPlatform.map((p) => p.label).join(", ")} (search results)` : "",
   ].filter(Boolean);
-  const sourcesLine = [client.sources.replace(/\.\s*$/, ""), ...extraSources].filter(Boolean).join("; ");
+  // Authority comes from the source, not the tooling: drop scraper names from the client-facing line.
+  const sourcesLine = [client.sources.replace(/\s*\(via [^)]*\)|\s+via Apify\b/gi, "").replace(/\.\s*$/, ""), ...extraSources].filter(Boolean).join("; ");
 
   return (
     <ThemeContext.Provider value={theme}>
@@ -263,6 +267,9 @@ export default function Shell({ d }: { d: Dashboard }) {
           } as CSSProperties
         }
       >
+        <a href="#si-content" className="si-skip">
+          Skip to content
+        </a>
         <aside className="si-aside" aria-label="Schbang Intel">
           <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 4px" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -277,7 +284,7 @@ export default function Shell({ d }: { d: Dashboard }) {
               className="si-wordmark-full"
               style={{ marginLeft: "auto", fontSize: 12, lineHeight: "16px", fontWeight: 700, padding: "2px 8px", borderRadius: 999, background: "#262626", color: "#D4D4D4" }}
             >
-              INTEL
+              Intel
             </span>
             <span
               className="si-topbar-client"
@@ -317,9 +324,7 @@ export default function Shell({ d }: { d: Dashboard }) {
           </div>
 
           <div id="si-navpanel" ref={navPanel} className="si-navpanel" data-open={sheet ? "true" : undefined}>
-            <div
-              style={{ background: "#1A1A1A", border: "1px solid #2B2B2B", borderRadius: 14, padding: 12, display: "flex", alignItems: "center", gap: 12 }}
-            >
+            <div style={{ padding: "0 4px 16px", borderBottom: "1px solid #2B2B2B", display: "flex", alignItems: "center", gap: 12 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={client.logo}
@@ -335,7 +340,6 @@ export default function Shell({ d }: { d: Dashboard }) {
             </div>
 
             <nav aria-label="Dashboard" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span style={{ ...SECTION_LABEL, padding: "0 12px 4px" }}>Insights</span>
               {NAV.map((n) => {
                 const cur = screen === n.key;
                 const b = bdg[n.key] ?? "";
@@ -364,23 +368,6 @@ export default function Shell({ d }: { d: Dashboard }) {
                   </button>
                 );
               })}
-              <span style={{ ...SECTION_LABEL, padding: "16px 12px 4px" }}>Connect to unlock</span>
-              {LOCKED.map((l) => {
-                const cur = screen === "locked" && lock === l.key;
-                return (
-                  <button
-                    key={l.key}
-                    type="button"
-                    onClick={() => openLocked(l.key)}
-                    aria-current={cur ? "page" : undefined}
-                    className={cur ? undefined : "si-nav"}
-                    style={{ ...NAV_BTN, ...(cur ? { background: "#262626", color: "#FFFFFF" } : { background: "transparent", color: "#A3A3A3" }) }}
-                  >
-                    <LockIcon />
-                    <span>{l.title}</span>
-                  </button>
-                );
-              })}
             </nav>
 
             <a
@@ -391,8 +378,9 @@ export default function Shell({ d }: { d: Dashboard }) {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                textAlign: "center",
                 minHeight: 48,
-                padding: "0 16px",
+                padding: "8px 16px",
                 borderRadius: 999,
                 background: ORANGE,
                 color: INK,
@@ -400,14 +388,35 @@ export default function Shell({ d }: { d: Dashboard }) {
                 fontSize: 14,
                 lineHeight: "20px",
                 textDecoration: "none",
+                whiteSpace: "normal",
               }}
             >
               Talk to your Schbang team
             </a>
+
+            <nav aria-label="Not connected yet" style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <span style={{ ...SECTION_LABEL, padding: "0 12px 4px" }}>Not connected yet</span>
+              {LOCKED.map((l) => {
+                const cur = screen === "locked" && lock === l.key;
+                return (
+                  <button
+                    key={l.key}
+                    type="button"
+                    onClick={() => openLocked(l.key)}
+                    aria-current={cur ? "page" : undefined}
+                    className={cur ? undefined : "si-nav"}
+                    style={{ ...NAV_BTN, fontSize: 13, minHeight: 40, padding: "8px 12px", ...(cur ? { background: "#262626", color: "#FFFFFF" } : { background: "transparent", color: "#A3A3A3" }) }}
+                  >
+                    <LockIcon />
+                    <span>{l.title}</span>
+                  </button>
+                );
+              })}
+            </nav>
           </div>
         </aside>
 
-        <main className="si-main">
+        <main className="si-main" id="si-content" tabIndex={-1} style={{ outline: "none" }}>
           <div className="si-main-inner">
             <header style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
               <h1 style={{ margin: 0, flex: "1 1 320px", ...T.h1 }}>{title}</h1>

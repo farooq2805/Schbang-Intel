@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Dataset, IgWeekPostRow } from "@/lib/model/rows";
-import { buildWeek, weekWindows, wowLabelOf, wowPct } from "./week";
+import { buildWeek, isUnusual, weekWindows, wowLabelOf, wowPct } from "./week";
 
 const demo = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/dataset.json"), "utf8")) as Dataset;
 
@@ -51,7 +51,7 @@ test("week: WoW labels", () => {
   assert.equal(wowLabelOf(3, 0), "new");
   assert.equal(wowLabelOf(0, 0), "n/a");
   assert.equal(wowLabelOf(1, 2), "-50%");
-  assert.equal(wowLabelOf(50, 2), "25x");
+  assert.equal(wowLabelOf(50, 2), "25×");
 });
 
 test("week: empty dataset gives an empty view", () => {
@@ -77,7 +77,7 @@ test("week: collabs are counted apart and never added to own totals", () => {
   assert.equal(c.collabEng, 5000);
   assert.equal(r.thisWeek.eng, 320);
   assert.equal(r.lastWeek.posts, 1);
-  assert.equal(r.wowLabel.eng, "6.4x");
+  assert.equal(r.wowLabel.eng, "6.4×");
   // the rival wins on own engagement despite the client's big collab
   assert.equal(r.rank, 1);
   assert.equal(w.dominant?.brand, r.brand);
@@ -104,14 +104,21 @@ test("week: a brand that posted nothing this week reads as zero, not missing", (
   assert.equal(c.rank, 2);
 });
 
-test("week demo: the 744K-play reel makes its brand dominant; outliers lead with it", () => {
+test("week demo: the 744K-play reel is flagged unusual, left out of the ranking, and still leads the outliers", () => {
   const w = buildWeek(demo);
   assert.equal(w.empty, false);
   const big = [...demo.igWeekPosts].sort((a, b) => (b.plays ?? 0) - (a.plays ?? 0))[0];
   const rb = demo.brands.find((b) => b.id === big.brand_id)!;
-  assert.equal(w.dominant?.brand, rb.name);
-  assert.equal(w.dominant?.post?.plays, 744179);
+  // 24K likes and 2 comments, 219x the brand's median: likes far above comments
+  assert.notEqual(w.dominant?.brand, rb.name);
+  assert.equal(w.posts.find((p) => p.shortcode === big.shortcode)?.unusual, true);
+  assert.equal(w.brands.find((b) => b.brand === rb.name)?.thisWeek.unusual, 1);
+  assert.ok(w.insights.some((i) => /likes and 2 comments/.test(i.h)));
+  assert.match(w.rankBasis, /left out of the ranking/);
   assert.equal(w.outliers[0].plays, 744179);
+  // the ranking follows engagement without unusual posts
+  const byClean = [...w.brands].sort((a, b) => (b.thisWeek.engClean ?? 0) - (a.thisWeek.engClean ?? 0));
+  assert.equal(byClean[0].brand, w.dominant?.brand);
   assert.ok(w.outliers.length >= 4 && w.outliers.length <= 8);
   for (const o of w.outliers) assert.ok(o.thisWeek);
   assert.equal(w.brands[0].me, true);
@@ -141,4 +148,11 @@ test("week demo: stories panel, insights and three prescriptive actions", () => 
   assert.equal(w.actions.length, 3);
   for (const a of w.actions) assert.ok(a.title && a.why && a.do && a.outcome);
   assert.match(w.rankBasis, /own posts/);
+});
+
+test("isUnusual: 20x+ the median with comments under 0.1% of likes", () => {
+  assert.equal(isUnusual({ likes: 24244, comments: 2 }, 110), true);
+  assert.equal(isUnusual({ likes: 24244, comments: 400 }, 110), false); // comments keep pace
+  assert.equal(isUnusual({ likes: 1500, comments: 0 }, 110), false); // under 20x
+  assert.equal(isUnusual({ likes: null, comments: 3 }, 110), false);
 });

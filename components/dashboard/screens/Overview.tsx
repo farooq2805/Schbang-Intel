@@ -6,7 +6,7 @@
  * sees it (Share of Search, Voice vs Search, AI answers, Shelf), (3) demand
  * you are and aren't catching, (4) where rivals out-execute you (visual
  * cards, channel scoreboard, this week's outliers), (5) the moves (impact x
- * effort + "Ask Schbang to run this"), (6) what we'll track weekly, and only
+ * effort + "Brief Schbang on this move"), (6) what we'll track weekly, and only
  * then (7) your brand, compact. Reads d.board, d.versus, d.week, d.overview,
  * d.items, d.comp. Falls back to the versus layout while d.board is empty.
  */
@@ -15,7 +15,7 @@ import ShareOfAttention from "../attention/ShareOfAttention";
 import { ReputationRisk } from "../reddit/RedditPulse";
 import CreativeCard from "../CreativeCard";
 import type { ScreenProps } from "../types";
-import { AnswerHero, BoardStyles, DemandCapture, KpiStrip, MarketShare, Moves, OutExecutionCards } from "../board/Board";
+import { AnswerHero, BoardStyles, DemandCapture, Inaction, KpiStrip, MarketShare, Moves, OutExecutionCards, Strengths, Threat, WhiteSpace } from "../board/Board";
 import { CompetitorEdges, KeywordTeaser, OutlierStrip, Scoreboard, VersusHero, VersusStyles } from "../versus/VersusOverview";
 import {
   BAD,
@@ -140,17 +140,20 @@ export default function OverviewScreen({ d, go, open }: ScreenProps) {
       {board ? (
         <>
           <AnswerHero d={d} />
-          <ReputationRisk d={d} go={go} />
           <MarketShare d={d} go={go} />
+          <Strengths d={d} go={go} />
           <DemandCapture d={d} go={go} />
+          <WhiteSpace d={d} go={go} />
           <section style={SECTION} aria-labelledby="si-ov-oe">
             <SectionHead title={<span id="si-ov-oe">Where rivals out-execute you</span>} sub="Each rival's biggest edge, with the picture and the number side by side." />
             <OutExecutionCards d={d} go={go} />
           </section>
+          <Threat d={d} />
           <Scoreboard d={d} go={go} />
-          <OutlierStrip d={d} go={go} />
+          <Inaction d={d} go={go} />
           <Moves d={d} go={go} />
           <KpiStrip d={d} go={go} />
+          <ReputationRisk d={d} go={go} />
         </>
       ) : (
         <>
@@ -173,9 +176,8 @@ export default function OverviewScreen({ d, go, open }: ScreenProps) {
           sub={hl && (hl.title || hl.accent) ? `${hl.title}${hl.title && hl.accent ? " " : ""}${hl.accent}` : undefined}
         >
           <Button light onClick={() => go("content", { brand: client })}>
-            Your content
+            See your content
           </Button>
-          <Button onClick={() => go("plan")}>See the growth plan</Button>
         </SectionHead>
         {rec ? (
           <div style={{ display: "flex", flexWrap: "wrap", gap: SP.s, alignItems: "center" }}>

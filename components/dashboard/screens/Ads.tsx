@@ -65,7 +65,7 @@ const SMALL_SAMPLE = 5;
  * The last entry is a light grey for "no link" style remainders.
  */
 const FORMAT_PALETTE = [SERIES[0], SERIES[1], SERIES[2], SERIES[3]];
-const DEST_PALETTE = [SERIES[5], "#4A4A4A", SERIES[4], "#D9D9D9"];
+export const DEST_PALETTE = [SERIES[5], "#4A4A4A", SERIES[4], "#D9D9D9"];
 
 /** Colour per legend key, in legend order. */
 export function paletteFor(leg: Leg[], palette: readonly string[], seed?: Map<string, string>): Map<string, string> {
@@ -83,8 +83,8 @@ export function paletteFor(leg: Leg[], palette: readonly string[], seed?: Map<st
   return m;
 }
 
-const recolourLeg = (leg: Leg[], m: Map<string, string>): Leg[] => leg.map((l) => ({ ...l, c: `background: ${m.get(l.k) ?? "#BDBDBD"}` }));
-const recolourSegs = (segs: Seg[], m: Map<string, string>): Seg[] => segs.map((z) => ({ ...z, c: m.has(z.k) ? `background: ${m.get(z.k)}` : z.c }));
+export const recolourLeg = (leg: Leg[], m: Map<string, string>): Leg[] => leg.map((l) => ({ ...l, c: `background: ${m.get(l.k) ?? "#BDBDBD"}` }));
+export const recolourSegs = (segs: Seg[], m: Map<string, string>): Seg[] => segs.map((z) => ({ ...z, c: m.has(z.k) ? `background: ${m.get(z.k)}` : z.c }));
 
 /** "1 ads sampled" -> "1 ad sampled". */
 export function sampleLabel(n: string): string {
@@ -310,7 +310,7 @@ function GoogleTab({ d, open }: { d: Dashboard; open: ScreenProps["open"] }) {
               <img src={g.logo} alt="" width={32} height={32} style={{ width: 32, height: 32, borderRadius: "50%", objectFit: "cover", flex: "none" }} />
               <b style={{ width: 120, ...T.body, fontWeight: me ? 700 : 600 }}>{g.short}</b>
               <span style={{ flex: "1 1 200px", height: 14, background: "#F2F2F2", borderRadius: 7 }}>
-                <span style={{ display: "block", height: 14, borderRadius: 7, background: me ? theme.accent : "#BDBDBD", width: g.w }} />
+                <span style={{ display: "block", height: 14, borderRadius: 7, background: me ? theme.primary : "#BDBDBD", width: g.w }} />
               </span>
               <b style={{ width: 64, ...T.body, fontWeight: 700, textAlign: "right", ...NUM }}>{g.n}</b>
               <span style={{ width: 210, ...T.meta, color: MUTED, ...NUM }}>{g.mix.replace(/ · /g, ", ")}</span>

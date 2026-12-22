@@ -291,7 +291,7 @@ export interface OpportunityInput {
 /** Points per input. Max: gap 40 + competitor 15 + interest 20 + momentum 15 + rising 10 = 100. */
 export const OPPORTUNITY_METHOD =
   "Score out of 100 = client gap (40 if the client is not on page one, 25 at #4-10, 10 at #2-3, 0 at #1) " +
-  "+ competitor proof (15 when a tracked competitor is on page one) + interest level (Trends average x 0.2, max 20) " +
+  "+ competitor proof (15 when a tracked competitor is on page one) + interest level (Trends average × 0.2, max 20) " +
   "+ momentum (last 8 weeks vs prior 8, -25% or worse = 0, +25% or better = 15) " +
   "+ rising queries (1 point each, 3 per Breakout, max 10). Off-topic page ones are capped at 30. " +
   "High is 60 or more, Medium 40-59, Low under 40.";
@@ -739,7 +739,7 @@ export function buildSeo(ds: Dataset): SeoView {
     insights.push(
       nDown === moving.length
         ? {
-            h: `All ${moving.length} category terms are searched less than 8 weeks ago`,
+            h: `All ${moving.length} category terms dipped vs the 8 weeks before`,
             p: `Last 8 complete weeks vs the 8 before, Google Trends ${countryLabel}: from ${up.spark.momentumLabel} (“${up.term}”) to ${down.spark.momentumLabel} (“${down.term}”). A category-wide dip, so compare brands on share, not on raw interest.${where}`,
             c: BAD,
           }
@@ -766,7 +766,7 @@ export function buildSeo(ds: Dataset): SeoView {
   ]
     .filter(Boolean)
     .join("; ")
-    .concat(`. Pulled ${asOfLabel} via Apify. Trends values are relative interest (0-100), not search volumes; city detail was not available, so states are shown.`);
+    .concat(`. Captured ${asOfLabel}. Trends values are relative interest (0-100), not search volumes; city detail was not available, so states are shown.`);
 
   return {
     empty: !queries.length && !series.length,

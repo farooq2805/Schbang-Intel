@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Dataset } from "@/lib/model/rows";
 import { buildDashboard } from "./index";
-import { buildVersus, compact, times, type VersusInputs } from "./versus";
+import { buildVersus, compact, times, winState, type VersusInputs } from "./versus";
 
 const dir = path.join(__dirname, "../../data/demo/yogabar");
 const ds: Dataset = JSON.parse(readFileSync(path.join(dir, "dataset.json"), "utf8"));
@@ -13,8 +13,8 @@ const v = d.versus;
 const ch = (k: string) => v.channels.find((c) => c.k === k)!;
 
 test("formatters", () => {
-  assert.equal(times(754, 103), "7.3x");
-  assert.equal(times(24000, 349), "69x");
+  assert.equal(times(754, 103), "7.3×");
+  assert.equal(times(24000, 349), "69×");
   assert.equal(compact(349), "349");
   assert.equal(compact(2140), "2.1K");
   assert.equal(compact(24300), "24K");
@@ -49,11 +49,18 @@ test("channels read the already-built views", () => {
     ch("attention").cells.map((c) => d.attention.blended.find((b) => b.brand === c.brand)!.pct),
   );
   assert.equal(ch("ai").gapLabel, "You lead");
-  assert.match(ch("meta").gapLabel, /7\.3x you$/);
+  assert.match(ch("meta").gapLabel, /7\.3× you$/);
   assert.match(ch("organic").gapLabel, /^Tied #1/);
   if (!d.week.empty) {
     assert.equal(ch("instagram").source, "measured");
-    assert.deepStrictEqual(ch("instagram").cells.map((c) => c.v), ch("instagram").cells.map((c) => d.week.brands.find((b) => b.brand === c.brand)!.thisWeek.eng));
+    // unusual posts (likes far above comments) are left out of the ranking value
+    assert.deepStrictEqual(
+      ch("instagram").cells.map((c) => c.v),
+      ch("instagram").cells.map((c) => {
+        const t = d.week.brands.find((b) => b.brand === c.brand)!.thisWeek;
+        return t.engClean ?? t.eng;
+      }),
+    );
   }
   if (!d.kw.empty) assert.deepStrictEqual(ch("branded").cells.map((c) => c.v), ch("branded").cells.map((c) => d.kw.brandDemand.find((b) => b.brand === c.brand)!.volume));
 });
@@ -61,8 +68,11 @@ test("channels read the already-built views", () => {
 test("record and overall leave out share of attention", () => {
   const counted = v.channels.filter((c) => !c.empty && c.k !== "attention");
   assert.equal(v.record.channels, counted.length);
-  assert.equal(v.record.wins + v.record.losses, counted.length);
-  assert.equal(v.record.wins, counted.filter((c) => c.clientRank === 1).length);
+  assert.equal(v.record.wins + (v.record.ties ?? 0) + v.record.losses, counted.length);
+  assert.equal(v.record.wins + (v.record.ties ?? 0), counted.filter((c) => c.clientRank === 1).length);
+  // a shared #1 is a tie, not a win (demo: organic top 3 is a three-way tie)
+  assert.ok(v.record.tieLabels!.includes("Google organic top 3"));
+  assert.ok(!v.record.winLabels.includes("Google organic top 3"));
   assert.ok(!v.record.winLabels.includes("Share of attention") && !v.record.lossLabels.includes("Share of attention"));
   assert.equal(v.overall.length, ds.brands.length);
   for (let i = 1; i < v.overall.length; i++) assert.ok(v.overall[i - 1].wins >= v.overall[i].wins);
@@ -122,4 +132,13 @@ test("empty inputs give an empty view", () => {
   assert.equal(out.empty, true);
   assert.equal(out.edges.length, 0);
   assert.equal(out.hero, null);
+});
+
+test("winState: a #1 needs a clear margin to count as a win", () => {
+  const mk = (vals: number[]) =>
+    ({ cells: vals.map((x, i) => ({ brand: `b${i}`, v: x, rank: 1 + vals.filter((y) => y > x).length })) }) as unknown as Parameters<typeof winState>[0];
+  assert.equal(winState(mk([15, 12, 6]), "b0"), "win");
+  assert.equal(winState(mk([86, 80, 74]), "b0"), "tie"); // 7.5% ahead: thin
+  assert.equal(winState(mk([1, 1, 0]), "b0"), "tie");
+  assert.equal(winState(mk([1, 5]), "b0"), null);
 });

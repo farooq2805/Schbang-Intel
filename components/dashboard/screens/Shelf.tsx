@@ -7,9 +7,9 @@
  * much social proof, and what Schbang would do about it. Read from ShelfView
  * only; the client is the `me` series.
  */
-import type { Move, ShelfView } from "@/lib/model/dashboard";
-import { askHref } from "../board/Board";
-import { ActionCard } from "../kit";
+import type { ShelfView } from "@/lib/model/dashboard";
+import { MoveCard, askHref } from "../kit";
+import { VerdictPanel } from "../verdict/TabVerdict";
 import {
   ChannelSplit,
   FirstThree,
@@ -25,18 +25,9 @@ import {
 import type { ScreenProps } from "../types";
 import {
   Card,
-  DarkPanel,
-  HERO,
-  HERO_CLASS,
-  INK,
   InsightGrid,
   LABEL,
   MUTED,
-  MUTED_ON_DARK,
-  NUM,
-  ORANGE,
-  Pill,
-  R,
   SCREEN,
   SCREEN_CLASS,
   SECTION,
@@ -44,7 +35,6 @@ import {
   SectionHead,
   StatTile,
   T,
-  useTheme,
 } from "../ui";
 
 export default function ShelfScreen({ d }: ScreenProps) {
@@ -61,7 +51,7 @@ export default function ShelfScreen({ d }: ScreenProps) {
   return (
     <div className={SCREEN_CLASS} style={SCREEN}>
       <style>{SHELF_CSS}</style>
-      <Hero s={s} />
+      <Hero s={s} d={d} />
 
       <section style={SECTION} aria-labelledby="sh-share">
         <SectionHead title={<span id="sh-share">Share of shelf</span>} sub={`Who fills the top ${s.topN} results when a shopper searches the category`} />
@@ -69,12 +59,12 @@ export default function ShelfScreen({ d }: ScreenProps) {
       </section>
 
       <section style={SECTION} aria-labelledby="sh-first3">
-        <SectionHead title={<span id="sh-first3">Who owns the first 3 slots</span>} sub="The results a shopper sees without scrolling, per app and search" />
+        <SectionHead title={<span id="sh-first3">Who owns the top 3 slots</span>} sub="The results a shopper sees without scrolling, per app and search" />
         <FirstThree rows={s.first3} platforms={s.platforms} />
       </section>
 
       <section style={SECTION} aria-labelledby="sh-mx">
-        <SectionHead title={<span id="sh-mx">Presence by platform</span>} sub="Best rank and listings per brand, all searches" />
+        <SectionHead title={<span id="sh-mx">Presence by platform</span>} sub="Best rank and listings per brand, all searches. Not seen means not in the results captured, not that the brand is absent from the app." />
         <PresenceMatrix rows={s.coverage} platforms={s.platforms} />
       </section>
 
@@ -115,11 +105,26 @@ export default function ShelfScreen({ d }: ScreenProps) {
       ) : null}
 
       {s.moves.length ? (
-        <section style={SECTION} aria-labelledby="sh-moves">
-          <SectionHead title={<span id="sh-moves">Moves for the shelf</span>} sub="What Schbang's quick-commerce and marketplace team would do next" />
+        <section id="sh-moves-wrap" style={{ ...SECTION, scrollMarginTop: 80 }} aria-labelledby="sh-moves">
+          <SectionHead title={<span id="sh-moves">Moves</span>} sub="The gap, the step, the number it should move. Impact and effort are Schbang's judgement; each brief opens an email to your Schbang team with the move filled in." />
           <div className="si-sh-moves">
             {s.moves.map((m, i) => (
-              <MoveCard key={m.id} m={m} n={i + 1} client={d.client?.name ?? ""} />
+              <MoveCard
+                key={m.id}
+                n={i + 1}
+                title={m.title}
+                team={[m.team, ...(m.alsoTeams ?? [])].join(" + ")}
+                time={m.timeToImpact}
+                proof={m.proof}
+                gap={m.gap}
+                do={m.do}
+                outcome={m.outcome}
+                impact={m.impact}
+                effort={m.effort}
+                impactBasis={m.impactBasis}
+                nextStep={m.nextStep}
+                ask={askHref(d.client?.name ?? "", m)}
+              />
             ))}
           </div>
         </section>
@@ -138,78 +143,25 @@ export default function ShelfScreen({ d }: ScreenProps) {
   );
 }
 
-function Hero({ s }: { s: ShelfView }) {
-  const theme = useTheme();
+function Hero({ s, d }: { s: ShelfView; d: ScreenProps["d"] }) {
+  const tv = d.tabs?.shelf;
+  const apps = s.platforms.map((p) => p.label);
   return (
-    <DarkPanel>
-      <div className="si-sh-hero">
-        <div style={{ display: "flex", flexDirection: "column", gap: SP.m, minWidth: 0 }}>
-          <span style={{ alignSelf: "flex-start", padding: "4px 12px", borderRadius: R.pill, background: theme.primary, color: INK, ...T.meta, fontWeight: 700 }}>
-            Digital shelf · physical availability online
-          </span>
-          <h1 className={HERO_CLASS} style={{ ...HERO, textWrap: "balance" }}>
-            {s.headline.title}
-          </h1>
-          <p style={{ margin: 0, ...T.body, color: "#D4D4D4", maxWidth: "56ch" }}>{s.headline.body}</p>
-          <span style={{ ...T.meta, color: MUTED_ON_DARK }}>{s.capturedLabel}</span>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: SP.s }}>
-            {s.platforms.map((p) => (
-              <span key={p.k} style={{ ...T.meta, fontWeight: 600, padding: "2px 10px", borderRadius: R.pill, border: "1px solid #3A3A3A", color: "#E5E5E5" }}>
-                {p.label}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="si-sh-tiles">
+    <VerdictPanel
+      headline={tv?.headline || s.headline.title}
+      sub={tv ? tv.sub : s.headline.body}
+      tone={tv?.tone}
+      meta={[s.capturedLabel, apps.length ? `Apps checked: ${apps.join(", ")}.` : ""].filter(Boolean).join(". ").replace(/\.\./g, ".")}
+      moves={s.moves.length}
+      movesHref="#sh-moves"
+    >
+      {s.tiles.length ? (
+        <div className="si-tiles" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, calc(50% - 8px)), 1fr))", gap: SP.m }}>
           {s.tiles.map((t) => (
             <StatTile key={t.label} dark label={t.label} value={t.value} sub={t.sub} tone={t.tone === "neutral" ? undefined : t.tone} />
           ))}
         </div>
-      </div>
-    </DarkPanel>
-  );
-}
-
-function MoveCard({ m, n, client }: { m: Move; n: number; client: string }) {
-  return (
-    <ActionCard
-      n={n}
-      title={m.title}
-      impact={m.impact}
-      effort={m.effort}
-      badge={
-        <span style={{ display: "inline-flex", gap: SP.s, flexWrap: "wrap" }}>
-          <Pill style={{ background: "#E1F4EE", color: "#0B5A4A" }}>{m.team}</Pill>
-          <Pill style={{ background: "#F2F2F2", color: INK }}>{m.timeToImpact}</Pill>
-        </span>
-      }
-      why={
-        <span style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
-          <span>{m.gap}</span>
-          <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP.s }}>
-            <span style={{ padding: `${SP.s}px ${SP.m}px`, borderRadius: R.s, background: "#F6F5F2", display: "flex", flexDirection: "column" }}>
-              <span style={{ ...T.meta, color: MUTED }}>{m.proof.leader}</span>
-              <b style={{ ...T.title, ...NUM, color: INK }}>{m.proof.them}</b>
-            </span>
-            <span style={{ padding: `${SP.s}px ${SP.m}px`, borderRadius: R.s, background: "#FFFBD6", display: "flex", flexDirection: "column" }}>
-              <span style={{ ...T.meta, color: MUTED }}>You</span>
-              <b style={{ ...T.title, ...NUM, color: INK }}>{m.proof.us}</b>
-            </span>
-          </span>
-          <span style={{ ...T.meta, color: MUTED }}>{m.proof.label}</span>
-        </span>
-      }
-      do={m.do}
-      outcome={m.outcome}
-      footer={
-        <a
-          href={askHref(client, m)}
-          className="si-cta"
-          style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, padding: "0 16px", borderRadius: R.pill, background: ORANGE, color: INK, ...T.small, fontWeight: 600, textDecoration: "none" }}
-        >
-          Ask Schbang to run this
-        </a>
-      }
-    />
+      ) : null}
+    </VerdictPanel>
   );
 }

@@ -13,10 +13,10 @@
  */
 import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import type { BoardView, Dashboard, Move, ProxyCell, ShareProxy, SovVsSos } from "@/lib/model/dashboard";
+import type { BoardFact, BoardView, Dashboard, Move, ProxyCell, ShareProxy, SovVsSos } from "@/lib/model/dashboard";
 import type { ScreenProps } from "../types";
-import { YouTag } from "../kit";
-import { BAD, BAD_BG, BORDER, BrandLogo, Button, Card, DarkPanel, GOOD, GOOD_BG, HERO, HERO_CLASS, INK, LABEL, MUTED, MUTED_ON_DARK, NUM, ORANGE, R, SECTION, SP, SectionHead, T, useTheme } from "../ui";
+import { MoveCard, YouTag, askHref } from "../kit";
+import { BAD, BORDER, BrandLogo, Button, Card, DarkPanel, GOOD, GOOD_BG, HERO, HERO_CLASS, INK, LABEL, MUTED, MUTED_ON_DARK, NUM, R, SECTION, SP, SectionHead, T, useTheme } from "../ui";
 
 type Go = ScreenProps["go"];
 
@@ -25,22 +25,24 @@ const CSS = `
 .si-bd-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .si-bd-scr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .si-bd-dem{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:24px;align-items:start}
-.si-bd-oe{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:16px}
+.si-bd-oe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}
 .si-bd-moves{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
 .si-bd-mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr));gap:12px}
-.si-bd-mrow{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px}
+.si-bd-mrow{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 12px;border-radius:12px;min-height:44px}
 .si-bd-mrow:hover{background:#F6F5F2}
 .si-bd-mrow:focus-visible{outline:2px solid #FF6428}
-.si-bd-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px}
-.si-bd-dot{cursor:pointer;transition:transform .15s}
+.si-bd-kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+.si-bd-kpirow{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:12px 0;border-top:1px solid #ECECEC}
+.si-bd-kpirow:hover .si-bd-kpil{text-decoration:underline}
+.si-bd-kpi>.si-bd-kpirow:nth-child(-n+2){border-top:none}
+.si-bd-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:0 24px}
+.si-bd-dot{cursor:pointer;transition:transform .15s ease-out}
 .si-bd-dot:hover,.si-bd-dot:focus-visible{transform:scale(1.15)}
 .si-bd-dot:focus-visible{outline:2px solid #FF6428;outline-offset:2px}
 .si-bd-move.on{box-shadow:0 0 0 2px #0B0A0B}
-.si-bd-ask{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 16px;border-radius:999px;background:#FF6428;color:#0B0A0B;font-weight:600;font-size:13px;line-height:18px;text-decoration:none}
-.si-bd-ask:hover{filter:brightness(0.95)}
-.si-bd-ask:focus-visible{outline:2px solid #0B0A0B;outline-offset:2px}
 @media (max-width:1100px){.si-bd-moves{grid-template-columns:minmax(0,1fr)}.si-bd-chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:900px){.si-bd-g2,.si-bd-dem,.si-bd-scr{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.si-bd-g2,.si-bd-dem,.si-bd-scr,.si-bd-kpi{grid-template-columns:minmax(0,1fr)}.si-bd-kpi>.si-bd-kpirow:nth-child(2){border-top:1px solid #ECECEC}}
+@media (prefers-reduced-motion:reduce){.si-bd-dot{transition:none}.si-bd-dot:hover,.si-bd-dot:focus-visible{transform:none}}
 @media (max-width:640px){.si-bd-mtime{display:none !important}.si-bd-oe{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -16px;padding:0 16px 6px;scroll-padding-inline:16px}.si-bd-oe>*{flex:0 0 84%;scroll-snap-align:start}}
 `;
 
@@ -48,32 +50,27 @@ export function BoardStyles() {
   return <style>{CSS}</style>;
 }
 
-function Arrow({ size = 14 }: { size?: number }) {
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 8h10M9 4l4 4-4 4" />
-    </svg>
-  );
-}
-
 function Img({ src, alt, style }: { src: string | null; alt: string; style?: CSSProperties }) {
   if (!src) return <div aria-hidden="true" style={{ background: "#EDEBE6", ...style }} />;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} loading="lazy" style={{ display: "block", objectFit: "cover", objectPosition: "top", background: "#EDEBE6", ...style }} />;
+  return <img src={src} alt={alt} loading="lazy" width={640} height={400} style={{ display: "block", objectFit: "cover", objectPosition: "top", background: "#EDEBE6", ...style }} />;
 }
 
 const ordinal = (n: number) => `#${n}`;
-const tagStyle = (bg: string, fg: string): CSSProperties => ({ display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: R.pill, background: bg, color: fg, ...T.meta, fontWeight: 700, whiteSpace: "nowrap" });
+
+/** Caveat chip (estimate, sample, counts): outlined and muted, so a caveat never looks like a status. */
+const caveat: CSSProperties = { display: "inline-flex", alignItems: "center", padding: "1px 8px", borderRadius: R.pill, border: "1px solid #DADADA", color: MUTED, ...T.meta, fontWeight: 600, whiteSpace: "nowrap" };
 
 function EstTag({ children = "Estimate" }: { children?: ReactNode }) {
-  return <span style={tagStyle("#FFF3D6", "#7A4B00")}>{children}</span>;
+  return <span style={caveat}>{children}</span>;
 }
 
+/** Cross-tab jump as a plain text link: the verb says where it goes, so no arrow. */
 function LinkBtn({ onClick, children, label }: { onClick: () => void; children: ReactNode; label?: string }) {
   return (
-    <Button light onClick={onClick} ariaLabel={label} style={{ display: "inline-flex", alignItems: "center", gap: 6, alignSelf: "flex-start" }}>
-      {children} <Arrow />
-    </Button>
+    <button type="button" className="si-textlink" onClick={onClick} aria-label={label} style={{ alignSelf: "flex-start" }}>
+      {children}
+    </button>
   );
 }
 
@@ -83,28 +80,79 @@ const usable = (b: BoardView | undefined): b is BoardView => !!b && !b.empty;
 // 1. The answer
 // ---------------------------------------------------------------------------
 
-function chipRows(b: BoardView) {
+interface ChipRow {
+  k: string;
+  label: string;
+  v: string;
+  share: number;
+  rank: number | null;
+  n: number;
+  lead: string;
+  anchor: string;
+  /** The best rival on this proxy (the leader, or the next best when you lead). */
+  rival: { short: string; share: number; label: string; color: string } | null;
+}
+
+function chipRows(b: BoardView): ChipRow[] {
   const m = b.marketShare;
   const me = m.sovVsSos.find((s) => s.me);
   const sovRank = me ? m.sovVsSos.filter((s) => s.sov > me.sov).length + 1 : null;
-  const rows: { k: string; label: string; v: string; rank: number | null; n: number; lead: string; anchor: string }[] = [];
+  const rows: ChipRow[] = [];
   const push = (p: ShareProxy, label: string, anchor: string) => {
     if (p.empty) return;
     const c = p.cells.find((x) => x.me);
-    if (c) rows.push({ k: p.k, label, v: c.label, rank: c.rank, n: p.cells.length, lead: c.rank === 1 ? "You lead" : `${p.leader} leads`, anchor });
+    if (!c) return;
+    const best = p.cells.filter((x) => !x.me).sort((x, y) => y.share - x.share)[0];
+    rows.push({
+      k: p.k,
+      label,
+      v: c.label,
+      share: c.share,
+      rank: c.rank,
+      n: p.cells.length,
+      lead: c.rank === 1 ? (best ? `Next best: ${best.short} ${best.label}` : "You lead") : `${best?.short ?? p.leader} leads with ${best?.label ?? ""}`,
+      anchor,
+      rival: best ? { short: best.short, share: best.share, label: best.label, color: best.color } : null,
+    });
   };
-  push(m.shareOfSearch, "Share of Search", "si-bd-sos");
+  push(m.shareOfSearch, "Share of search", "si-bd-sos");
   if (me && sovRank) {
-    const lead = m.sovVsSos.reduce((a, x) => (x.sov > a.sov ? x : a), m.sovVsSos[0]);
-    rows.push({ k: "voice", label: "Share of Voice", v: `${me.sov}%`, rank: sovRank, n: m.sovVsSos.length, lead: sovRank === 1 ? "You lead" : `${lead.short} leads`, anchor: "si-bd-sov" });
+    const best = m.sovVsSos.filter((x) => !x.me).sort((x, y) => y.sov - x.sov)[0];
+    rows.push({
+      k: "voice",
+      label: "Share of voice (counts)",
+      v: `${me.sov}%`,
+      share: me.sov,
+      rank: sovRank,
+      n: m.sovVsSos.length,
+      lead: sovRank === 1 ? (best ? `Next best: ${best.short} ${best.sov}%` : "You lead") : `${best?.short ?? ""} leads with ${best?.sov ?? 0}%`,
+      anchor: "si-bd-sov",
+      rival: best ? { short: best.short, share: best.sov, label: `${best.sov}%`, color: best.color } : null,
+    });
   }
-  push(m.shareOfAI, "Share of AI answers", "si-bd-ai");
-  push(m.shareOfShelf, "Share of Shelf", "si-bd-shelf");
+  push(m.shareOfAI, "Share of AI mentions", "si-bd-ai");
+  push(m.shareOfShelf, "Share of shelf", "si-bd-shelf");
   return rows;
 }
 
-export function AnswerHero({ d }: { d: Dashboard }) {
+/** You against the best rival on one proxy: two thin bars on a shared 0-max scale. The only animated element in the product. */
+function VsBars({ c }: { c: ChipRow }) {
   const theme = useTheme();
+  const max = Math.max(1, c.share, c.rival?.share ?? 0);
+  const bar = (w: number, color: string, ring: boolean) => (
+    <span style={{ display: "block", height: 8, borderRadius: 4, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
+      <span className="si-grow" style={{ display: "block", height: "100%", width: `${(w / max) * 100}%`, minWidth: w > 0 ? 3 : 0, borderRadius: 4, background: color, boxShadow: ring ? "inset 0 0 0 1px rgba(255,255,255,0.35)" : undefined }} />
+    </span>
+  );
+  return (
+    <span aria-hidden="true" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 4 }}>
+      {bar(c.share, theme.primary, false)}
+      {c.rival ? bar(c.rival.share, c.rival.color, true) : null}
+    </span>
+  );
+}
+
+export function AnswerHero({ d }: { d: Dashboard }) {
   const b = d.board;
   if (!usable(b)) return null;
   const a = b.answer;
@@ -112,16 +160,20 @@ export function AnswerHero({ d }: { d: Dashboard }) {
   const scr = [
     { k: "Where you stand", t: a.situation },
     { k: "The problem", t: a.complication },
-    { k: "What to do", t: a.resolution },
+    { k: "What to do first", t: a.resolution },
   ].filter((x) => x.t);
+  const top = b.moves.slice(0, 3);
+  const client = d.client?.name || "";
+  const ask = top.length
+    ? `mailto:?subject=${encodeURIComponent(`Schbang Intel: ${client}: the first ${top.length} moves`)}&body=${encodeURIComponent(
+        `Hi team,\n\nPlease brief us on these moves for ${client}.\n\n${top.map((m, i) => `${i + 1}. ${m.title}\n   Do: ${m.do}\n   Team: ${m.team}`).join("\n\n")}\n`,
+      )}`
+    : "";
   return (
     <DarkPanel>
-      <div style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
-        <span style={{ alignSelf: "flex-start", padding: "4px 12px", borderRadius: R.pill, background: theme.primary, color: INK, ...T.meta, fontWeight: 700 }}>The answer</span>
-        <h1 className={HERO_CLASS} style={{ ...HERO, textWrap: "balance", maxWidth: "26ch" }}>
-          {a.line}
-        </h1>
-      </div>
+      <h1 className={HERO_CLASS} style={{ ...HERO, textWrap: "balance", maxWidth: "28ch" }}>
+        {a.line}
+      </h1>
       {chips.length ? (
         <div className="si-bd-chips">
           {chips.map((c) => {
@@ -131,18 +183,20 @@ export function AnswerHero({ d }: { d: Dashboard }) {
               <a
                 key={c.k}
                 href={`#${c.anchor}`}
-                style={{ display: "flex", flexDirection: "column", gap: 2, padding: SP.l, borderRadius: R.m, background: "rgba(255,255,255,0.06)", border: "1px solid #2B2B2B", color: "#FFFFFF", textDecoration: "none", minWidth: 0 }}
+                aria-label={`${c.label}: you ${c.v}, rank ${c.rank} of ${c.n}. ${c.lead}.`}
+                style={{ display: "flex", flexDirection: "column", gap: SP.s, padding: `${SP.m}px 0 0`, borderTop: "1px solid #2B2B2B", color: "#FFFFFF", textDecoration: "none", minWidth: 0 }}
               >
                 <span style={{ ...LABEL, color: MUTED_ON_DARK }}>{c.label}</span>
                 <span style={{ display: "flex", alignItems: "baseline", gap: SP.s, flexWrap: "wrap" }}>
-                  <span style={{ fontSize: 34, lineHeight: "38px", fontWeight: 700, letterSpacing: "-0.02em", ...NUM }}>{c.v}</span>
+                  <span style={{ fontSize: 36, lineHeight: "40px", fontWeight: 700, letterSpacing: "-0.02em", ...NUM }}>{c.v}</span>
                   {c.rank ? (
-                    <span style={tagStyle(good ? "#1E4D2B" : bad ? "#5A1E1A" : "#333333", good ? "#9BE7A8" : bad ? "#FFB4A8" : "#E5E5E5")}>
+                    <span style={{ ...T.meta, fontWeight: 700, color: good ? "#9BE7A8" : bad ? "#FFB4A8" : "#E5E5E5", ...NUM }}>
                       {ordinal(c.rank)} of {c.n}
                     </span>
                   ) : null}
                 </span>
-                <span style={{ ...T.small, color: MUTED_ON_DARK }}>{c.lead}</span>
+                <VsBars c={c} />
+                <span style={{ ...T.meta, color: MUTED_ON_DARK }}>{c.lead}</span>
               </a>
             );
           })}
@@ -150,15 +204,22 @@ export function AnswerHero({ d }: { d: Dashboard }) {
       ) : null}
       {scr.length ? (
         <div className="si-bd-scr">
-          {scr.map((x, i) => (
-            <div key={x.k} style={{ display: "flex", gap: SP.m, minWidth: 0 }}>
-              <span style={{ flex: "none", width: 24, height: 24, borderRadius: R.pill, background: i === 2 ? ORANGE : "#2B2B2B", color: i === 2 ? INK : "#FFFFFF", display: "grid", placeItems: "center", ...T.meta, fontWeight: 700 }}>{i + 1}</span>
-              <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                <span style={{ ...LABEL, color: MUTED_ON_DARK }}>{x.k}</span>
-                <span style={{ ...T.small, color: "#E5E5E5" }}>{x.t}</span>
-              </span>
+          {scr.map((x) => (
+            <div key={x.k} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+              <span style={{ ...LABEL, color: MUTED_ON_DARK }}>{x.k}</span>
+              <span style={{ ...T.small, color: "#E5E5E5" }}>{x.t}</span>
             </div>
           ))}
+        </div>
+      ) : null}
+      {ask ? (
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${SP.s}px ${SP.l}px` }}>
+          <a className="si-ask" href={ask}>
+            Brief Schbang on the first {top.length} moves
+          </a>
+          <a href="#si-bd-mv" style={{ ...T.small, fontWeight: 600, color: "#FFFFFF", textUnderlineOffset: 4 }}>
+            See all {b.moves.length} moves
+          </a>
         </div>
       ) : null}
     </DarkPanel>
@@ -202,7 +263,7 @@ function TrendLines({ b }: { b: BoardView }) {
   if (t.months.length < 2) return null;
   const W = 440;
   const H = 170;
-  const pad = { l: 30, r: 112, t: 10, b: 22 };
+  const pad = { l: 34, r: 124, t: 10, b: 22 };
   const max = Math.max(10, ...t.series.flatMap((s) => s.values));
   const top = Math.ceil(max / 10) * 10;
   const x = (i: number) => pad.l + (i / (t.months.length - 1)) * (W - pad.l - pad.r);
@@ -211,21 +272,21 @@ function TrendLines({ b }: { b: BoardView }) {
   const path = (vals: number[]) => vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   // de-overlap end labels
   const ends = t.series.map((s) => ({ s, y: y(s.values[s.values.length - 1] ?? 0) })).sort((a, c) => a.y - c.y);
-  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Share of Search per month, ${monthLabel(t.months[0])} to ${monthLabel(t.months[t.months.length - 1])}`} style={{ display: "block" }}>
       {[0, top / 2, top].map((g) => (
         <g key={g}>
           <line x1={pad.l} x2={W - pad.r} y1={y(g)} y2={y(g)} stroke="#EEEEEE" />
-          <text x={pad.l - 6} y={y(g) + 4} textAnchor="end" fontSize="10" fill={MUTED}>
+          <text x={pad.l - 6} y={y(g) + 4} textAnchor="end" fontSize="12" fill={MUTED}>
             {g}%
           </text>
         </g>
       ))}
-      <text x={pad.l} y={H - 4} fontSize="10" fill={MUTED}>
+      <text x={pad.l} y={H - 4} fontSize="12" fill={MUTED}>
         {monthLabel(t.months[0])}
       </text>
-      <text x={W - pad.r} y={H - 4} fontSize="10" fill={MUTED} textAnchor="end">
+      <text x={W - pad.r} y={H - 4} fontSize="12" fill={MUTED} textAnchor="end">
         {monthLabel(t.months[t.months.length - 1])}
       </text>
       {order.map((s) =>
@@ -239,7 +300,7 @@ function TrendLines({ b }: { b: BoardView }) {
         ),
       )}
       {ends.map(({ s, y: ly }) => (
-        <text key={s.brand} x={W - pad.r + 6} y={ly + 4} fontSize="11" fontWeight={s.me ? 700 : 500} fill={s.me ? INK : MUTED}>
+        <text key={s.brand} x={W - pad.r + 6} y={ly + 4} fontSize="12" fontWeight={s.me ? 700 : 500} fill={s.me ? INK : MUTED}>
           {s.short} {s.values[s.values.length - 1]}%
         </text>
       ))}
@@ -259,31 +320,31 @@ function Scatter({ rows }: { rows: SovVsSos[] }) {
   // label placement: nudge to avoid overlapping neighbours
   const placed: { x: number; y: number }[] = [];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Share of Voice against Share of Search per brand" style={{ display: "block" }}>
-      <polygon points={`${x(0)},${y(0)} ${x(0)},${y(top)} ${x(top)},${y(top)}`} fill={GOOD_BG} />
-      <polygon points={`${x(0)},${y(0)} ${x(top)},${y(0)} ${x(top)},${y(top)}`} fill={BAD_BG} />
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Share of voice against share of search: ${rows.map((r) => `${r.short} voice ${r.sov}%, search ${r.sos}%`).join("; ")}`} style={{ display: "block" }}>
+      <polygon points={`${x(0)},${y(0)} ${x(0)},${y(top)} ${x(top)},${y(top)}`} fill="#F1EFEA" />
+      <polygon points={`${x(0)},${y(0)} ${x(top)},${y(0)} ${x(top)},${y(top)}`} fill="#FAFAF7" />
       <line x1={x(0)} y1={y(0)} x2={x(top)} y2={y(top)} stroke="#9A9A9A" strokeDasharray="4 4" />
-      <text x={x(top * 0.04)} y={y(top * 0.92)} fontSize="11" fontWeight={700} fill={GOOD}>
-        Voice above search: buying growth
+      <text x={x(top * 0.04)} y={y(top * 0.92)} fontSize="12" fontWeight={700} fill={MUTED}>
+        More voice than search
       </text>
-      <text x={x(top * 0.97)} y={y(top * 0.3)} fontSize="11" fontWeight={700} fill={BAD} textAnchor="end">
-        Search above voice: share at risk
+      <text x={x(top * 0.97)} y={y(top * 0.3)} fontSize="12" fontWeight={700} fill={MUTED} textAnchor="end">
+        Less voice than search
       </text>
       {ticks.map((g) => (
         <g key={g}>
-          <text x={x(g)} y={H - pad.b + 14} fontSize="10" fill={MUTED} textAnchor="middle">
+          <text x={x(g)} y={H - pad.b + 14} fontSize="12" fill={MUTED} textAnchor="middle">
             {g}%
           </text>
-          <text x={pad.l - 6} y={y(g) + 4} fontSize="10" fill={MUTED} textAnchor="end">
+          <text x={pad.l - 6} y={y(g) + 4} fontSize="12" fill={MUTED} textAnchor="end">
             {g}%
           </text>
         </g>
       ))}
       <text x={(pad.l + W - pad.r) / 2} y={H - 4} fontSize="11" fontWeight={600} fill={INK} textAnchor="middle">
-        Share of Search →
+        Share of search (%)
       </text>
       <text x={12} y={(pad.t + H - pad.b) / 2} fontSize="11" fontWeight={600} fill={INK} textAnchor="middle" transform={`rotate(-90 12 ${(pad.t + H - pad.b) / 2})`}>
-        Share of Voice →
+        Share of voice (%)
       </text>
       {[...rows].sort((a, b) => Number(a.me) - Number(b.me)).map((r) => {
         const cx = x(r.sos);
@@ -295,7 +356,7 @@ function Scatter({ rows }: { rows: SovVsSos[] }) {
         return (
           <g key={r.brand}>
             <circle cx={cx} cy={cy} r={r.me ? 9 : 7} fill={r.me ? theme.primary : r.color} stroke={INK} strokeWidth={r.me ? 2 : 1} />
-            <text x={right ? cx + 11 : cx - 11} y={ly + 4} fontSize="11" fontWeight={r.me ? 700 : 600} fill={INK} textAnchor={right ? "start" : "end"}>
+            <text x={right ? cx + 11 : cx - 11} y={ly + 4} fontSize="12" fontWeight={r.me ? 700 : 600} fill={INK} textAnchor={right ? "start" : "end"}>
               {r.short} {r.excessLabel}
             </text>
           </g>
@@ -347,33 +408,33 @@ export function MarketShare({ d, go }: { d: Dashboard; go: Go }) {
     soWhatProxy(m.shareOfSearch, "brand search") + (t.clientChange != null ? ` ${t.clientChange >= 0 ? "Up" : "Down"} ${Math.abs(t.clientChange)} pts in ${t.months.length} months.` : "");
   const sovSoWhat = me
     ? buyer && buyer.excess > 0
-      ? `${buyer.short} runs ${buyer.excessLabel} of excess voice; you run ${me.excessLabel}. Excess voice tends to turn into share (Binet & Field).`
-      : `You run ${me.excessLabel} of excess voice vs your search share.`
+      ? `${buyer.short} runs ${buyer.excessLabel} more voice than search; you run ${me.excessLabel}. Binet & Field link excess voice (spend) to growth; these are counts, so read it as a question.`
+      : `You run ${me.excessLabel} of voice against your search share.`
     : "";
   const others = m.shareOfShelf.empty ? 0 : Math.max(0, 100 - m.shareOfShelf.cells.reduce((a, c) => a + c.share, 0));
   return (
     <section style={SECTION} aria-labelledby="si-bd-ms">
-      <SectionHead title={<span id="si-bd-ms">Market share, as the board sees it</span>} sub="Four public proxies for share: what people search, what brands say, what AI recommends, what the shelf shows." />
+      <SectionHead title={<span id="si-bd-ms">Market share, as the board sees it</span>} sub="Public proxies, not sales: what people search, what brands put out, what AI names, what the shelf shows." />
       <div className="si-bd-g2">
         {!m.shareOfSearch.empty ? (
-          <ShareCard id="si-bd-sos" title="Share of Search" tag={<span style={tagStyle("#F2F2F2", INK)}>Leads market share</span>} sowhat={sosSoWhat} foot={m.shareOfSearch.basis} link={<LinkBtn onClick={() => go("seo")}>See search demand</LinkBtn>}>
+          <ShareCard id="si-bd-sos" title="Share of search" tag={<span style={caveat}>Tends to lead share</span>} sowhat={sosSoWhat} foot={m.shareOfSearch.basis} link={<LinkBtn onClick={() => go("seo")}>See search demand</LinkBtn>}>
             <ShareBars cells={m.shareOfSearch.cells} fillFor={fill} />
-            {t.months.length > 1 ? <span style={{ ...LABEL, marginBottom: -SP.s }}>Monthly share, last {t.months.length} months</span> : null}
+            {t.months.length > 1 ? <span style={{ ...LABEL, marginBottom: -SP.s }}>Monthly share, {monthLabel(t.months[0])} to {monthLabel(t.months[t.months.length - 1])}</span> : null}
             <TrendLines b={b} />
           </ShareCard>
         ) : null}
         {m.sovVsSos.length ? (
-          <ShareCard id="si-bd-sov" title="Share of Voice vs Share of Search" tag={<span style={tagStyle("#F2F2F2", INK)}>Counts, not spend</span>} sowhat={sovSoWhat} foot={m.sovBasis} link={<LinkBtn onClick={() => go("ads")}>See the ads</LinkBtn>}>
+          <ShareCard id="si-bd-sov" title="Share of voice vs share of search" tag={<span style={caveat}>Counts, not spend</span>} sowhat={sovSoWhat} foot={m.sovBasis} link={<LinkBtn onClick={() => go("ads")}>See the ads</LinkBtn>}>
             <Scatter rows={m.sovVsSos} />
           </ShareCard>
         ) : null}
         {!m.shareOfAI.empty ? (
-          <ShareCard id="si-bd-ai" title="Share of AI answers" sowhat={soWhatProxy(m.shareOfAI, "AI answers")} foot={m.shareOfAI.basis} link={<LinkBtn onClick={() => go("ai")}>See the AI answers</LinkBtn>}>
+          <ShareCard id="si-bd-ai" title="Share of AI mentions" tag={<span style={caveat}>Sample</span>} sowhat={soWhatProxy(m.shareOfAI, "AI mentions")} foot={m.shareOfAI.basis} link={<LinkBtn onClick={() => go("ai")}>See the AI answers</LinkBtn>}>
             <ShareBars cells={m.shareOfAI.cells} fillFor={fill} />
           </ShareCard>
         ) : null}
         {!m.shareOfShelf.empty ? (
-          <ShareCard id="si-bd-shelf" title="Share of Shelf" tag={<span style={tagStyle("#F2F2F2", INK)}>E-com + quick commerce</span>} sowhat={`${soWhatProxy(m.shareOfShelf, "the tracked set")}${others ? ` ${others}% of the slots go to brands outside it.` : ""}`} foot={m.shareOfShelf.basis} link={<LinkBtn onClick={() => go("shelf")}>See the shelf</LinkBtn>}>
+          <ShareCard id="si-bd-shelf" title="Share of shelf" tag={<span style={caveat}>E-com and quick commerce</span>} sowhat={`${soWhatProxy(m.shareOfShelf, "the tracked set")}${others ? ` ${others}% of the slots go to brands outside it.` : ""}`} foot={m.shareOfShelf.basis} link={<LinkBtn onClick={() => go("shelf")}>See the shelf</LinkBtn>}>
             <ShareBars cells={m.shareOfShelf.cells} fillFor={fill} />
             {others ? (
               <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
@@ -438,16 +499,16 @@ export function DemandCapture({ d, go }: { d: Dashboard; go: Go }) {
           </div>
           {dc.missed.length ? (
             <div style={{ display: "flex", flexDirection: "column", gap: SP.s, minWidth: 0 }}>
-              <span style={LABEL}>Biggest searches where you are not top 3</span>
+              <span style={LABEL}>Biggest searches where you are not in the top 3</span>
               {dc.missed.map((m) => (
                 <div key={m.keyword} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 56px", gap: SP.s, alignItems: "center", padding: `${SP.s}px 0`, borderTop: `1px solid ${BORDER}` }}>
                   <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
                     <span style={{ display: "flex", alignItems: "baseline", gap: SP.s, minWidth: 0 }}>
                       <span style={{ ...T.body, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.keyword}</span>
-                      {m.holder ? <span style={{ ...T.meta, color: MUTED, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>#1 {m.holder}</span> : null}
+                      {m.holder ? <span style={{ ...T.meta, color: MUTED, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>#1 is {m.holder}</span> : null}
                     </span>
                     <span style={{ height: 8, borderRadius: 4, background: "#F2F2F2", overflow: "hidden" }}>
-                      <span style={{ display: "block", height: "100%", width: `${(m.volume / maxMiss) * 100}%`, background: BAD, opacity: 0.8 }} />
+                      <span style={{ display: "block", height: "100%", width: `${(m.volume / maxMiss) * 100}%`, background: "#9A9A9A" }} />
                     </span>
                   </span>
                   <span style={{ ...T.title, fontWeight: 700, textAlign: "right", ...NUM }}>{m.volumeLabel}</span>
@@ -465,8 +526,33 @@ export function DemandCapture({ d, go }: { d: Dashboard; go: Go }) {
 // 4. Where rivals out-execute you (cards)
 // ---------------------------------------------------------------------------
 
-export function OutExecutionCards({ d, go }: { d: Dashboard; go: Go }) {
+/** The number side by side: rival (in its hue) | you (in yours), split by a hairline. */
+function ProofPair({ leader, leaderColor, them, us, label }: { leader: string; leaderColor?: string; them: string; us: string; label?: string }) {
   const theme = useTheme();
+  const head = (txt: string, color: string) => (
+    <span style={{ ...LABEL, display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+      <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, flex: "none", background: color, boxShadow: color === theme.primary ? `inset 0 0 0 1px ${INK}` : undefined }} />
+      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{txt}</span>
+    </span>
+  );
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", borderTop: `1px solid ${BORDER}`, borderBottom: `1px solid ${BORDER}` }}>
+        <div style={{ padding: `${SP.s}px ${SP.m}px ${SP.s}px 0`, minWidth: 0 }}>
+          {head(leader, leaderColor ?? INK)}
+          <span style={{ ...T.title, fontWeight: 700, ...NUM, overflowWrap: "anywhere" }}>{them}</span>
+        </div>
+        <div style={{ padding: `${SP.s}px 0 ${SP.s}px ${SP.m}px`, borderLeft: `1px solid ${BORDER}`, minWidth: 0 }}>
+          {head("You", theme.primary)}
+          <span style={{ ...T.title, fontWeight: 700, ...NUM, overflowWrap: "anywhere" }}>{us}</span>
+        </div>
+      </div>
+      {label ? <span style={{ ...T.meta, color: MUTED }}>{label}</span> : null}
+    </div>
+  );
+}
+
+export function OutExecutionCards({ d, go }: { d: Dashboard; go: Go }) {
   const b = d.board;
   if (!usable(b) || !b.outExecution.length) return null;
   const KIND: Record<string, string> = { post: "Their post", ad: "Their ad", site: "Their site", logo: "", none: "" };
@@ -484,17 +570,7 @@ export function OutExecutionCards({ d, go }: { d: Dashboard; go: Go }) {
           </div>
           <div style={{ padding: SP.l, display: "flex", flexDirection: "column", gap: SP.m, flex: 1 }}>
             <h3 style={{ ...T.title, margin: 0, textWrap: "balance" }}>{e.gap}</h3>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP.s }}>
-              <div style={{ background: "#F6F5F2", borderRadius: R.s, padding: `${SP.s}px ${SP.m}px`, minWidth: 0 }}>
-                <span style={{ ...LABEL, display: "block" }}>{e.short}</span>
-                <span style={{ ...T.title, fontWeight: 700, ...NUM, overflowWrap: "anywhere" }}>{e.proof.them}</span>
-              </div>
-              <div style={{ background: `${theme.primary}33`, borderRadius: R.s, padding: `${SP.s}px ${SP.m}px`, minWidth: 0 }}>
-                <span style={{ ...LABEL, display: "block", color: INK }}>You</span>
-                <span style={{ ...T.title, fontWeight: 700, ...NUM, overflowWrap: "anywhere" }}>{e.proof.us}</span>
-              </div>
-            </div>
-            <span style={{ ...T.meta, color: MUTED, marginTop: -6 }}>{e.proof.label}</span>
+            <ProofPair leader={e.short} leaderColor={e.color} them={e.proof.them} us={e.proof.us} label={e.proof.label} />
             <span style={{ flex: 1 }} />
             <LinkBtn onClick={() => go(e.screen, e.screen === "comp" ? { compBrand: e.brand } : { brand: e.brand })} label={`${e.screenLabel}: ${e.short}`}>
               {e.screenLabel}
@@ -510,24 +586,13 @@ export function OutExecutionCards({ d, go }: { d: Dashboard; go: Go }) {
 // 5. The moves
 // ---------------------------------------------------------------------------
 
-const TEAM_COLOR: Record<string, string> = {
-  SEO: "#2F4B7C",
-  "Performance marketing": "#C76B4E",
-  Social: "#8C6BB1",
-  "Tech/Web": "#4A4A4A",
-  Influencer: "#E0A43A",
-  "AI search/GEO": "#4C9A8F",
-  "Quick-commerce/Marketplace": "#0B5A23",
-  Community: "#B0436E",
-};
 const LV: Record<string, number> = { low: 0, medium: 1, high: 2 };
 
-/** mailto: with the move in the subject, same mechanism as the sidebar's "Talk to your Schbang team". */
-export function askHref(client: string, m: Move): string {
-  const subject = `Schbang Intel: ${client}: ${m.title}`;
-  const body = `Hi team,\n\nPlease run this move for ${client}.\n\n${m.title}\nGap: ${m.gap}\nDo: ${m.do}\nOutcome: ${m.outcome}\nTeam: ${m.team}\n`;
-  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
+/** mailto: with the move in the subject (kept here for older imports; the helper lives in kit). */
+export { askHref };
+
+/** How many move cards open by default; the rest sit behind "Show moves 4-8". */
+const OPEN_MOVES = 3;
 
 function Matrix({ moves, sel, pick }: { moves: Move[]; sel: string | null; pick: (id: string) => void }) {
   // stack dots that share a cell
@@ -539,8 +604,11 @@ function Matrix({ moves, sel, pick }: { moves: Move[]; sel: string | null; pick:
   const idx = new Map(moves.map((m, i) => [m.id, i + 1]));
   return (
     <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
-      <span style={LABEL}>Impact x effort. Tap a dot.</span>
-      <div style={{ display: "grid", gridTemplateColumns: "52px minmax(0,1fr)", gap: SP.s }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        <h3 style={{ ...T.title, margin: 0 }}>Impact × effort</h3>
+        <span style={{ ...T.meta, color: MUTED }}>Select a number to open that move.</span>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "56px minmax(0,1fr)", gap: SP.s }}>
         <div style={{ display: "grid", gridTemplateRows: "repeat(3, minmax(72px, auto)) 16px", gap: 4, ...T.meta, color: MUTED, textAlign: "right" }}>
           <span style={{ alignSelf: "center" }}>High impact</span>
           <span style={{ alignSelf: "center" }}>Medium</span>
@@ -554,8 +622,8 @@ function Matrix({ moves, sel, pick }: { moves: Move[]; sel: string | null; pick:
                 const quick = imp === "high" && eff !== "high";
                 const bg = quick ? GOOD_BG : LV[imp] - LV[eff] >= 1 ? "#F3F8F4" : LV[eff] - LV[imp] >= 1 ? "#F7F7F7" : "#FAFAF7";
                 return (
-                  <div key={imp + eff} style={{ position: "relative", background: bg, borderRadius: R.s, padding: SP.s, display: "flex", flexWrap: "wrap", alignContent: "center", justifyContent: "center", gap: 6 }}>
-                    {quick && eff === "low" ? <span style={{ position: "absolute", top: 4, left: 6, ...T.meta, fontSize: 10, fontWeight: 700, color: GOOD }}>Do first</span> : null}
+                  <div key={imp + eff} style={{ position: "relative", background: bg, borderRadius: R.s, padding: SP.s, paddingTop: quick && eff === "low" ? 24 : SP.s, display: "flex", flexWrap: "wrap", alignContent: "center", justifyContent: "center", gap: 6 }}>
+                    {quick && eff === "low" ? <span style={{ position: "absolute", top: 4, left: 8, ...T.meta, fontWeight: 700, color: GOOD }}>Do first</span> : null}
                     {list.map((m) => (
                       <button
                         key={m.id}
@@ -564,7 +632,7 @@ function Matrix({ moves, sel, pick }: { moves: Move[]; sel: string | null; pick:
                         onClick={() => pick(m.id)}
                         aria-label={`Move ${idx.get(m.id)}: ${m.title}`}
                         aria-pressed={sel === m.id}
-                        style={{ all: "unset", width: 30, height: 30, borderRadius: R.pill, background: TEAM_COLOR[m.team] ?? INK, color: "#FFFFFF", display: "grid", placeItems: "center", ...T.small, fontWeight: 700, boxShadow: sel === m.id ? `0 0 0 3px #FFFFFF, 0 0 0 5px ${INK}` : undefined }}
+                        style={{ all: "unset", width: 32, height: 32, borderRadius: R.pill, background: INK, color: "#FFFFFF", display: "grid", placeItems: "center", ...T.small, fontWeight: 700, boxShadow: sel === m.id ? `0 0 0 3px #FFFFFF, 0 0 0 5px ${INK}` : undefined }}
                       >
                         {idx.get(m.id)}
                       </button>
@@ -581,60 +649,6 @@ function Matrix({ moves, sel, pick }: { moves: Move[]; sel: string | null; pick:
           </div>
         </div>
       </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: SP.s }}>
-        {[...new Set(moves.map((m) => m.team))].map((t) => (
-          <span key={t} style={{ display: "inline-flex", alignItems: "center", gap: 6, ...T.meta, color: INK }}>
-            <span style={{ width: 10, height: 10, borderRadius: 5, background: TEAM_COLOR[t] ?? INK }} />
-            {t}
-          </span>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
-function MoveCard({ m, n, on, client, go }: { m: Move; n: number; on: boolean; client: string; go: Go }) {
-  const steps = [
-    { k: "Gap", t: m.gap, c: BAD },
-    { k: "Do", t: m.do, c: INK },
-    { k: "Outcome", t: m.outcome, c: GOOD },
-  ];
-  return (
-    <Card as="article" className={`si-bd-move${on ? " on" : ""}`} pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.m, minWidth: 0, scrollMarginTop: 80 }}>
-      <div id={`si-move-${m.id}`} style={{ display: "flex", alignItems: "center", gap: SP.s, flexWrap: "wrap" }}>
-        <span style={{ width: 26, height: 26, borderRadius: R.pill, background: TEAM_COLOR[m.team] ?? INK, color: "#FFFFFF", display: "grid", placeItems: "center", ...T.small, fontWeight: 700, flex: "none" }}>{n}</span>
-        <span style={tagStyle(`${TEAM_COLOR[m.team] ?? INK}1A`, TEAM_COLOR[m.team] ?? INK)}>{m.team}</span>
-        <span style={tagStyle("#F2F2F2", INK)}>{m.timeToImpact}</span>
-      </div>
-      <h3 style={{ ...T.title, margin: 0, textWrap: "balance" }}>{m.title}</h3>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP.s }}>
-        <div style={{ background: "#F6F5F2", borderRadius: R.s, padding: `${SP.s}px ${SP.m}px`, minWidth: 0 }}>
-          <span style={{ ...LABEL, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.proof.leader || "Leader"}</span>
-          <span style={{ ...T.title, fontWeight: 700, ...NUM }}>{m.proof.them}</span>
-        </div>
-        <div style={{ background: GOOD_BG, borderRadius: R.s, padding: `${SP.s}px ${SP.m}px`, minWidth: 0 }}>
-          <span style={{ ...LABEL, display: "block", color: INK }}>You</span>
-          <span style={{ ...T.title, fontWeight: 700, ...NUM }}>{m.proof.us}</span>
-        </div>
-      </div>
-      <span style={{ ...T.meta, color: MUTED, marginTop: -6 }}>{m.proof.label}</span>
-      <div style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
-        {steps.map((s) => (
-          <div key={s.k} style={{ display: "grid", gridTemplateColumns: "48px minmax(0,1fr)", gap: SP.s }}>
-            <span style={{ ...T.meta, fontWeight: 700, color: s.c }}>{s.k}</span>
-            <span style={{ ...T.small, color: INK }}>{s.t}</span>
-          </div>
-        ))}
-      </div>
-      <span style={{ flex: 1 }} />
-      <div style={{ display: "flex", flexWrap: "wrap", gap: SP.s, alignItems: "center" }}>
-        <a className="si-bd-ask" href={askHref(client, m)}>
-          Ask Schbang to run this
-        </a>
-        <Button light onClick={() => go(m.screen)} ariaLabel={`See the data for: ${m.title}`} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          See data <Arrow />
-        </Button>
-      </div>
     </Card>
   );
 }
@@ -642,40 +656,75 @@ function MoveCard({ m, n, on, client, go }: { m: Move; n: number; on: boolean; c
 export function Moves({ d, go }: { d: Dashboard; go: Go }) {
   const b = d.board;
   const [sel, setSel] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
   if (!usable(b) || !b.moves.length) return null;
   const client = d.client?.name || "";
   const pick = (id: string) => {
     setSel(id);
-    document.getElementById(`si-move-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const i = b.moves.findIndex((m) => m.id === id);
+    if (i >= OPEN_MOVES) setAll(true);
+    // after the cards render (the move may have just been revealed)
+    requestAnimationFrame(() => document.getElementById(`si-move-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
   };
+  const shown = all ? b.moves : b.moves.slice(0, OPEN_MOVES);
+  const hidden = b.moves.length - OPEN_MOVES;
   return (
-    <section style={SECTION} aria-labelledby="si-bd-mv">
-      <SectionHead title={<span id="si-bd-mv">The moves</span>} sub={`${b.moves.length} moves, each tied to a gap above. High impact, low effort first.`} />
+    <section style={{ ...SECTION, scrollMarginTop: 80 }} id="si-bd-mv" aria-labelledby="si-bd-mv-h">
+      <SectionHead title={<span id="si-bd-mv-h">The moves</span>} sub={`${b.moves.length} moves, each tied to a gap above, high impact and low effort first. Impact and effort are Schbang's judgement; each brief opens an email to your Schbang team with the move filled in.`} />
       <div className="si-bd-moves">
         <Matrix moves={b.moves} sel={sel} pick={pick} />
         <Card style={{ display: "flex", flexDirection: "column", gap: 2 }} pad={SP.m}>
-          <span style={{ ...LABEL, padding: `${SP.xs}px ${SP.s}px ${SP.s}px` }}>In order</span>
-          {b.moves.map((m, i) => (
-            <button key={m.id} type="button" className="si-bd-mrow" onClick={() => pick(m.id)} aria-label={`Move ${i + 1}: ${m.title}, ${m.team}, ${m.timeToImpact}`} style={sel === m.id ? { background: "#F6F5F2" } : undefined}>
-              <span style={{ width: 28, height: 28, borderRadius: R.pill, background: TEAM_COLOR[m.team] ?? INK, color: "#FFFFFF", display: "grid", placeItems: "center", ...T.small, fontWeight: 700 }}>{i + 1}</span>
-              <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                <span style={{ ...T.small, fontWeight: 700, color: INK, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.title}</span>
-                <span style={{ ...T.meta, color: MUTED }}>
-                  {m.team} · impact {m.impact}, effort {m.effort}
-                </span>
-              </span>
-              <span className="si-bd-mtime" style={tagStyle("#F2F2F2", INK)}>
-                {m.timeToImpact}
-              </span>
-            </button>
-          ))}
+          <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+            {b.moves.map((m, i) => (
+              <li key={m.id}>
+                <button type="button" className="si-bd-mrow" onClick={() => pick(m.id)} aria-label={`Move ${i + 1}: ${m.title}, ${m.team}, impact in ${m.timeToImpact}`} style={sel === m.id ? { background: "#F6F5F2" } : undefined}>
+                  <span style={{ width: 28, height: 28, borderRadius: R.pill, background: INK, color: "#FFFFFF", display: "grid", placeItems: "center", ...T.small, fontWeight: 700 }}>{i + 1}</span>
+                  <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                    <span style={{ ...T.small, fontWeight: 700, color: INK, overflowWrap: "anywhere", textWrap: "pretty" }}>{m.title}</span>
+                    <span style={{ display: "flex", flexWrap: "wrap", gap: `0 ${SP.m}px`, ...T.meta, color: MUTED }}>
+                      <span>{m.team}</span>
+                      <span>
+                        Impact {m.impact}, effort {m.effort}
+                      </span>
+                    </span>
+                  </span>
+                  <span className="si-bd-mtime" style={{ ...T.meta, color: MUTED, whiteSpace: "nowrap", ...NUM }}>
+                    {m.timeToImpact}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
         </Card>
       </div>
-      <div className="si-bd-mlist">
-        {b.moves.map((m, i) => (
-          <MoveCard key={m.id} m={m} n={i + 1} on={sel === m.id} client={client} go={go} />
+      <div className="si-bd-mlist" id="si-bd-mcards">
+        {shown.map((m, i) => (
+          <MoveCard
+            key={m.id}
+            id={`si-move-${m.id}`}
+            className={`si-bd-move${sel === m.id ? " on" : ""}`}
+            n={i + 1}
+            title={m.title}
+            team={[m.team, ...(m.alsoTeams ?? [])].join(" + ")}
+            time={m.timeToImpact}
+            proof={m.proof}
+            gap={m.gap}
+            do={m.do}
+            outcome={m.outcome}
+            impact={m.impact}
+            effort={m.effort}
+            impactBasis={m.impactBasis}
+            nextStep={m.nextStep}
+            ask={askHref(client, m)}
+            seeData={{ label: "See the data", onClick: () => go(m.screen), ariaLabel: `See the data for: ${m.title}` }}
+          />
         ))}
       </div>
+      {hidden > 0 ? (
+        <Button light onClick={() => setAll((x) => !x)} ariaExpanded={all} ariaControls="si-bd-mcards" style={{ alignSelf: "flex-start" }}>
+          {all ? `Show the first ${OPEN_MOVES} only` : `Show moves ${OPEN_MOVES + 1} to ${b.moves.length}`}
+        </Button>
+      ) : null}
     </section>
   );
 }
@@ -684,33 +733,81 @@ export function Moves({ d, go }: { d: Dashboard; go: Go }) {
 // 6. What we'll track weekly
 // ---------------------------------------------------------------------------
 
-export function KpiStrip({ d, go }: { d: Dashboard; go: Go }) {
+const numOf = (s: string): number => {
+  const m = /-?[\d.,]+/.exec(s ?? "");
+  if (!m) return NaN;
+  let v = parseFloat(m[0].replace(/,/g, ""));
+  const tail = (s ?? "").slice(m.index + m[0].length).trim().charAt(0).toUpperCase();
+  if (tail === "K") v *= 1e3;
+  else if (tail === "M") v *= 1e6;
+  return v;
+};
+
+/** "41% (Whole Truth)" -> { value: "41%", who: "Whole Truth" }. */
+function splitBench(s: string): { value: string; who: string } {
+  const m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(s ?? "");
+  return m ? { value: m[1], who: m[2] } : { value: s ?? "", who: "" };
+}
+
+/** One KPI as a bullet row: your bar, a tick for the benchmark, and an outlined tick for the proposed target. */
+function KpiRow({ k, go }: { k: BoardView["kpis"][number]; go: Go }) {
   const theme = useTheme();
+  const bench = splitBench(k.leader);
+  const you = numOf(k.current);
+  const them = numOf(bench.value);
+  const target = k.target ? numOf(k.target) : NaN;
+  const max = Math.max(...[you, them, target].filter((x) => Number.isFinite(x)), 0) * 1.1 || 1;
+  const pct = (v: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
+  const tied = k.benchmarkLabel === "Level with" || (Number.isFinite(you) && you === them);
+  const benchWord = tied ? "Level with" : (k.benchmarkLabel ?? "Leader");
+  return (
+    <button type="button" className="si-bd-kpirow" onClick={() => go(k.screen)} aria-label={`${k.label}: you ${k.current}. ${benchWord} ${bench.who} ${bench.value}.${k.target ? ` Proposed target ${k.target}.` : ""}`}>
+      <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: SP.m, flexWrap: "wrap" }}>
+        <span className="si-bd-kpil" style={{ ...T.small, fontWeight: 600, color: INK }}>{k.label}</span>
+        <span style={{ ...T.title, fontWeight: 700, ...NUM }}>{k.current}</span>
+      </span>
+      {Number.isFinite(you) && Number.isFinite(them) ? (
+        <span aria-hidden="true" style={{ position: "relative", display: "block", height: 12, borderRadius: 6, background: "#F2F2F2" }}>
+          <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(you), minWidth: you > 0 ? 3 : 0, borderRadius: 6, background: theme.primary, boxShadow: `inset 0 0 0 1px ${INK}` }} />
+          <span style={{ position: "absolute", top: -3, bottom: -3, left: pct(them), width: 3, marginLeft: -1.5, borderRadius: 2, background: INK }} />
+          {Number.isFinite(target) ? <span style={{ position: "absolute", top: -3, bottom: -3, left: pct(target), width: 3, marginLeft: -1.5, borderRadius: 2, background: "#FFFFFF", boxShadow: `0 0 0 1.5px ${INK}` }} /> : null}
+        </span>
+      ) : null}
+      <span style={{ display: "flex", flexWrap: "wrap", gap: `0 ${SP.l}px`, ...T.meta, color: MUTED }}>
+        <span>
+          {benchWord} {bench.who ? `${bench.who} ` : ""}
+          <b style={{ color: INK, ...NUM }}>{bench.value}</b>
+        </span>
+        {k.target ? (
+          <span>
+            Proposed target <b style={{ color: INK, ...NUM }}>{k.target}</b>
+          </span>
+        ) : null}
+      </span>
+    </button>
+  );
+}
+
+export function KpiStrip({ d, go }: { d: Dashboard; go: Go }) {
   const b = d.board;
   if (!usable(b) || !b.kpis.length) return null;
+  const anyTarget = b.kpis.some((k) => k.target);
   return (
     <section style={SECTION} aria-labelledby="si-bd-kpi">
-      <SectionHead title={<span id="si-bd-kpi">What we&apos;ll track weekly</span>} sub="You vs the leader on each number. Every move above moves one of these." />
-      <div className="si-bd-kpi">
-        {b.kpis.map((k) => (
-          <button
-            key={k.label}
-            type="button"
-            className="si-card"
-            onClick={() => go(k.screen)}
-            style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", background: "#FFFFFF", border: `1px solid ${BORDER}`, borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs, borderTop: `4px solid ${theme.primary}` }}
-          >
-            <span style={LABEL}>{k.label}</span>
-            <span style={{ ...T.stat }}>{k.current}</span>
-            <span style={{ ...T.meta, color: MUTED }}>
-              Best rival <b style={{ color: INK }}>{k.leader}</b>
-            </span>
-          </button>
-        ))}
-      </div>
+      <SectionHead
+        title={<span id="si-bd-kpi">What we&apos;ll track weekly</span>}
+        sub={`Your bar against the benchmark tick${anyTarget ? " and an outlined tick for a proposed target (a target, not a forecast)" : ""}. Every move above moves one of these.`}
+      />
+      <Card pad="8px 24px 12px">
+        <div className="si-bd-kpi">
+          {b.kpis.map((k) => (
+            <KpiRow key={k.label} k={k} go={go} />
+          ))}
+        </div>
+      </Card>
       {b.notes.length ? (
         <details style={{ ...T.meta, color: MUTED }}>
-          <summary style={{ cursor: "pointer", fontWeight: 600 }}>How these are measured</summary>
+          <summary style={{ cursor: "pointer", fontWeight: 600, minHeight: 32, display: "flex", alignItems: "center" }}>How these are measured</summary>
           <ul style={{ margin: `${SP.s}px 0 0`, paddingLeft: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
             {b.notes.map((n) => (
               <li key={n}>{n}</li>
@@ -719,6 +816,124 @@ export function KpiStrip({ d, go }: { d: Dashboard; go: Go }) {
           </ul>
         </details>
       ) : null}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 7. Evidence strips: what you defend, if nothing changes, the biggest threat, white space
+// ---------------------------------------------------------------------------
+
+function FactList({ facts, go, tone }: { facts: BoardFact[]; go: Go; tone: "good" | "bad" }) {
+  const c = tone === "good" ? GOOD : BAD;
+  return (
+    <ul className="si-bd-facts" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+      {facts.map((f) => (
+        <li key={f.h} style={{ display: "flex", flexDirection: "column", gap: 4, padding: `${SP.m}px 0`, borderTop: `1px solid ${BORDER}`, minWidth: 0 }}>
+          <span style={{ display: "flex", gap: SP.s, alignItems: "baseline" }}>
+            <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, flex: "none", background: c, transform: "translateY(-1px)" }} />
+            <span style={{ ...T.body, fontWeight: 600, color: INK }}>{f.h}</span>
+          </span>
+          <span style={{ display: "flex", flexWrap: "wrap", gap: `0 ${SP.m}px`, paddingLeft: 16, ...T.meta, color: MUTED }}>
+            <span>{f.source}</span>
+            <button type="button" className="si-textlink" style={{ minHeight: 24, fontSize: 12 }} onClick={() => go(f.screen)}>
+              See the data
+            </button>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** "What you defend": the client's evidenced strengths, shown before the gaps. */
+export function Strengths({ d, go }: { d: Dashboard; go: Go }) {
+  const b = d.board;
+  if (!usable(b) || !b.strengths?.length) return null;
+  return (
+    <section style={SECTION} aria-labelledby="si-bd-def">
+      <SectionHead title={<span id="si-bd-def">What you defend</span>} sub="Where you already lead, each with its source." />
+      <FactList facts={b.strengths} go={go} tone="good" />
+    </section>
+  );
+}
+
+/** "If nothing changes": observed gaps that stay open. Facts with dates, no forecast. */
+export function Inaction({ d, go }: { d: Dashboard; go: Go }) {
+  const b = d.board;
+  if (!usable(b) || !b.inaction?.length) return null;
+  return (
+    <section style={SECTION} aria-labelledby="si-bd-inact">
+      <SectionHead title={<span id="si-bd-inact">If nothing changes</span>} sub={`${b.inaction.length === 1 ? "One gap stays" : `${b.inaction.length} gaps stay`} open. Observed, with dates; not a forecast.`} />
+      <FactList facts={b.inaction} go={go} tone="bad" />
+    </section>
+  );
+}
+
+/** The single biggest threat, picked by a stated rule; the implication stays a question. */
+export function Threat({ d }: { d: Dashboard }) {
+  const b = d.board;
+  const t = usable(b) ? b.threat : null;
+  if (!t) return null;
+  return (
+    <section style={SECTION} aria-labelledby="si-bd-threat">
+      <SectionHead title={<span id="si-bd-threat">The rival to watch</span>} sub={t.rule} />
+      <Card style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))", gap: SP.xl, alignItems: "start" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: SP.m, minWidth: 0 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: SP.s }}>
+            {t.logo ? <BrandLogo src={t.logo} size={32} alt="" /> : null}
+            <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: t.color }} />
+            <b style={{ ...T.title }}>{t.short}</b>
+          </span>
+          <p style={{ margin: 0, ...T.h2, fontSize: 20 }}>{t.h}</p>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: SP.m, minWidth: 0 }}>
+          <ul style={{ margin: 0, paddingLeft: SP.l, display: "flex", flexDirection: "column", gap: SP.xs, ...T.small }}>
+            {t.facts.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+          {t.question ? (
+            <p style={{ margin: 0, padding: `${SP.m}px 0 0`, borderTop: `1px solid ${BORDER}`, ...T.body, fontWeight: 600 }}>
+              <span style={{ ...LABEL, display: "block", marginBottom: 2 }}>The question for you</span>
+              {t.question}
+            </p>
+          ) : null}
+        </div>
+      </Card>
+    </section>
+  );
+}
+
+/** White space: searches where no tracked brand and no marketplace holds Google's top 3. */
+export function WhiteSpace({ d, go }: { d: Dashboard; go: Go }) {
+  const b = d.board;
+  const w = usable(b) ? b.whiteSpace : undefined;
+  if (!w || !w.keywords.length) return null;
+  const max = Math.max(1, ...w.keywords.map((k) => k.volume));
+  return (
+    <section style={SECTION} aria-labelledby="si-bd-ws">
+      <SectionHead title={<span id="si-bd-ws">Open searches nobody owns</span>} sub={`${w.volumeLabel} searches a month. ${w.rule}`}>
+        <LinkBtn onClick={() => go("seo")}>See every keyword</LinkBtn>
+      </SectionHead>
+      <Card>
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }}>
+          {w.keywords.map((k, i) => (
+            <li key={k.keyword} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 64px", gap: SP.s, alignItems: "center", padding: `${SP.s}px 0`, borderTop: i ? `1px solid ${BORDER}` : undefined }}>
+              <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                <span style={{ display: "flex", alignItems: "baseline", gap: SP.s, minWidth: 0, flexWrap: "wrap" }}>
+                  <span style={{ ...T.body, fontWeight: 700 }}>{k.keyword}</span>
+                  {k.holders.length ? <span style={{ ...T.meta, color: MUTED, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Top 3 today: {k.holders.join(", ")}</span> : null}
+                </span>
+                <span style={{ height: 8, borderRadius: 4, background: "#F2F2F2", overflow: "hidden" }}>
+                  <span style={{ display: "block", height: "100%", width: `${(k.volume / max) * 100}%`, background: "#9A9A9A" }} />
+                </span>
+              </span>
+              <span style={{ ...T.title, fontWeight: 700, textAlign: "right", ...NUM }}>{k.volumeLabel}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
     </section>
   );
 }

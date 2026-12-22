@@ -231,7 +231,7 @@ export default function ContentScreen({ d, go, open, initial }: ScreenProps) {
                   />
                 ) : (
                   <span style={{ display: "block", height: 10, background: "#F2F2F2", borderRadius: 5 }}>
-                    <span style={{ display: "block", height: 10, borderRadius: 5, background: isClient ? theme.accent : INK, width: t.w }} />
+                    <span style={{ display: "block", height: 10, borderRadius: 5, background: isClient ? theme.primary : INK, width: t.w }} />
                   </span>
                 )}
               </div>

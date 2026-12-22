@@ -208,7 +208,7 @@ export default function DetailModal({
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={sel.image} alt={sel.title} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+            <img width={400} height={500} src={sel.image} alt={sel.title} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
             {sel.isVideo ? (
               <span
                 aria-hidden="true"
@@ -361,7 +361,7 @@ export default function DetailModal({
                       style={{ all: "unset", cursor: "pointer", display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <img width={400} height={500}
                         src={c.image}
                         alt=""
                         loading="lazy"

@@ -94,7 +94,7 @@ export default function ShotWall({ site }: { site: SiteView }) {
                       aspectRatio: dev === "desk" ? "1280 / 800" : "390 / 844",
                       borderRadius: R.m,
                       border: `1px dashed #BDBDBD`,
-                      background: "repeating-linear-gradient(135deg, #F6F6F6 0 10px, #EFEFEF 10px 20px)",
+                      background: "#F3F2EE",
                       display: "flex",
                       flexDirection: "column",
                       alignItems: "center",
@@ -130,7 +130,7 @@ export default function ShotWall({ site }: { site: SiteView }) {
                     }}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <img width={400} height={500}
                       src={s.fold}
                       alt=""
                       loading="lazy"
@@ -181,7 +181,7 @@ export default function ShotWall({ site }: { site: SiteView }) {
         open={sel !== null}
         onClose={close}
         title={sel ? `${sel.short}: ${sel.pageLabel}` : ""}
-        sub={sel ? `${sel.device === "desk" ? "Desktop" : "Mobile"} · ${sel.url}` : ""}
+        sub={sel ? `${sel.device === "desk" ? "Desktop" : "Mobile"}, ${sel.url}` : ""}
         src={sel?.full ?? sel?.fold ?? null}
         device={sel?.device ?? "desk"}
       />

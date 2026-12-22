@@ -31,7 +31,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
-import type { BrandRef, Insight, Leg, Seg } from "@/lib/model/dashboard";
+import type { BrandRef, Dashboard, Insight, Leg, Seg } from "@/lib/model/dashboard";
 
 // ---------- colours ----------
 
@@ -49,8 +49,13 @@ export const BAD = "#B42318";
 export const BAD_BG = "#FDECEC";
 /** Muted text on the ink panels and sidebar. */
 export const MUTED_ON_DARK = "#A3A3A3";
-/** Categorical chart series (format, destination, category, tier). Never the client colours, never ORANGE. */
-export const SERIES = ["#2F4B7C", "#4C9A8F", "#E0A43A", "#8C6BB1", "#9AA5B1", "#C76B4E"] as const;
+/**
+ * Categorical chart series (format, destination, category, tier). Low-chroma
+ * and kept apart from the rival brand hues (lib/insights/palette.ts), so a
+ * colour never means both "a brand" and "a format". Never the client colours,
+ * never ORANGE.
+ */
+export const SERIES = ["#3E4A56", "#8FA3A0", "#D4A64A", "#9C8DA8", "#BFC3C7", "#A6876F"] as const;
 
 /** Client brand colours (d.client.colors). Shell provides them; defaults match the demo prototype. */
 export interface Theme {
@@ -61,6 +66,18 @@ export const DEFAULT_THEME: Theme = { primary: "#F8E800", accent: "#F80060" };
 export const ThemeContext = createContext<Theme>(DEFAULT_THEME);
 export function useTheme(): Theme {
   return useContext(ThemeContext);
+}
+
+/**
+ * A rival's fixed hue, read from the board's brand series (the same colour the
+ * Overview charts use), so one brand keeps one colour on every tab. Falls back
+ * to INK when the board carries no series for that brand.
+ */
+export function brandHue(d: Pick<Dashboard, "board">, brand: string, fallback: string = INK): string {
+  const ms = d.board?.marketShare;
+  const all = [...(ms?.sovVsSos ?? []), ...(ms?.shareOfSearch?.cells ?? []), ...(ms?.shareOfAI?.cells ?? [])];
+  const hit = all.find((x) => x.brand === brand || x.short === brand);
+  return hit && !hit.me ? hit.color : fallback;
 }
 
 // ---------- type, spacing, radii ----------
@@ -303,18 +320,19 @@ export function StatTile({
       )}
     >
       <span style={{ ...LABEL, color: dark ? MUTED_ON_DARK : MUTED }}>{label}</span>
-      <span style={{ ...T.stat, color: dark ? "#FFFFFF" : INK }}>{value}</span>
+      <span style={{ ...T.stat, color: dark ? "#FFFFFF" : INK, overflowWrap: "anywhere" }}>{value}</span>
       {sub ? <span style={{ ...T.meta, fontWeight: 600, color: sc }}>{sub}</span> : null}
     </div>
   );
 }
 
 /** Auto-fit grid for stat tiles (columns of at least `min` px). */
-export function StatGrid({ children, min = 170, style }: { children: ReactNode; min?: number; style?: CSSProperties }) {
+export function StatGrid({ children, min = 170, style, className }: { children: ReactNode; min?: number; style?: CSSProperties; className?: string }) {
   return (
     <div
+      className={className}
       style={sx(
-        { display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(min(${min}px, 100%), 1fr))`, gap: SP.m },
+        { display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(min(${min}px, calc(50% - ${SP.m / 2}px)), 1fr))`, gap: SP.m },
         style,
       )}
     >
@@ -434,7 +452,10 @@ export function SegTabs<K extends string>({
       style={{
         display: "inline-flex",
         alignSelf: "flex-start",
-        flexWrap: "wrap",
+        flexWrap: "nowrap",
+        maxWidth: "100%",
+        overflowX: "auto",
+        scrollbarWidth: "none",
         gap: SP.xs,
         padding: SP.xs,
         borderRadius: R.pill,
@@ -462,7 +483,9 @@ export function SegTabs<K extends string>({
               ...T.small,
               fontWeight: 600,
               minHeight: 36,
-              padding: o.logo ? "4px 16px 4px 8px" : "8px 16px",
+              padding: o.logo ? "4px 14px 4px 8px" : "8px 14px",
+              flex: "none",
+              whiteSpace: "nowrap",
               borderRadius: R.pill,
               display: "inline-flex",
               alignItems: "center",
@@ -609,15 +632,13 @@ export function InsightGrid({ items, min }: { items: Insight[]; min?: number }) 
       }
     >
       {items.map((x, i) => {
-        const tag = INSIGHT_TAG[insightTone(x.c, theme)];
+        const tone = insightTone(x.c, theme);
+        const tag = INSIGHT_TAG[tone];
         return (
           <div key={i} style={sx(CARD, { padding: SP.l, display: "flex", flexDirection: "column", gap: SP.s })}>
-            <span style={{ display: "flex", alignItems: "center", gap: SP.s }}>
-              <span aria-hidden="true" style={{ width: 24, height: 6, borderRadius: 3, background: tag.bar }} />
-              <span style={{ ...T.meta, fontWeight: 600, padding: "0 8px", borderRadius: R.pill, background: tag.bg, color: tag.fg }}>
-                {tag.t}
-              </span>
-            </span>
+            {tone === "note" ? null : (
+              <span style={{ alignSelf: "flex-start", ...T.meta, fontWeight: 600, padding: "0 8px", borderRadius: R.pill, background: tag.bg, color: tag.fg }}>{tag.t}</span>
+            )}
             <H3>{x.h}</H3>
             <span style={{ ...T.body, color: "#4A4A4A" }}>{x.p}</span>
           </div>
@@ -658,7 +679,7 @@ export function Legend({ items }: { items: Leg[] }) {
       {items.map((l, i) => (
         <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}>
           <span aria-hidden="true" style={sx({ width: 10, height: 10, borderRadius: 3, flex: "none" }, l.c)} />
-          {l.k}
+          {l.k.replace(/ · /g, ", ")}
         </span>
       ))}
     </div>

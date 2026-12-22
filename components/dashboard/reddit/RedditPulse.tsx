@@ -42,7 +42,7 @@ const RISK: Record<string, { bg: string; fg: string; bar: string }> = {
 };
 
 const netColor = (n: number) => (n <= -15 ? BAD : n >= 15 ? GOOD : "#7A4B00");
-const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : String(n));
 const chip = (bg: string, fg: string): CSSProperties => ({ display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: R.pill, background: bg, color: fg, ...T.meta, fontWeight: 700, whiteSpace: "nowrap" });
 
 function UpArrow({ size = 14, color = "currentColor" }: { size?: number; color?: string }) {
@@ -107,7 +107,7 @@ export function ReputationRisk({ d, go }: { d: Dashboard; go: Go }) {
   return (
     <section aria-labelledby="si-ov-rep">
       <style>{CSS}</style>
-      <Card pad={SP.l} style={{ borderLeft: `6px solid ${k.bar}` }}>
+      <Card pad={SP.l} style={{ borderColor: k.bar }}>
         <div className="si-rd-risk">
           <div style={{ display: "flex", flexDirection: "column", gap: SP.xs, minWidth: 0 }}>
             <span style={{ display: "flex", alignItems: "center", gap: SP.s, flexWrap: "wrap" }}>
@@ -160,18 +160,22 @@ export function ReputationRisk({ d, go }: { d: Dashboard; go: Go }) {
 
 function QuoteCard({ q, theme }: { q: RedditQuote; theme: string }) {
   return (
-    <Card as="article" pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.s, minWidth: 0, borderTop: `4px solid ${SENT_DOT[q.sentiment] ?? INK}` }}>
+    <Card as="article" pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.s, minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: SP.s, flexWrap: "wrap" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 4, ...T.title, fontWeight: 700, ...NUM }}>
           <UpArrow /> {q.upvotesLabel}
         </span>
         <span style={chip("#F2F2F2", INK)}>{theme}</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, ...T.meta, fontWeight: 600, color: MUTED, textTransform: "capitalize" }}>
+          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: SENT_DOT[q.sentiment] ?? INK }} />
+          {q.sentiment}
+        </span>
       </div>
       <blockquote style={{ margin: 0, ...T.body, color: INK, overflowWrap: "anywhere" }}>“{q.text}”</blockquote>
       <span style={{ flex: 1 }} />
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${SP.xs}px ${SP.m}px` }}>
         <span style={{ ...T.meta, color: MUTED }}>
-          {q.community} · {q.date}
+          {q.community}, {q.date}
         </span>
         <span style={{ flex: "1 1 auto" }} />
         <ExtLink href={q.url} label={`Open thread on Reddit: ${q.text.slice(0, 60)}`}>
@@ -286,7 +290,7 @@ export function RedditPulse({ d }: { d: Dashboard }) {
               </a>
               <span style={{ display: "flex", flexWrap: "wrap", gap: `2px ${SP.s}px`, alignItems: "center", ...T.meta, color: MUTED }}>
                 <span>
-                  {t.community} · {t.date}
+                  {t.community}, {t.date}
                 </span>
                 {t.themes.map((th) => (
                   <span key={th} style={chip("#F2F2F2", INK)}>

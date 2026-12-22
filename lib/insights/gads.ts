@@ -557,14 +557,16 @@ function buildInsightsActions(
     });
     const lastStop = stopped.map((r) => iso(r.last_shown)).sort().at(-1);
     actions.push({
-      title: stopped.length ? "Switch your proven ads back on, always-on" : "Run an always-on Search campaign",
+      title: stopped.length ? `Turn your ${plural(stopped.length, "long-running Google ad")} back on` : "Run an always-on Search campaign",
       why: stopped.length
         ? `${plural(stopped.length, "ad")} that ran ${ALWAYS_ON_DAYS}+ days stopped${lastStop ? ` (last on ${dayMonYear(lastStop)})` : ""}; ${liveLead.b.short} keeps ${liveLead.totals.live} live.`
         : `${short} has ${t.live} live vs ${liveLead.totals.live} for ${liveLead.b.short}.`,
-      do: "Re-enable the longest-served creatives on brand + category keywords with a steady daily budget",
-      outcome: "Your own brand searches stop leaking to rivals' ads, and category clicks resume",
+      do: "Re-enable the longest-served creatives on brand and category keywords with a steady daily budget.",
+      outcome: `Your ads show again on brand and category searches. Live ads re-counted in the Transparency Center next week (you ${t.live} today).`,
       effort: "low",
       impact: "high",
+      proof: { label: "Google ads live in the last 7 days", them: String(liveLead.totals.live), us: String(t.live), leader: liveLead.b.short },
+      topic: stopped.length ? "gads:reenable" : "gads:always-on",
     });
   }
 
@@ -579,10 +581,12 @@ function buildInsightsActions(
     actions.push({
       title: "Cut 3 short YouTube edits from existing reels",
       why: `${vidLead.b.short} has ${vidLead.totals.byFormat[2].n} video creatives; ${short} has ${t.byFormat[2].n}.`,
-      do: "Re-use top Instagram reels as 6-15 s YouTube / Shorts ads with a product end card",
-      outcome: "Cheap reach on YouTube and fresh assets for Performance Max-style campaigns",
+      do: "Re-use top Instagram reels as 6-15 s YouTube and Shorts ads with a product end card.",
+      outcome: "Video creatives in the Transparency Center sample, re-counted next week; fresh assets for Performance Max-style campaigns.",
       effort: "medium",
       impact: "medium",
+      proof: { label: "Video creatives in the Google sample", them: String(vidLead.totals.byFormat[2].n), us: String(t.byFormat[2].n), leader: vidLead.b.short },
+      topic: "gads:video",
     });
   }
 
@@ -624,6 +628,8 @@ function buildInsightsActions(
       outcome: def.outcome,
       effort: "low",
       impact: "medium",
+      proof: { label: `Google ads using "${g.th.label}"`, them: `${g.best.pct}%`, us: `${meTheme(g.th).pct}%`, leader: g.best.short },
+      topic: g.th.k === "proof" || /test|certif/i.test(g.th.label) ? "proof:lab-tests" : `gads:hook:${g.th.k}`,
     });
   }
   if (owned.length) {
@@ -641,6 +647,8 @@ function buildInsightsActions(
       outcome: def.outcome,
       effort: "low",
       impact: "medium",
+      proof: { label: `Google ads using "${th.label}"`, them: "0", us: String(meTheme(th).n), leader: "" },
+      topic: `gads:hook:${th.k}`,
     });
   }
   if (unused.length) {
@@ -655,18 +663,20 @@ function buildInsightsActions(
   for (const a of absent) {
     insights.push({
       h: `${a.b.short}: 0 Google ads found`,
-      p: `Not on Search, YouTube or Shopping in the Transparency Center. Its brand and category searches are uncontested.`,
+      p: `No ads seen under Search, YouTube or Shopping in the Transparency Center sample, ${dayMonYear(asOf)}.`,
       c: accent,
     });
   }
   if (absent.length) {
     actions.push({
       title: `Bid on ${andList(absent.map((a) => a.b.short))} category searches`,
-      why: `${andList(absent.map((a) => a.b.short))} ${absent.length === 1 ? "runs" : "run"} no Google ads, so ${absent.length === 1 ? "its" : "their"} shoppers see rivals first.`,
-      do: "Add a conquest ad group on their product + category terms (within trademark policy) with your price and COD",
-      outcome: "Low-cost clicks from shoppers looking for a similar product",
+      why: `No Google ads from ${andList(absent.map((a) => a.b.short))} seen in the Transparency Center sample.`,
+      do: "Add a conquest ad group on their product and category terms (within trademark policy) with your price and COD.",
+      outcome: "Your ads on searches where no ad from them was seen; impression share checked in Google Ads after two weeks.",
       effort: "low",
       impact: "medium",
+      proof: { label: "Google ads in sample", them: "0", us: String(t.n), leader: absent[0].b.short },
+      topic: "gads:conquest",
     });
   }
 

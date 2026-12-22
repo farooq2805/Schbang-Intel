@@ -16,7 +16,7 @@ function BrandCell({ logo, short, me, blocked, score }: { logo: string; short: s
       <span style={{ display: "flex", flexDirection: "column" }}>
         <span style={{ ...T.small, fontWeight: me ? 700 : 600 }}>{short}</span>
         {blocked ? (
-          <span style={{ ...T.meta, color: MUTED }}>Blocked (HTTP 403)</span>
+          <span style={{ ...T.meta, color: MUTED }}>Site blocked our check</span>
         ) : score ? (
           <span style={{ ...T.meta, ...NUM, color: MUTED }}>{score}</span>
         ) : null}
@@ -91,10 +91,10 @@ export function TechMatrix({ m }: { m: CheckMatrix }) {
                         ...T.meta,
                         color: MUTED,
                         textAlign: "center",
-                        background: "repeating-linear-gradient(135deg, #FAFAFA 0 8px, #F3F3F3 8px 16px)",
+                        background: "#F6F5F2",
                       }}
                     >
-                      Site blocks automated fetches (HTTP 403): not readable
+                      Site blocked our check (HTTP 403), so not read
                     </td>
                   ) : (
                     r.cells.map((c, i) => (
@@ -182,17 +182,17 @@ export function SchemaGrid({ m }: { m: SchemaMatrix }) {
                       ...T.meta,
                       color: MUTED,
                       textAlign: "center",
-                      background: "repeating-linear-gradient(135deg, #FAFAFA 0 8px, #F3F3F3 8px 16px)",
+                      background: "#F6F5F2",
                     }}
                   >
-                    Blocked: not readable
+                    Site blocked our check (HTTP 403), so not read
                   </td>
                 ) : (
                   r.has.map((h, i) => (
                     <td key={m.types[i]} style={{ ...TD, textAlign: "center" }}>
                       <span
                         role="img"
-                        aria-label={`${m.types[i]}: ${h ? "present" : "absent"}`}
+                        aria-label={`${m.types[i]}: ${h ? "found" : "not found"}`}
                         style={{
                           display: "inline-block",
                           width: 16,

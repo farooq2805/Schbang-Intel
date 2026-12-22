@@ -19,6 +19,8 @@ import { sortedBrands } from "./competitors";
 import { dayMon, kfmt, median } from "./format";
 import { brandColorMap } from "./palette";
 
+const possessive = (s: string) => (/s$/i.test(s) ? `${s}'` : `${s}'s`);
+
 /**
  * This week on Instagram (Content screen): every format (reels, carousels,
  * images), collabs counted apart, and stories live at capture, brand vs brand,
@@ -75,11 +77,26 @@ export function wowPct(cur: number, prev: number): number | null {
 export function wowLabelOf(cur: number, prev: number): string {
   const v = wowPct(cur, prev);
   if (v === null) return cur > 0 ? "new" : "n/a";
-  if (v >= 200) return `${Math.round((cur / prev) * 10) / 10}x`;
+  if (v >= 200) return `${Math.round((cur / prev) * 10) / 10}×`;
   return `${v > 0 ? "+" : ""}${v}%`;
 }
 
-function numbers(own: IgWeekPostRow[], collabs: IgWeekPostRow[], followers: number | null): WeekNumbers {
+/** Likes per comment above this (comments under 0.1% of likes) plus 20x+ the brand's median: unusual. */
+const UNUSUAL_MULTIPLE = 20;
+const UNUSUAL_COMMENT_RATIO = 0.001;
+
+/**
+ * A post whose likes run far above its comments and far above the brand's
+ * own median. Public data cannot show why (a paid boost is not visible), so it
+ * is set aside from rankings and kept as a creative to study.
+ */
+export function isUnusual(p: Pick<IgWeekPostRow, "likes" | "comments">, med: number): boolean {
+  const likes = p.likes ?? 0;
+  if (!(likes > 0) || !(med > 0)) return false;
+  return (likes + p.comments) / med >= UNUSUAL_MULTIPLE && p.comments / likes < UNUSUAL_COMMENT_RATIO;
+}
+
+function numbers(own: IgWeekPostRow[], collabs: IgWeekPostRow[], followers: number | null, med = 0): WeekNumbers {
   const byFormat: Record<WeekFormatKey, number> = { reel: 0, carousel: 0, image: 0 };
   for (const p of own) byFormat[p.format]++;
   const eng = own.reduce((a, p) => a + postEng(p), 0);
@@ -93,6 +110,8 @@ function numbers(own: IgWeekPostRow[], collabs: IgWeekPostRow[], followers: numb
     plays,
     avgEng,
     engPer1k: avgEng !== null && followers ? r2((avgEng / followers) * 1000) : null,
+    engClean: own.filter((p) => !isUnusual(p, med)).reduce((a, p) => a + postEng(p), 0),
+    unusual: own.filter((p) => isUnusual(p, med)).length,
   };
 }
 
@@ -129,9 +148,10 @@ function postView(p: IgWeekPostRow, s: Ser, med: number, followers: number | nul
     eng,
     engPer1k: followers ? r2((eng / followers) * 1000) : null,
     multiple,
-    multipleLabel: multiple !== null ? `${multiple >= 10 ? Math.round(multiple) : multiple}x median` : "n/a",
+    multipleLabel: multiple !== null ? `${multiple >= 10 ? Math.round(multiple) : multiple}× median` : "n/a",
     metricLabel,
     text: p.caption,
+    unusual: !p.is_collab && isUnusual(p, med),
   };
 }
 
@@ -220,8 +240,8 @@ export function buildWeek(ds: Dataset): WeekView {
     const med = median(own.map(postEng));
     const tw = mine.filter((p) => inWin(p.posted_at, thisWeek));
     const lw = mine.filter((p) => inWin(p.posted_at, lastWeek));
-    const twN = numbers(tw.filter((p) => !p.is_collab), tw.filter((p) => p.is_collab), followers);
-    const lwN = numbers(lw.filter((p) => !p.is_collab), lw.filter((p) => p.is_collab), followers);
+    const twN = numbers(tw.filter((p) => !p.is_collab), tw.filter((p) => p.is_collab), followers, med);
+    const lwN = numbers(lw.filter((p) => !p.is_collab), lw.filter((p) => p.is_collab), followers, med);
     for (const p of tw) postViews.push(postView(p, s, med, followers, true));
     // best format this week by average engagement on own posts
     let bestFormat: WeekFormatKey | null = null;
@@ -262,10 +282,11 @@ export function buildWeek(ds: Dataset): WeekView {
     };
   });
 
-  // rank: own engagement this week, then own posts, then display order
-  const ranked = [...stats].sort((a, b) => b.thisWeek.eng - a.thisWeek.eng || b.thisWeek.posts - a.thisWeek.posts);
+  // rank: own engagement this week without unusual posts, then own posts, then display order
+  const clean = (s: { thisWeek: WeekNumbers }) => s.thisWeek.engClean ?? s.thisWeek.eng;
+  const ranked = [...stats].sort((a, b) => clean(b) - clean(a) || b.thisWeek.posts - a.thisWeek.posts);
   ranked.forEach((s, i) => (s.rank = i + 1));
-  const totalEng = stats.reduce((a, s) => a + s.thisWeek.eng, 0);
+  const totalEng = stats.reduce((a, s) => a + clean(s), 0);
   const share = (eng: number) => (totalEng > 0 ? Math.round((eng / totalEng) * 100) : 0);
 
   postViews.sort((a, b) => (a.postedAt < b.postedAt ? 1 : a.postedAt > b.postedAt ? -1 : 0));
@@ -274,20 +295,20 @@ export function buildWeek(ds: Dataset): WeekView {
   const nameToId = new Map(ser.map((s) => [s.brand, s.id]));
   const bestPostOf = (id: string, ownOnly = true) =>
     postViews
-      .filter((p) => nameToId.get(p.brand) === id && (!ownOnly || !p.collab))
+      .filter((p) => nameToId.get(p.brand) === id && (!ownOnly || !p.collab) && !p.unusual)
       .sort((a, b) => b.eng - a.eng)[0] ?? null;
 
   // ---- dominant ----
   const top = ranked[0];
   let dominant: WeekDominant | null = null;
-  if (top && top.thisWeek.eng > 0) {
+  if (top && clean(top) > 0) {
     const post = bestPostOf(top.id);
-    const sh = share(top.thisWeek.eng);
-    const bits = [`${sh}% of this week's engagement (${kfmt(top.thisWeek.eng)}) from ${top.thisWeek.posts} own post${top.thisWeek.posts === 1 ? "" : "s"}`];
+    const sh = share(clean(top));
+    const bits = [`${sh}% of this week's engagement (${kfmt(clean(top))}) from ${top.thisWeek.posts} own post${top.thisWeek.posts === 1 ? "" : "s"}`];
     if (post) bits.push(`best: a ${post.formatLabel.toLowerCase()} with ${post.metricLabel}${post.multiple !== null && post.multiple >= 2 ? `, engagement ${post.multipleLabel.replace(" median", "")} the brand's median` : ""}`);
     const st: Metric[] = [
       { l: "Share of engagement", v: `${sh}%` },
-      { l: "Engagement", v: kfmt(top.thisWeek.eng) },
+      { l: "Engagement", v: kfmt(clean(top)) },
       { l: "Own posts", v: String(top.thisWeek.posts) },
     ];
     if (top.thisWeek.plays > 0) st.push({ l: "Reel plays", v: kfmt(top.thisWeek.plays) });
@@ -355,11 +376,19 @@ export function buildWeek(ds: Dataset): WeekView {
   if (dominant && top) {
     const p = dominant.post;
     insights.push({
-      h: top.me ? `${top.short} led the week` : `${top.short} took ${share(top.thisWeek.eng)}% of the week's engagement`,
+      h: top.me ? `${top.short} led the week` : `${top.short} took ${share(clean(top))}% of the week's engagement`,
       p: p
-        ? `Its top ${p.formatLabel.toLowerCase()} (${p.dayLabel}) drew ${p.metricLabel}${p.multiple !== null ? `; engagement ${p.multipleLabel.replace(" median", "")} the brand's median` : ""}. ${client.short} got ${share(cs.thisWeek.eng)}%.`
-        : `${client.short} got ${share(cs.thisWeek.eng)}%.`,
+        ? `Its top ${p.formatLabel.toLowerCase()} (${p.dayLabel}) drew ${p.metricLabel}${p.multiple !== null ? `; engagement ${p.multipleLabel.replace(" median", "")} the brand's median` : ""}. ${client.short} got ${share(clean(cs))}%.`
+        : `${client.short} got ${share(clean(cs))}%.`,
       c: top.me ? GOOD : BAD,
+    });
+  }
+  const odd = postViews.filter((p) => p.unusual).sort((a, b) => b.eng - a.eng)[0];
+  if (odd) {
+    insights.push({
+      h: `One ${odd.short} ${FORMAT_ONE[odd.format].toLowerCase()} drew ${kfmt(odd.likes ?? 0)} likes and ${odd.comments} comments`,
+      p: `${odd.multipleLabel.replace(" median", "")} the brand's median, with likes far above comments. Public data does not show why, so it is left out of the ranking. Worth studying as a creative.`,
+      c: WATCH,
     });
   }
   const mostPosts = [...stats].sort((a, b) => b.thisWeek.posts - a.thisWeek.posts)[0];
@@ -398,7 +427,7 @@ export function buildWeek(ds: Dataset): WeekView {
     });
   }
   insights.push({
-    h: `You: ${cs.thisWeek.posts} posts, ${kfmt(cs.thisWeek.eng)} engagement (${cs.wowLabel.eng} WoW)`,
+    h: `You: ${cs.thisWeek.posts} posts, ${kfmt(cs.thisWeek.eng)} likes + comments (${cs.wowLabel.eng} vs last week)`,
     p: `Rank ${cs.rank} of ${stats.length}. ${cs.thisWeek.collabs} collab${cs.thisWeek.collabs === 1 ? "" : "s"} added ${kfmt(cs.collabEng)} more.`,
     c: ACCENT,
   });
@@ -415,6 +444,8 @@ export function buildWeek(ds: Dataset): WeekView {
       outcome: "More likes and comments per post than the current mix, measured next week on this screen.",
       effort: "low",
       impact: "medium",
+      topic: `ig:format:${k}`,
+      proof: { label: `${FORMAT_LABEL[k]} posted ${thisWeek.label}`, them: lead ? String(lead.thisWeek.byFormat[k]) : "", us: String(cs.thisWeek.byFormat[k]), leader: lead?.short ?? "" },
     });
   }
   if (storyLeader && storyLeader.n >= cs.stories + 3) {
@@ -423,20 +454,24 @@ export function buildWeek(ds: Dataset): WeekView {
       title: "Run a daily story sequence",
       why: `${storyLeader.short} had ${storyLeader.n} stories live (${storyLeader.cadenceLabel}); you had ${cs.stories}.${interactive.length ? ` ${interactive.map((b) => b.short).join(", ")} used poll or question stickers.` : ""}`,
       do: "Post 4–6 frames a day: reshare the day's post, add a poll or question sticker and one link sticker to the shop.",
-      outcome: "More daily touchpoints with followers and a direct path to the shop; track link taps in Instagram Insights.",
+      outcome: `Stories live, re-counted here weekly: you ${cs.stories}, ${storyLeader.short} ${storyLeader.n} today. Track link taps in Instagram Insights.`,
       effort: "low",
-      impact: "medium",
+      impact: "low",
+      topic: "stories:cadence",
+      proof: { label: "Stories live at capture", them: String(storyLeader.n), us: String(cs.stories), leader: storyLeader.short },
     });
   }
   const bigOut = outliers.find((p) => !p.me && p.multiple !== null && p.multiple >= 3);
   if (bigOut) {
     actions.push({
-      title: `Deconstruct ${bigOut.short}'s ${bigOut.multipleLabel} ${FORMAT_ONE[bigOut.format].toLowerCase()}`,
-      why: `${bigOut.dayLabel}: ${bigOut.metricLabel}, ${kfmt(bigOut.eng)} likes + comments${bigOut.collab ? " (a collab post)" : ""}.`,
+      title: `Study ${possessive(bigOut.short)} ${bigOut.multipleLabel} ${FORMAT_ONE[bigOut.format].toLowerCase()}`,
+      why: `${bigOut.dayLabel}: ${bigOut.metricLabel}, ${kfmt(bigOut.eng)} likes + comments${bigOut.collab ? " (a collab post)" : ""}${bigOut.unusual ? "; likes far above comments, so treat it as one creative, not a trend" : ""}.`,
       do: "Note its hook, length, audio and offer, then brief one test post in the same pattern for next week.",
       outcome: "A test of whether that pattern lifts your posts above your own median; compare on this screen next week.",
-      effort: "medium",
-      impact: "high",
+      effort: "low",
+      impact: "medium",
+      topic: `ig:outlier:${bigOut.short}`,
+      proof: { label: "Likes + comments vs the brand's own median", them: bigOut.multipleLabel, us: cs.medianEng > 0 ? `${kfmt(cs.medianEng)} your median` : "", leader: bigOut.short },
     });
   }
   const collabLead = [...stats].filter((s) => !s.me).sort((a, b) => b.thisWeek.collabs - a.thisWeek.collabs)[0];
@@ -445,9 +480,11 @@ export function buildWeek(ds: Dataset): WeekView {
       title: "Add one creator collab a week",
       why: `${collabLead.short} appeared in ${collabLead.thisWeek.collabs} collab posts this week; you had ${cs.thisWeek.collabs}.`,
       do: "Co-author one post a week with a creator or partner account so it shows on both profiles.",
-      outcome: "Reach into the partner's followers on top of your own.",
+      outcome: "Collab posts on this screen next week, with the partner's plays counted apart from your own.",
       effort: "medium",
       impact: "medium",
+      topic: "ig:collab",
+      proof: { label: `Collab posts ${thisWeek.label}`, them: String(collabLead.thisWeek.collabs), us: String(cs.thisWeek.collabs), leader: collabLead.short },
     });
   }
 
@@ -455,7 +492,7 @@ export function buildWeek(ds: Dataset): WeekView {
   const headline = dominant
     ? {
         title: top.me ? `${client.short} won the week on Instagram` : `${top.short} won the week on Instagram`,
-        body: `${share(top.thisWeek.eng)}% of own-post engagement in ${thisWeek.label}. ${client.short}: ${share(cs.thisWeek.eng)}%, rank ${cs.rank} of ${stats.length}.`,
+        body: `${share(clean(top))}% of own-post engagement in ${thisWeek.label}. ${client.short}: ${share(clean(cs))}%, rank ${cs.rank} of ${stats.length}.${odd ? ` One unusual ${odd.short} post is left out.` : ""}`,
       }
     : { title: "A quiet week on Instagram", body: `No own-post engagement recorded in ${thisWeek.label}.` };
 
@@ -474,7 +511,7 @@ export function buildWeek(ds: Dataset): WeekView {
     thisWeek,
     lastWeek,
     headline,
-    rankBasis: "Ranked by likes + comments on own posts this week (collabs shown apart).",
+    rankBasis: "Ranked by likes + comments on own posts this week (collabs shown apart). Posts with likes far above comments and 20×+ the brand's median are left out of the ranking and flagged.",
     brands: stats.map(({ id: _id, medianEng: _m, ...s }) => {
       void _id;
       void _m;

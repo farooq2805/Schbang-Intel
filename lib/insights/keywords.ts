@@ -358,7 +358,7 @@ export function buildKeywords(ds: Dataset): KeywordView {
         clientRank: r.clientRank,
         why,
         do: doText,
-        outcome: `A top-3 result on a ${r.volumeLabel}/month search. The top three take most clicks, so this is free traffic that ${cShort} now leaves to others.`,
+        outcome: `A top-3 result on a ${r.volumeLabel}/month search, checked on the next page-one capture. The top three get most clicks (benchmark CTR, an estimate).`,
       };
     });
 
@@ -390,7 +390,7 @@ export function buildKeywords(ds: Dataset): KeywordView {
       lead.me
         ? { h: `${cShort} leads branded search: ${me.volumeLabel}/month`, p: `${me.share}% of all branded searches across the tracked brands.`, c: "#0B5A23" }
         : {
-            h: `${lead.short} gets ${lead.volume && me.volume ? `${(lead.volume / me.volume).toFixed(1)}x` : "more"} ${cShort}'s branded searches`,
+            h: `${lead.short} gets ${lead.volume && me.volume ? `${(lead.volume / me.volume).toFixed(1)}×` : "more"} ${cShort}'s branded searches`,
             p: `${lead.short} ${lead.volumeLabel}/month vs ${cShort} ${me.volumeLabel} (#${me.rank} of ${brandDemand.length}). Branded search is an awareness proxy.`,
             c: "#B42318",
           },
@@ -417,32 +417,41 @@ export function buildKeywords(ds: Dataset): KeywordView {
 
   const actions: Action[] = [];
   const o1 = opportunities[0];
-  if (o1)
+  if (o1) {
+    const o1Row = rows.find((r) => r.keyword === o1.keyword);
+    const brandHeld = !!o1Row?.top3.some((t) => t.short);
     actions.push({
-      title: `Win "${o1.keyword}" (${o1.volumeLabel}/month)`,
-      why: o1.why,
-      do: o1.do,
+      title: brandHeld ? `Rank top 3 for "${o1.keyword}" (${o1.volumeLabel}/month)` : `Test a page for "${o1.keyword}" (${o1.volumeLabel}/month)`,
+      why: o1Row && !brandHeld ? `${o1.why} The top 3 are ${o1Row.top3.map((t) => t.domain).join(", ")}: retailers and marketplaces, no brand page.` : o1.why,
+      do: brandHeld ? o1.do : `If "${o1.keyword}" fits your range, ${o1.do.charAt(0).toLowerCase()}${o1.do.slice(1)}`,
       outcome: o1.outcome,
       effort: "medium",
-      impact: "high",
+      impact: (o1.volume ?? 0) >= 100_000 ? "high" : (o1.volume ?? 0) >= 20_000 ? "medium" : "low",
+      proof: { label: `Searches a month for "${o1.keyword}"`, them: o1.volumeLabel, us: o1.clientRank == null ? "not on page one" : `#${o1.clientRank}`, leader: o1.leader ?? "" },
+      topic: `kw:${o1.keyword}`,
     });
+  }
   if (me && lead && !lead.me)
     actions.push({
       title: `Close the branded-search gap with ${lead.short}`,
       why: `${lead.short} ${lead.volumeLabel} vs ${cShort} ${me.volumeLabel} monthly branded searches.`,
       do: `Put the ${cShort} name in every reel hook, ad and pack shot, and run brand-name Search ads so the demand you create lands on your own site.`,
-      outcome: `More people search for ${cShort} by name: cheaper clicks and more direct sales over the next quarters.`,
-      effort: "medium",
+      outcome: `Branded searches for ${cShort}, re-checked monthly in Keyword Planner (${me.volumeLabel} today).`,
+      effort: "high",
       impact: "high",
+      proof: { label: "Branded searches a month", them: lead.volumeLabel, us: me.volumeLabel, leader: lead.short },
+      topic: "branded",
     });
   if (rising[0])
     actions.push({
       title: `Ride rising demand: "${rising[0].keyword}"`,
       why: `${rising[0].volumeLabel}/month, ${rising[0].yoyLabel} year on year.`,
-      do: `Publish a ${cShort} page and two reels built around "${rising[0].keyword}" before competitors take the page-one spots.`,
-      outcome: `An early position on a growing search, so traffic grows as the demand does.`,
+      do: `Publish a ${cShort} page and two reels built around "${rising[0].keyword}".`,
+      outcome: `A page-one position on "${rising[0].keyword}", checked on the next capture.`,
       effort: "low",
       impact: "medium",
+      proof: { label: `Searches a month for "${rising[0].keyword}"`, them: rising[0].volumeLabel, us: rising[0].clientRank == null ? "not on page one" : `#${rising[0].clientRank}`, leader: rising[0].yoyLabel },
+      topic: `kw:${rising[0].keyword}`,
     });
 
   const noData = rows.filter((r) => r.volume === null);
@@ -477,6 +486,6 @@ export function buildKeywords(ds: Dataset): KeywordView {
     insights,
     actions,
     notes,
-    source: `Google Keyword Planner via Apify · ${country} · English · avg monthly searches (Google's rounded buckets) · captured ${capturedLabel} · ${raw.length} keywords (free-plan run limit)`,
+    source: `Google Keyword Planner, ${country}, English, avg monthly searches (Google's rounded buckets), ${raw.length} keywords sampled, captured ${capturedLabel}`,
   };
 }

@@ -27,7 +27,7 @@ function PageOneOwners({ s, clientShort }: { s: SeoView; clientShort: string }) 
             <li key={b.brand} style={{ display: "grid", gridTemplateColumns: "24px minmax(80px, 112px) minmax(0, 1fr) auto", gap: SP.m, alignItems: "center", ...T.small }}>
               {b.logo ? <BrandLogo src={b.logo} size={24} /> : <span />}
               <span style={{ fontWeight: b.me ? 700 : 500, color: b.me ? INK : "#4A4A4A", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.short}</span>
-              <Bar w={b.w} fill={b.me ? theme.accent : "#BDBDBD"} h={14} />
+              <Bar w={b.w} fill={b.me ? theme.primary : "#BDBDBD"} h={14} />
               <span style={{ ...NUM, whiteSpace: "nowrap" }}>
                 <b>{b.page1}</b>
                 <span style={{ color: MUTED }}>, {b.first} at #1</span>
@@ -88,7 +88,6 @@ function ContentIdeas({ paa }: { paa: SeoView["paa"] }) {
 }
 
 export default function SeoScreen({ d, go }: ScreenProps) {
-  const theme = useTheme();
   const s = d.seo;
   const clientShort = d.client?.short || d.client?.name || "";
 
@@ -109,27 +108,36 @@ export default function SeoScreen({ d, go }: ScreenProps) {
 
   return (
     <div style={SCREEN} className={SCREEN_CLASS}>
-      <TabVerdict d={d} tab="seo" />
-      <DarkPanel>
-        <div style={{ display: "flex", flexDirection: "column", gap: SP.m, maxWidth: 680 }}>
-          <span
-            style={{ alignSelf: "flex-start", padding: "4px 12px", borderRadius: R.pill, background: theme.primary, color: INK, ...T.meta, fontWeight: 600 }}
-          >
-            Google {s.keywords.length ? "page one" : "Trends"}, {s.asOfLabel}
-          </span>
-          <p className={HERO_CLASS} style={{ ...HERO, textWrap: "balance" }}>
-            {s.headline.title}
-          </p>
-          {s.headline.body ? <p style={{ margin: 0, fontSize: 16, lineHeight: "24px", color: "#D4D4D4", maxWidth: "60ch" }}>{s.headline.body}</p> : null}
-        </div>
-        {s.stats.length ? (
+      {(() => {
+        const stats = s.stats.length ? (
           <StatGrid>
             {s.stats.map((t, i) => (
               <StatTile key={i} dark label={t.l} value={t.v} sub={t.s} tone={t.tone} />
             ))}
           </StatGrid>
-        ) : null}
-      </DarkPanel>
+        ) : null;
+        const when = `Google ${s.keywords.length ? "page one" : "Trends"}, ${s.asOfLabel}`;
+        // One dark answer per tab: with a tab verdict the stats join it and the page-one headline becomes a section heading.
+        return d.tabs?.seo ? (
+          <>
+            <TabVerdict d={d} tab="seo">
+              {stats}
+            </TabVerdict>
+            <H2 title={s.headline.title} sub={[s.headline.body, when].filter(Boolean).join(" ")} />
+          </>
+        ) : (
+          <DarkPanel>
+            <div style={{ display: "flex", flexDirection: "column", gap: SP.m, maxWidth: 680 }}>
+              <p className={HERO_CLASS} style={{ ...HERO, textWrap: "balance" }}>
+                {s.headline.title}
+              </p>
+              {s.headline.body ? <p style={{ margin: 0, fontSize: 16, lineHeight: "24px", color: "#D4D4D4", maxWidth: "60ch" }}>{s.headline.body}</p> : null}
+              <span style={{ ...T.meta, color: "#A3A3A3" }}>{when}</span>
+            </div>
+            {stats}
+          </DarkPanel>
+        );
+      })()}
 
       <KeywordVolume d={d} go={go} />
 

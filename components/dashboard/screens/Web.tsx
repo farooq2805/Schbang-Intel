@@ -8,8 +8,9 @@
  * while it is present the homepage tiles (d.web.site: scripts, images, HTML
  * size) are hidden because the audit covers them with competitor context.
  */
+import { DEST_PALETTE, paletteFor, recolourLeg, recolourSegs } from "./Ads";
 import type { StatTile as StatTileView } from "@/lib/model/dashboard";
-import SiteAudit from "../site/SiteAudit";
+import SiteAudit, { SiteStats } from "../site/SiteAudit";
 import type { ScreenProps } from "../types";
 import {
   BAD,
@@ -45,7 +46,7 @@ export function tileSubColor(tone: StatTileView["tone"]): string | undefined {
 function Tiles({ tiles }: { tiles: StatTileView[] }) {
   if (!tiles.length) return null;
   return (
-    <StatGrid min={200}>
+    <StatGrid min={200} className="si-tiles">
       {tiles.map((t, i) => (
         <StatTile key={`${t.l}-${i}`} label={t.l} value={t.v} sub={t.s} tone={t.tone} subColor={tileSubColor(t.tone)} />
       ))}
@@ -57,9 +58,10 @@ export default function WebScreen({ d, open }: ScreenProps) {
   const web = d.web ?? { catalog: [], site: [], martech: [], domain: "" };
   const domain = web.domain || "the website";
   const siteReady = d.site?.empty === false;
+  const destMap = paletteFor(d.legD, DEST_PALETTE);
   return (
     <div className={SCREEN_CLASS} style={SCREEN}>
-      <TabVerdict d={d} tab="web" />
+      <TabVerdict d={d} tab="web">{siteReady && d.site && d.tabs?.web ? <SiteStats site={d.site} /> : null}</TabVerdict>
       <SiteAudit d={d} open={open} />
       {web.catalog.length ? (
         <section style={SECTION}>
@@ -85,7 +87,7 @@ export default function WebScreen({ d, open }: ScreenProps) {
       {web.martech.length ? (
         <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
           <H3>Martech stack detected on {domain}</H3>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(170px, 100%), 1fr))", gap: SP.m }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(170px, calc(50% - 8px)), 1fr))", gap: SP.m }}>
             {web.martech.map((m) => (
               <div key={m.name} style={{ background: BG, borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
                 <span style={T.title}>{m.name}</span>
@@ -103,12 +105,12 @@ export default function WebScreen({ d, open }: ScreenProps) {
       ) : null}
       <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
         <H2 title="Where Meta ads send people" sub="Share of sampled ads by destination, vs competitors" />
-        <Legend items={d.legD} />
+        <Legend items={recolourLeg(d.legD, destMap)} />
         {d.metaRows.map((r) => (
           <div key={r.short} style={{ display: "flex", alignItems: "center", gap: SP.m, ...T.small }}>
             <BrandLogo src={r.logo} size={28} style={{ border: "none" }} />
             <span style={{ width: 112, flex: "none", fontWeight: 600 }}>{r.short}</span>
-            <StackBar segs={r.dest} h={16} />
+            <StackBar segs={recolourSegs(r.dest, destMap)} h={16} />
           </div>
         ))}
       </Card>

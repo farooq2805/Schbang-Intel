@@ -55,7 +55,8 @@ export default function GoogleAdsSection({ d, legacy }: GoogleAdsSectionProps) {
 
       <Gaps v={v} />
 
-      <Actions items={v.actions} />
+      {/* One moves list per tab: the Ads tab's Moves section carries these when it has any. */}
+      {d.tabs?.ads?.moves?.length ? null : <Actions items={v.actions} />}
 
       <HookAnalysis v={v} />
 

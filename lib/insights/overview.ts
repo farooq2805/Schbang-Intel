@@ -4,7 +4,7 @@
  * computed from the dataset, the copy comes from the analyst notes.
  */
 import type { BrandRow, Dataset } from "@/lib/model/rows";
-import type { OverviewView, StatTile } from "@/lib/model/dashboard";
+import type { GoogleAdsView, OverviewView, StatTile } from "@/lib/model/dashboard";
 import { pyFmt, aiMentions, clientBrand, competitorBrands, googleStat, metaActive, sortedBrands } from "./competitors";
 
 /** 1-based rank of the client among all brands on a metric (ties share the better rank). */
@@ -18,7 +18,7 @@ function rankTone(rank: number, n: number): StatTile["tone"] {
   return rank > Math.ceil(n / 2) ? "bad" : "neutral";
 }
 
-export function buildOverview(ds: Dataset): OverviewView {
+export function buildOverview(ds: Dataset, gads?: GoogleAdsView): OverviewView {
   const client = clientBrand(ds);
   const brands = sortedBrands(ds);
   const n = brands.length;
@@ -51,14 +51,20 @@ export function buildOverview(ds: Dataset): OverviewView {
   else if (leader) metaS = `the most of ${n} brands`;
   stats.push({ l: "Active Meta ads", v: mine.n == null ? "–" : mine.label, s: metaS, tone: "neutral" });
 
-  // Google ads
-  const g = googleStat(ds, client);
-  stats.push({
-    l: "Google ads found",
-    v: g.n ? g.label : "0",
-    s: g.daysN != null ? `median ${pyFmt(g.daysN, 0)} days live` : "none on its main domain",
-    tone: "neutral",
-  });
+  // Google ads: the same count as the Ads tab when the Transparency Center sample is in
+  const live = gads && !gads.empty ? gads.stats.find((x) => /^Live now/.test(x.l)) : undefined;
+  const sample = gads && !gads.empty ? gads.stats.find((x) => /^Creatives in sample/.test(x.l)) : undefined;
+  if (sample) {
+    stats.push({ l: "Google ad creatives in sample", v: sample.v, s: live ? `${live.v} live now; ${live.s}` : sample.s, tone: "neutral" });
+  } else {
+    const g = googleStat(ds, client);
+    stats.push({
+      l: "Google ads found",
+      v: g.n ? g.label : "0",
+      s: g.daysN != null ? `median ${pyFmt(g.daysN, 0)} days live` : "none on its main domain",
+      tone: "neutral",
+    });
+  }
 
   return {
     headline: { ...notes.headline },

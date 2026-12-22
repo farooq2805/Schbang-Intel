@@ -309,7 +309,7 @@ export function ShotModal({
         >
           {src ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <img width={400} height={500}
               src={src}
               alt={`${title}, full page`}
               style={{

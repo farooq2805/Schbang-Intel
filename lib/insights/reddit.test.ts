@@ -77,8 +77,13 @@ test("board and content tab pick up the strongest Reddit move", () => {
   const d = buildDashboard(demo);
   const top = d.reddit.moves[0];
   assert.ok(top);
-  assert.equal(d.board.moves.filter((m) => m.id.startsWith("reddit-")).length, top.impact === "high" ? 1 : 0);
-  assert.ok(d.tabs.content!.moves.some((m) => m.id === top.id));
+  // one move per idea: the Reddit move (or its merge with the Google ad-copy proof gap) shares its topic
+  const same = (m: { id: string; topic?: string }) => m.id === top.id || (!!top.topic && m.topic === top.topic);
+  assert.equal(d.board.moves.filter(same).length, top.impact === "high" ? 1 : 0);
+  assert.ok(d.tabs.content!.moves.some(same));
+  assert.equal(top.team, "Community");
+  assert.match(top.title, /^(Publish|Match|Guarantee|Answer)\b/);
+  assert.equal(top.proof.leader, "Upvotes");
 });
 
 test("empty and rival-only data give an empty view", () => {

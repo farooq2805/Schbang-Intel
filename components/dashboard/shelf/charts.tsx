@@ -37,6 +37,7 @@ import {
   SegTabs,
   T,
   useTheme,
+  ScrollTable,
 } from "../ui";
 
 export const SHELF_CSS = `
@@ -154,7 +155,7 @@ export function ShareOfShelf({ s }: { s: ShelfView }) {
                           ...NUM,
                         }}
                       >
-                        {c.share >= 12 ? `${c.share}%` : ""}
+                        {c.key === "others" && c.share >= 15 ? `${c.share}%` : ""}
                       </span>
                     ))}
                 </span>
@@ -171,7 +172,7 @@ export function ShareOfShelf({ s }: { s: ShelfView }) {
           );
         })}
       </div>
-      <span style={{ ...T.meta, color: MUTED }}>Right column: your share of the top {s.topN} results. Stripe outlined in ink is you.</span>
+      <span style={{ ...T.meta, color: MUTED }}>Right column: your share of the top {s.topN} results. You are the yellow segment, outlined in ink; grey is brands not tracked here.</span>
     </Card>
   );
 }
@@ -212,7 +213,7 @@ export function FirstThree({ rows, platforms }: { rows: ShelfFirst3Row[]; platfo
   const cols = platforms.length;
   return (
     <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
-      <div className="si-sh-scroll">
+      <ScrollTable label="Who owns the top 3 slots, by app and search" minWidth={0}>
         <div className="si-sh-f3" style={{ ["--cols" as string]: cols }}>
           <span />
           {platforms.map((p) => (
@@ -224,8 +225,8 @@ export function FirstThree({ rows, platforms }: { rows: ShelfFirst3Row[]; platfo
             <FirstRow key={r.query} r={r} platforms={platforms} />
           ))}
         </div>
-      </div>
-      <span style={{ ...T.meta, color: MUTED }}>Yellow is you. Struck-through slots were out of stock at capture. Untracked brands are named as listed.</span>
+      </ScrollTable>
+      <span style={{ ...T.meta, color: MUTED }}>You are yellow. Struck-through slots were out of stock at capture. Untracked brands are named as listed.</span>
     </Card>
   );
 }
@@ -272,7 +273,7 @@ export function PresenceMatrix({ rows, platforms }: { rows: ShelfCoverageRow[]; 
   const cols = platforms.length;
   return (
     <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
-      <div className="si-sh-scroll">
+      <ScrollTable label="Brand presence by platform" minWidth={0}>
         <div className="si-sh-mx" style={{ ["--cols" as string]: cols }} role="table" aria-label="Brand presence by platform">
           <span role="columnheader" />
           {platforms.map((p) => (
@@ -288,7 +289,7 @@ export function PresenceMatrix({ rows, platforms }: { rows: ShelfCoverageRow[]; 
             <MatrixRow key={r.brand} r={r} fill={fill(r)} max={max} />
           ))}
         </div>
-      </div>
+      </ScrollTable>
       <span style={{ ...T.meta, color: MUTED }}>Each cell: best rank, then listings in the top results across the searches. Darker = more listings.</span>
     </Card>
   );
@@ -311,7 +312,7 @@ function MatrixRow({ r, fill, max }: { r: ShelfCoverageRow; fill: string; max: n
             style={{
               minHeight: 48,
               borderRadius: R.s,
-              background: c.n ? hexA(fill, a) : "repeating-linear-gradient(45deg,#F6F5F2,#F6F5F2 4px,#EFEEEA 4px,#EFEEEA 8px)",
+              background: c.n ? hexA(fill, a) : "#F6F5F2",
               color: dark ? "#FFFFFF" : INK,
               display: "flex",
               flexDirection: "column",
@@ -323,10 +324,10 @@ function MatrixRow({ r, fill, max }: { r: ShelfCoverageRow; fill: string; max: n
             {c.n ? (
               <>
                 <span style={{ ...T.title }}>#{c.best}</span>
-                <span style={{ fontSize: 11, lineHeight: "14px", opacity: 0.85 }}>{c.n} listed</span>
+                <span style={{ fontSize: 12, lineHeight: "16px", opacity: 0.85 }}>{c.n} listed</span>
               </>
             ) : (
-              <span style={{ ...T.meta, color: MUTED }}>absent</span>
+              <span style={{ ...T.meta, color: MUTED }}>Not seen</span>
             )}
           </span>
         );
@@ -459,7 +460,7 @@ export function SocialProof({ s }: { s: ShelfView }) {
                 {r.me ? <YouTag /> : null}
               </span>
               <span style={{ ...T.meta, color: MUTED, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {r.platform} · {r.query} · rank #{r.rank}
+                {r.platform}, “{r.query}”, rank #{r.rank}
               </span>
               <span style={{ display: "block", height: 8, borderRadius: 4, background: "#F2F2F2" }}>
                 <span style={{ display: "block", height: 8, borderRadius: 4, width: r.w, background: r.me ? theme.primary : r.tracked ? r.color : "#B9B9B9" }} />
@@ -519,7 +520,7 @@ export function ChannelSplit({ rows }: { rows: ShelfChannelSplit[] }) {
             <span style={{ width: 12, height: 8, borderRadius: 2, background: INK }} /> Quick commerce
           </span>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <span style={{ width: 12, height: 8, borderRadius: 2, background: "repeating-linear-gradient(90deg,#8A8A8A,#8A8A8A 3px,#C9C9C9 3px,#C9C9C9 5px)" }} /> E-commerce
+            <span style={{ width: 12, height: 8, borderRadius: 2, background: "rgba(138,138,138,0.4)" }} /> E-commerce
           </span>
         </span>
       </div>
@@ -533,7 +534,7 @@ export function ChannelSplit({ rows }: { rows: ShelfChannelSplit[] }) {
               <span style={{ display: "block", height: 10, borderRadius: 5, width: `${(r.quick / max) * 100}%`, background: fill(r), boxShadow: `inset 0 0 0 1.5px ${INK}` }} />
             </span>
             <span style={{ display: "block", height: 10, borderRadius: 5, background: "#F2F2F2" }}>
-              <span style={{ display: "block", height: 10, borderRadius: 5, width: `${(r.ecom / max) * 100}%`, background: `repeating-linear-gradient(90deg,${fill(r)},${fill(r)} 3px,${hexA(fill(r), 0.45)} 3px,${hexA(fill(r), 0.45)} 5px)` }} />
+              <span style={{ display: "block", height: 10, borderRadius: 5, width: `${(r.ecom / max) * 100}%`, background: hexA(fill(r), 0.4) }} />
             </span>
           </span>
           <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", ...T.meta, ...NUM, fontWeight: 600 }}>
@@ -561,13 +562,16 @@ export function StockFlags({ rows }: { rows: ShelfStockFlag[] }) {
       <span style={LABEL}>Ranked listings shown out of stock</span>
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: SP.s }}>
         {rows.map((r, i) => (
-          <li key={i} style={{ display: "grid", gridTemplateColumns: "44px minmax(0,1fr)", gap: SP.m, alignItems: "center", padding: SP.s, borderRadius: R.s, background: r.me ? BAD_BG : "#FAFAF8" }}>
-            <span style={{ ...T.title, ...NUM, color: r.me ? BAD : INK, textAlign: "center" }}>#{r.rank}</span>
+          <li key={i} style={{ display: "grid", gridTemplateColumns: "76px minmax(0,1fr)", gap: SP.m, alignItems: "center", padding: SP.s, borderRadius: R.s, background: r.me ? BAD_BG : "#FAFAF8" }}>
+            <span style={{ display: "flex", flexDirection: "column", alignItems: "center", ...NUM }}>
+              <span style={{ ...T.title, color: r.me ? BAD : INK }}>#{r.rank}</span>
+              <span style={{ fontSize: 12, lineHeight: "14px", fontWeight: 600, color: r.me ? BAD : MUTED, whiteSpace: "nowrap" }}>Out of stock</span>
+            </span>
             <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
               <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 8, ...T.small, minWidth: 0 }}>
                 <BrandName s={r} />
                 <span style={{ color: MUTED, whiteSpace: "nowrap" }}>
-                  {r.platform} · {r.query}
+                  {r.platform}, “{r.query}”
                 </span>
               </span>
               <a href={r.url} target="_blank" rel="noreferrer noopener" style={{ ...T.meta, color: MUTED, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -598,7 +602,7 @@ export function ShelfRivals({ s }: { s: ShelfView }) {
             <span style={{ color: MUTED, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.queries.join(", ")}</span>
           </span>
           <span style={{ ...T.meta, ...NUM, fontWeight: 600 }}>
-            {r.share}% · {r.first3} in first 3
+            {r.share}%, {r.first3} in the top 3
           </span>
           <span style={{ gridColumn: "1 / -1", display: "block", height: 6, borderRadius: 3, background: "#F2F2F2" }}>
             <span style={{ display: "block", height: 6, borderRadius: 3, width: `${(r.positions / max) * 100}%`, background: "#9AA5B1" }} />

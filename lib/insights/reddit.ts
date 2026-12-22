@@ -31,7 +31,7 @@ export const THEME_LABEL: Record<RedditThemeKey, string> = {
   freshness: "Expiry & freshness",
   price_value: "Price & value",
   taste: "Taste & texture",
-  hostility: "Community hostility",
+  hostility: "Anti-brand comments",
   product_love: "Product love",
 };
 
@@ -74,7 +74,7 @@ export function netSentiment(rows: RedditRow[]): number {
   return opinion ? Math.round(((by("pos") - by("neg")) / opinion) * 100) : 0;
 }
 
-const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : String(n));
 
 /** Masks profanity in an excerpt (editorial convention, meaning kept). */
 export function mask(s: string): string {
@@ -197,7 +197,7 @@ function buildMoves(rows: RedditRow[], themes: RedditThemeView[], byTheme: Map<R
     const x = t(k);
     return x && x.share >= minShare && x.net <= maxNet ? x : null;
   };
-  const proof = (x: RedditThemeView): Move["proof"] => ({ label: `Upvotes on “${x.label.toLowerCase()}” talk, and its net sentiment`, them: `${commas(x.upvotes)} upvotes`, us: `net ${signed(x.net)}`, leader: "Reddit" });
+  const proof = (x: RedditThemeView): Move["proof"] => ({ label: `“${x.label}” talk on Reddit, ${x.count} posts and comments (public opinion, not verified)`, them: commas(x.upvotes), us: signed(x.net), leader: "Upvotes", usLabel: "Net sentiment" });
   const stat = (x: RedditThemeView) => `${x.count} posts and comments, ${commas(x.upvotes)} upvotes, net ${signed(x.net)}`;
   const out: Move[] = [];
 
@@ -205,7 +205,7 @@ function buildMoves(rows: RedditRow[], themes: RedditThemeView[], byTheme: Map<R
   if (list) {
     out.push({
       id: "reddit-listing-accuracy",
-      title: "Fix quick-commerce listing accuracy",
+      title: "Match every app listing to the current pack",
       gap: `Shoppers allege the app or site listing and the pack they received differ on protein, sugar or ingredients (${stat(list)}).`,
       proof: proof(list),
       do: "Audit every live listing on the quick-commerce apps, marketplaces and your site against the current pack (nutrition panel, ingredients, pack size), fix mismatches through the seller portals and add the back-of-pack image.",
@@ -215,22 +215,25 @@ function buildMoves(rows: RedditRow[], themes: RedditThemeView[], byTheme: Map<R
       impact: "high",
       team: "Quick-commerce/Marketplace",
       screen: "content",
+      topic: "reddit:listing-accuracy",
     });
   }
   const claim = loud("protein_claim");
   if (claim) {
     out.push({
       id: "reddit-lab-tests",
-      title: "Third-party lab-test transparency",
+      title: "Publish batch lab reports on every pack",
       gap: `Threads question protein, sugar and ingredient claims (${stat(claim)}).`,
       proof: proof(claim),
       do: "Publish batch-wise third-party lab reports (protein, sugar, heavy metals) behind a QR on the pack and on each product page, and link them when replying in threads.",
       outcome: "Fewer claim-doubt comments and a better net sentiment on label talk, tracked monthly.",
-      timeToImpact: "1 quarter",
+      timeToImpact: "4-8 weeks",
       effort: "high",
       impact: "high",
-      team: "Tech/Web",
+      team: "Community",
+      alsoTeams: ["Tech/Web"],
       screen: "content",
+      topic: "proof:lab-tests",
     });
   }
   const fresh = loud("freshness", 5);
@@ -238,7 +241,7 @@ function buildMoves(rows: RedditRow[], themes: RedditThemeView[], byTheme: Map<R
     const top = [...(byTheme.get("freshness") ?? [])].sort((a, b) => b.upvotes - a.upvotes)[0];
     out.push({
       id: "reddit-freshness-sla",
-      title: `Freshness SLA on ${productNoun(byTheme.get("freshness") ?? [])}`,
+      title: `Guarantee shelf life on ${productNoun(byTheme.get("freshness") ?? [])} deliveries`,
       gap: `Posts allege short-dated or spoiled deliveries (${stat(fresh)}${top ? `; the top one has ${commas(top.upvotes)} upvotes` : ""}).`,
       proof: proof(fresh),
       do: "Set a minimum remaining shelf life for direct and bulk orders, show the use-by window before checkout, and replace short-dated deliveries without a ticket.",
@@ -248,6 +251,7 @@ function buildMoves(rows: RedditRow[], themes: RedditThemeView[], byTheme: Map<R
       impact: "medium",
       team: "Quick-commerce/Marketplace",
       screen: "content",
+      topic: "reddit:freshness",
     });
   }
   const host = t("hostility");
@@ -257,8 +261,8 @@ function buildMoves(rows: RedditRow[], themes: RedditThemeView[], byTheme: Map<R
     const subs = [...neg].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 2).map(([c]) => c).filter(Boolean);
     out.push({
       id: "reddit-community-response",
-      title: `Community response program on ${subs.join(" & ") || "Reddit"}`,
-      gap: `Hostile comments are upvoted and go unanswered in the threads captured (${stat(host)}).`,
+      title: `Answer threads on ${subs.join(" and ") || "Reddit"} with a named brand account`,
+      gap: `Anti-brand comments are upvoted and no brand reply was seen in the threads captured (${stat(host)}).`,
       proof: proof(host),
       do: "Stand up a named brand account that answers threads within 24 hours with facts (lab reports, batch dates, replacement offers), follows each sub's self-promotion rules and never argues.",
       outcome: "More threads with a brand reply and a better net sentiment in those subs, re-read monthly.",
@@ -267,6 +271,7 @@ function buildMoves(rows: RedditRow[], themes: RedditThemeView[], byTheme: Map<R
       impact: "medium",
       team: "Community",
       screen: "content",
+      topic: "reddit:response",
     });
   }
   const n = { low: 1, medium: 2, high: 3 } as const;
@@ -342,8 +347,18 @@ export function buildReddit(ds: Dataset): RedditView {
     .filter((x) => x.q.text.length >= MIN_QUOTE)
     .sort((a, b) => b.r.upvotes - a.r.upvotes)[0];
   const two = negThemes.slice(0, 2);
+  // recency and concentration: one old thread can carry a theme
+  const dated = rows.map((r) => r.created_at.slice(0, 10)).filter(Boolean).sort();
+  const range = dated.length ? `${dayMonYear(dated[0])} to ${dayMonYear(dated[dated.length - 1])}` : "";
+  const topOf = (k: RedditThemeKey) => {
+    const rs = byTheme.get(k) ?? [];
+    const tot = sum(rs.map((r) => r.upvotes));
+    const top = [...rs].sort((a, b) => b.upvotes - a.upvotes)[0];
+    return top && tot > 0 ? { pct: Math.round((top.upvotes / tot) * 100), date: dayMonYear(top.created_at.slice(0, 10)) } : null;
+  };
+  const conc = worst ? topOf(worst.k) : null;
   const riskLine = two.length
-    ? `${two.map((x) => x.label).join(" and ")} carry the most-upvoted complaints (net ${two.map((x) => signed(x.net)).join(" and ")}).`
+    ? `${two.map((x) => x.label).join(" and ")} carry the most-upvoted complaints (net ${two.map((x) => signed(x.net)).join(" and ")}).${conc && conc.pct >= 40 ? ` One thread from ${conc.date} holds ${conc.pct}% of the ${worst!.label.toLowerCase()} upvotes.` : ""}${range ? ` Posts dated ${range}.` : ""}`
     : "No theme leans negative.";
 
   const brand = client.short || client.name;
@@ -358,7 +373,7 @@ export function buildReddit(ds: Dataset): RedditView {
   const captured = rows.map((r) => r.captured_at).sort().pop() ?? "";
   const notes = [
     "Public consumer opinion and allegations on Reddit, not verified fact. Excerpts are trimmed to 160 characters, profanity is masked and usernames are never shown; each quote links to its thread.",
-    rivalsCaptured ? "" : `Only threads about ${brand} were captured: the capture run ended (out of credit) before reaching competitor threads, so Reddit gives no rival comparison yet.`,
+    rivalsCaptured ? "" : `Only threads about ${brand} were captured in this run, so Reddit gives no rival comparison yet.`,
     "Themes come from keyword rules and sentiment from a word list (no sarcasm or negation handling). An item can carry several themes, so theme shares do not add up to 100%.",
     "Shares and net sentiment are upvote-weighted (an item counts max(1, upvotes)). Net = positive minus negative upvotes, as a share of upvotes on items with an opinion.",
     bots ? `${bots} ${bots === 1 ? "comment alleges" : "comments allege"} that positive reviews in a thread are bots: read the positive quotes with that in mind.` : "",

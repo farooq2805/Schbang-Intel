@@ -70,6 +70,9 @@ const STICKER: Record<string, string> = {
 
 const fmtK = (v: number) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e4 ? `${Math.round(v / 1e3)}K` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : String(Math.round(v)));
 
+/** "1.4x" -> "1.4×" for display (the label itself comes from insights). */
+const times = (l: string) => l.replace(/(\d)x\b/g, "$1×");
+
 function Delta({ label, dark }: { label: string; dark?: boolean }) {
   const up = label.startsWith("+") || label.endsWith("x");
   const down = label.startsWith("-");
@@ -79,7 +82,7 @@ function Delta({ label, dark }: { label: string; dark?: boolean }) {
     <span style={{ ...T.meta, fontWeight: 700, ...NUM, padding: "2px 8px", borderRadius: R.pill, color: fg, background: dark ? "transparent" : bg, whiteSpace: "nowrap" }}>
       {up && !label.startsWith("+") ? "↑ " : ""}
       {label === "n/a" ? "–" : label}
-      <span style={{ fontWeight: 500, color: MUTED }}> WoW</span>
+      <span style={{ fontWeight: 500, color: dark ? "#A3A3A3" : MUTED }}> vs last week</span>
     </span>
   );
 }
@@ -97,14 +100,17 @@ function Badge({ children, style }: { children: ReactNode; style?: CSSProperties
 function Hero({ w, onOpen }: { w: WeekView; onOpen: (p: WeekPostView) => void }) {
   const theme = useTheme();
   const dm = w.dominant!;
-  const total = w.brands.reduce((a, b) => a + b.thisWeek.eng, 0);
-  const shares = w.brands.map((b) => ({ b, pct: total ? (b.thisWeek.eng / total) * 100 : 0 }));
+  // Same basis as the headline: unusual posts (likes far above comments) are left out.
+  const engOf = (b: WeekView["brands"][number]) => b.thisWeek.engClean ?? b.thisWeek.eng;
+  const total = w.brands.reduce((a, b) => a + engOf(b), 0);
+  const shares = w.brands.map((b) => ({ b, pct: total ? (engOf(b) / total) * 100 : 0 }));
+  const anyUnusual = w.brands.some((b) => b.thisWeek.engClean != null && b.thisWeek.engClean !== b.thisWeek.eng);
   const p = dm.post;
   return (
     <DarkPanel>
       <div style={{ display: "flex", flexWrap: "wrap", gap: SP.xl, alignItems: "stretch" }}>
         <div style={{ flex: "1 1 360px", minWidth: 0, display: "flex", flexDirection: "column", gap: SP.l }}>
-          <span style={{ ...LABEL, color: theme.primary }}>Dominant this week · {w.thisWeek.label}</span>
+          <span style={{ ...LABEL, color: theme.primary }}>This week, {w.thisWeek.label}</span>
           <div style={{ display: "flex", alignItems: "center", gap: SP.m }}>
             <BrandLogo src={dm.logo} size={48} style={{ border: "2px solid #FFFFFF" }} />
             <h2 className={HERO_CLASS} style={{ ...HERO, minWidth: 0, textWrap: "balance" }}>
@@ -118,7 +124,7 @@ function Hero({ w, onOpen }: { w: WeekView; onOpen: (p: WeekPostView) => void })
             ))}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
-            <span style={{ ...LABEL, color: MUTED_ON_DARK }}>Share of own-post engagement this week</span>
+            <span style={{ ...LABEL, color: MUTED_ON_DARK }}>Share of own-post engagement this week{anyUnusual ? ", unusual posts left out" : ""}</span>
             <div role="img" aria-label={shares.map((s) => `${s.b.short} ${Math.round(s.pct)}%`).join(", ")} style={{ display: "flex", height: 18, borderRadius: 9, overflow: "hidden", background: "#2B2B2B" }}>
               {shares.map((s) => (
                 <span key={s.b.brand} title={`${s.b.short} ${Math.round(s.pct)}%`} style={{ width: `${s.pct}%`, background: s.b.color, minWidth: s.pct > 0 ? 3 : 0 }} />
@@ -146,10 +152,13 @@ function Hero({ w, onOpen }: { w: WeekView; onOpen: (p: WeekPostView) => void })
           >
             {p.img ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+              <img width={400} height={500} src={p.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
             ) : null}
             <span style={{ position: "absolute", top: SP.s, left: SP.s, right: SP.s, display: "flex", gap: SP.xs, justifyContent: "space-between" }}>
-              {p.multiple !== null ? <Badge style={{ background: theme.accent, color: INK }}>{p.multipleLabel}</Badge> : <span />}
+              <span style={{ display: "flex", flexWrap: "wrap", gap: SP.xs }}>
+                {p.multiple !== null ? <Badge style={{ background: "#FFFFFF", color: INK }}>{times(p.multipleLabel)}</Badge> : null}
+                {p.unusual ? <Badge style={{ background: "#FBF1DC", color: "#6B4A00" }}>Unusual: likes far above comments</Badge> : null}
+              </span>
               <Badge>{p.formatLabel}</Badge>
             </span>
             {p.format === "reel" ? (
@@ -159,7 +168,7 @@ function Hero({ w, onOpen }: { w: WeekView; onOpen: (p: WeekPostView) => void })
             ) : null}
             <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: SP.m, background: "linear-gradient(transparent, rgba(11,10,11,0.9))", display: "flex", flexDirection: "column", gap: 2 }}>
               <b style={{ ...T.title, color: "#FFFFFF", ...NUM }}>{p.metricLabel}</b>
-              <span style={{ ...T.meta, color: "#D4D4D4" }}>{p.dayLabel} · tap to open</span>
+              <span style={{ ...T.meta, color: "#D4D4D4" }}>{p.dayLabel}</span>
             </span>
           </button>
         ) : null}
@@ -263,7 +272,7 @@ function Formats({ w }: { w: WeekView }) {
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: SP.s }}>
         {w.formatTotals.map((f, i) => (
-          <div key={f.k} style={{ background: BG, borderRadius: R.s, padding: SP.m, display: "flex", flexDirection: "column", gap: 2, minWidth: 0, borderTop: `3px solid ${SERIES[i]}` }}>
+          <div key={f.k} style={{ padding: `${SP.s}px 0 0`, display: "flex", flexDirection: "column", gap: 2, minWidth: 0, borderTop: `3px solid ${SERIES[i]}` }}>
             <span style={{ ...LABEL }}>{f.label}</span>
             <b style={{ ...T.statSm }}>{f.avgLabel}</b>
             <span style={{ ...T.meta, color: MUTED }}>{f.posts} posts</span>
@@ -302,7 +311,6 @@ function Formats({ w }: { w: WeekView }) {
 // ---------- post wall ----------
 
 function PostTile({ p, onOpen }: { p: WeekPostView; onOpen: (p: WeekPostView) => void }) {
-  const theme = useTheme();
   return (
     <button
       type="button"
@@ -314,12 +322,13 @@ function PostTile({ p, onOpen }: { p: WeekPostView; onOpen: (p: WeekPostView) =>
       <div style={{ position: "relative", aspectRatio: "4 / 5", background: "#F2F2F2", overflow: "hidden" }}>
         {p.img ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.img} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+          <img width={400} height={500} src={p.img} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         ) : (
           <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", ...T.meta, color: MUTED }}>No preview</span>
         )}
         <span style={{ position: "absolute", top: SP.s, left: SP.s, right: SP.s, display: "flex", gap: SP.xs, alignItems: "flex-start", flexWrap: "wrap" }}>
-          {p.multiple !== null && p.multiple >= 2 ? <Badge style={{ background: theme.accent, color: INK }}>{p.multipleLabel.replace(" median", "")}</Badge> : null}
+          {p.multiple !== null && p.multiple >= 2 ? <Badge style={{ background: "#FFFFFF", color: INK }}>{times(p.multipleLabel.replace(" median", ""))}</Badge> : null}
+          {p.unusual ? <Badge style={{ background: "#FBF1DC", color: "#6B4A00" }}>Unusual</Badge> : null}
           {p.collab ? <Badge style={{ background: "#FFFFFF", color: INK }}>Collab</Badge> : null}
           <span style={{ flex: "1 1 auto" }} />
           <Badge>{p.formatLabel}</Badge>
@@ -363,7 +372,7 @@ function StoryRow({ s }: { s: WeekStoryBrand }) {
           <span key={t.id} title={`${t.timeLabel} UTC${t.stickers.length ? " · " + t.stickers.map((k) => STICKER[k] ?? k).join(", ") : ""}`} style={{ position: "relative", flex: "none", width: 48, height: 84, borderRadius: R.s, overflow: "hidden", background: "#F2F2F2" }}>
             {t.img ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={t.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+              <img width={400} height={500} src={t.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
             ) : (
               <span aria-label="No preview captured" role="img" style={{ position: "absolute", inset: 0, background: "#3A3A3A", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <PlayIcon size={14} color="#A3A3A3" />
@@ -417,8 +426,8 @@ function Takeaways({ w }: { w: WeekView }) {
       <H3>What the week says</H3>
       <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: SP.m }}>
         {w.insights.map((x) => (
-          <li key={x.h} style={{ display: "flex", gap: SP.m, minWidth: 0 }}>
-            <span aria-hidden="true" style={{ flex: "none", width: 4, borderRadius: 2, background: tone(x.c) }} />
+          <li key={x.h} style={{ display: "flex", gap: SP.s, minWidth: 0, paddingTop: SP.s, borderTop: `1px solid ${BORDER}` }}>
+            <span aria-hidden="true" style={{ flex: "none", width: 8, height: 8, marginTop: 6, borderRadius: 2, background: tone(x.c) }} />
             <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
               <b style={{ ...T.small, fontWeight: 700 }}>{x.h}</b>
               <span style={{ ...T.meta, color: MUTED }}>{x.p}</span>
@@ -445,7 +454,7 @@ export default function WeeklyInstagram({ d, go, open }: Pick<ScreenProps, "d" |
     <section aria-labelledby="si-week-h" style={{ display: "flex", flexDirection: "column", gap: SP.xl }}>
       <SectionHead
         title={<span id="si-week-h">This week on Instagram</span>}
-        sub={`Reels, carousels, images, collabs and stories · ${w.thisWeek.label} vs ${w.lastWeek.label}`}
+        sub={`Reels, carousels, images, collabs and stories, ${w.thisWeek.label} vs ${w.lastWeek.label}`}
       >
         <Live>{w.source}</Live>
       </SectionHead>
@@ -462,8 +471,8 @@ export default function WeeklyInstagram({ d, go, open }: Pick<ScreenProps, "d" |
             value={which}
             onChange={setWhich}
             options={[
-              { key: "this", label: `This week · ${w.thisWeek.label}` },
-              { key: "last", label: `Last week · ${w.lastWeek.label}` },
+              { key: "this", label: `This week, ${w.thisWeek.label}` },
+              { key: "last", label: `Last week, ${w.lastWeek.label}` },
             ]}
           />
         </div>
@@ -515,13 +524,14 @@ export default function WeeklyInstagram({ d, go, open }: Pick<ScreenProps, "d" |
         <Stories w={w} />
       </div>
 
-      {w.actions.length ? (
+      {/* The tab's Moves section carries these when it has any; one moves list per tab. */}
+      {w.actions.length && !d.tabs?.content?.moves?.length ? (
         <div style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: SP.m }}>
-            <H3>Your {w.actions.length} moves for next week</H3>
+            <H3>Moves for next week</H3>
             <span style={{ flex: "1 1 auto" }} />
             <Button light onClick={() => go("comp")}>
-              Full competitor profiles →
+              See competitor profiles
             </Button>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))", gap: SP.m }}>

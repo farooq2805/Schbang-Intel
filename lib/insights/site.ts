@@ -651,11 +651,11 @@ export function buildSite(ds: Dataset): SiteView {
         const better = checkRows
           .filter((r) => r.id !== client.id && !r.blocked && STATE_RANK[r.cells[i].state] < STATE_RANK[cs.state] && r.cells[i].state !== "na")
           .sort((a, b) => STATE_RANK[a.cells[i].state] - STATE_RANK[b.cells[i].state]);
-        if (better.length) they.push({ short: better[0].short, t: `${c.label}: ${better[0].cells[i].v} vs your ${cs.v}` });
+        if (better.length) they.push({ short: better[0].short, t: `${c.label}: ${better[0].cells[i].v.replace(/ · /g, ", ")} vs your ${cs.v.replace(/ · /g, ", ")}` });
         const rivalsRead = checkRows.filter((r) => r.id !== client.id && !r.blocked && r.cells[i].state !== "na");
         if (cs.state === "pass" && rivalsRead.some((r) => r.cells[i].state !== "pass")) {
           we.push({
-            t: `${c.label}: ${cs.v} (${rivalsRead.filter((r) => r.cells[i].state !== "pass").length} of ${rivalsRead.length} rivals fall short)`,
+            t: `${c.label}: ${cs.v.replace(/ · /g, ", ")} (${rivalsRead.filter((r) => r.cells[i].state !== "pass").length} of ${rivalsRead.length} rivals fall short)`,
           });
         }
       });
@@ -848,6 +848,7 @@ export function buildSite(ds: Dataset): SiteView {
         impact: cell.state === "fail" ? f.impact : "low",
         effort: "low",
         source: "measured",
+        proof: { label: c.label, them: better[0]?.cells[i].v ?? "", us: cell.v, leader: better[0]?.short ?? "" },
       });
     });
   }
@@ -865,10 +866,14 @@ export function buildSite(ds: Dataset): SiteView {
           title: `Add ${list(want)} markup`,
           evidence: `None of ${list(want)} found on your audited pages${who.length ? `; ${who.map((x) => `${list(x.by)} ${x.by.length > 1 ? "have" : "has"} ${x.t}`).join(", ")}` : ""}.`,
           do: "Emit AggregateRating + Review inside Product JSON-LD from the review app, BreadcrumbList on product and listing pages, ItemList on listings, FAQPage where FAQs show.",
-          outcome: "Eligible for star ratings, breadcrumbs and FAQ rich results in Google",
+          outcome: "Eligible for star ratings, breadcrumbs and FAQ rich results in Google; re-checked on the next audit.",
           impact: want.includes("AggregateRating") ? "high" : "medium",
           effort: "low",
           source: "measured",
+          proof: (() => {
+            const best = schemaRows.filter((r) => r.id !== client.id && !r.blocked).sort((a, b) => b.n - a.n)[0];
+            return { label: `Schema types found, of ${types.length}`, them: best ? String(best.n) : "", us: String(mine.n), leader: best?.short ?? "" };
+          })(),
         });
       }
     }
@@ -885,13 +890,14 @@ export function buildSite(ds: Dataset): SiteView {
         const obs = mine.obs.find((o) => o.k === c.k && !o.good);
         fixes.push({
           title: c.act ?? c.label,
-          evidence: `${obs ? `${obs.t}. ` : `Missing on your ${PAGE_LABEL[def.page].toLowerCase()}. `}${who.length ? `${list(who)} ${who.length > 1 ? "do" : "does"} this.` : "No rival does this yet."}`,
+          evidence: `${obs ? `${obs.t}. ` : `Missing on your ${PAGE_LABEL[def.page].toLowerCase()}. `}${who.length ? `${list(who)} ${who.length > 1 ? "pass" : "passes"} this check in the review.` : "No rival passed this check in the review."}`,
           do: c.do,
           outcome: c.outcome,
           impact: c.impact,
           effort: c.effort,
           source: "estimate",
           page: def.page,
+          proof: { label: `"${c.label}", expert review`, them: `${who.length} of ${rivals.length}`, us: "not yet", leader: "Rivals passing" },
         });
       }
     }

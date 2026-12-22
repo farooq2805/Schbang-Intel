@@ -569,6 +569,10 @@ export interface Action {
   outcome: string; // expected result, hedged ("more clicks from price shoppers"); never an invented number
   effort: Level;
   impact: Level;
+  /** The number behind this action, when the builder has one (else the tab shows its headline metric). */
+  proof?: { label: string; them: string; us: string; leader: string; usLabel?: string };
+  /** Dedupe key shared with the same idea on other tabs ("meta:volume", "kw:whey protein"). */
+  topic?: string;
 }
 
 /** A website fix (Site screen). */
@@ -581,6 +585,8 @@ export interface Fix {
   effort: Level;
   source: SourceTag;
   page?: SitePageKey; // the page it applies to, when one
+  /** The number behind this fix ("Schema types 3/10 vs Whole Truth 6"), when the builder has one. */
+  proof?: { label: string; them: string; us: string; leader: string; usLabel?: string };
 }
 
 /** A share of a whole (one brand within a channel), shares sum to 100 per channel. */
@@ -863,6 +869,10 @@ export interface WeekNumbers {
   plays: number; // reel plays on own posts
   avgEng: number | null; // eng / posts; null with no posts
   engPer1k: number | null; // avgEng per 1,000 followers; null without followers or posts
+  /** eng without posts flagged unusual (see WeekPostView.unusual); the ranking uses this. */
+  engClean?: number;
+  /** Own posts flagged unusual. */
+  unusual?: number;
 }
 
 export interface WeekBrandStat extends BrandSeries {
@@ -901,6 +911,8 @@ export interface WeekPostView extends BrandSeries {
   multipleLabel: string; // "34x median", "n/a"
   metricLabel: string; // headline metric for the card: "744K plays", "1.9K likes"
   text: string; // caption (scraped, quoted as-is)
+  /** >= 20x the brand's median and comments under 0.1% of likes: set aside from rankings (a creative to study, not proof). */
+  unusual?: boolean;
 }
 
 /** The brand that won the week, with the reason in plain words. */
@@ -1124,7 +1136,7 @@ export interface VersusView {
   empty: boolean;
   headline: { title: string; body: string };
   channels: VersusChannel[];
-  record: { wins: number; losses: number; channels: number; winLabels: string[]; lossLabels: string[] }; // client's #1 vs not-#1 channels
+  record: { wins: number; losses: number; channels: number; winLabels: string[]; lossLabels: string[]; ties?: number; tieLabels?: string[] }; // wins need a clear margin; ties = shared #1 or a thin margin
   overall: (BrandSeries & { rank: number; wins: number; avgRank: number | null })[]; // brands by channels won
   edges: VersusEdge[]; // one per competitor
   hero: VersusHero | null; // this week's winner
@@ -1430,7 +1442,7 @@ export interface Move {
   id: string; // stable slug
   title: string; // short imperative
   gap: string; // what rivals do that the client does not, one line
-  proof: { label: string; them: string; us: string; leader: string }; // the number side by side
+  proof: { label: string; them: string; us: string; leader: string; usLabel?: string }; // the number side by side; usLabel replaces "You" when the right cell is not the client's own value
   do: string; // the concrete step
   outcome: string; // the metric it moves, hedged; never an invented number, never rupees
   timeToImpact: string; // "2-4 weeks", "1 quarter"
@@ -1438,6 +1450,37 @@ export interface Move {
   impact: Level;
   team: SchbangTeam;
   screen: DeepLink;
+  /** Dedupe key: one idea, one move across the Overview and every tab ("meta:volume", "kw:whey protein"). */
+  topic?: string;
+  /** The rule behind `impact`, one line ("High: 100K+ searches a month addressable"). */
+  impactBasis?: string;
+  /** What happens after the client says yes: the first output. [NEED: Schbang confirm] until the agency words it. */
+  nextStep?: string;
+  /** Extra teams that run part of the move. */
+  alsoTeams?: SchbangTeam[];
+}
+
+/** A fact with its source and date, for the "what you defend" and "if nothing changes" strips. */
+export interface BoardFact {
+  h: string; // the fact, one line, with its number
+  source: string; // "Google Keyword Planner, 22 Dec 2026"
+  screen: DeepLink;
+}
+
+/** A keyword where no tracked brand and no marketplace holds Google's top 3. */
+export interface WhiteSpaceKeyword {
+  keyword: string;
+  volume: number;
+  volumeLabel: string;
+  holders: string[]; // top-3 domains
+}
+
+/** The single biggest threat, picked by rule (see BoardView.threat). */
+export interface BoardThreat extends BrandSeries {
+  h: string; // observed facts, one line
+  facts: string[]; // 2-3 observed facts with numbers
+  question: string; // the implication, framed as a question
+  rule: string; // how this rival was picked
 }
 
 /** One brand's share on one market-share proxy. */
@@ -1463,8 +1506,12 @@ export interface ShareProxy {
 export interface ShareTrend {
   months: string[]; // "YYYY-MM", oldest first (up to 12)
   series: (BrandSeries & { values: number[] })[]; // share % per month, aligned with months
-  clientChange: number | null; // percentage points, first -> last month
-  clientChangeLabel: string; // "+3 pts", "n/a"
+  clientChange: number | null; // percentage points: last-3-month average minus first-3-month average
+  clientChangeLabel: string; // "+7 pts", "n/a"
+  changeBasis?: string; // "3-month average vs a year earlier"
+  peak?: number; // client's highest monthly share in the window
+  peakMonth?: string; // "YYYY-MM"
+  latest?: number; // client's latest monthly share
 }
 
 /** Share of Voice vs Share of Search per brand (Excess Share of Voice). */
@@ -1503,9 +1550,13 @@ export interface OutExecution extends BrandSeries {
 export interface BoardKpi {
   label: string; // "Share of Search"
   current: string; // client's current value
-  leader: string; // leader's value with short name: "41% (Whole Truth)"
+  leader: string; // benchmark value with short name: "41% (Whole Truth)"; the next best when the client leads
   direction: "up" | "down"; // which way is good
   screen: DeepLink;
+  /** "Leader" when a rival is ahead, "Next best" when the client leads, "Level with" when tied. */
+  benchmarkLabel?: "Leader" | "Next best" | "Level with";
+  /** A proposed target (labelled "target, not forecast" in notes): half the gap to the leader, or hold the lead. */
+  target?: string;
 }
 
 export interface BoardView {
@@ -1526,6 +1577,14 @@ export interface BoardView {
   kpis: BoardKpi[];
   notes: string[];
   source: string;
+  /** Client strengths with evidence, shown before the gaps. */
+  strengths?: BoardFact[];
+  /** Keywords no brand or marketplace holds in Google's top 3 (computed from page one). */
+  whiteSpace?: { keywords: WhiteSpaceKeyword[]; volume: number; volumeLabel: string; rule: string };
+  /** "If nothing changes": observed gaps that stay open, with dates. No forecast. */
+  inaction?: BoardFact[];
+  /** The single biggest threat, chosen by rule. */
+  threat?: BoardThreat | null;
 }
 
 /** The verdict strip at the top of a tab: one headline, a sub-line, a tone and the tab's moves. */

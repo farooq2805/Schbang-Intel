@@ -13,6 +13,7 @@ import type {
   VersusEdge,
 } from "@/lib/model/dashboard";
 import type { Dataset } from "@/lib/model/rows";
+import { byPriority, dedupeMoves, finish, levelsFor, timeForTopic } from "./moves";
 
 /**
  * The consulting pattern on every tab: a dark "So what" verdict at the top
@@ -44,6 +45,7 @@ export type TabsInputs = Pick<
   | "inflRows"
   | "inflStats"
   | "goodFit"
+  | "shared"
 > &
   Partial<Pick<Dashboard, "reddit">>;
 
@@ -92,19 +94,30 @@ export function slug(s: string): string {
     .slice(0, 48);
 }
 
-/** "7.3x" when a is clearly bigger than b, else "". */
+/** "7.3×" when a is clearly bigger than b, else "". */
 export function times(a: number | null | undefined, b: number | null | undefined): string {
   if (a == null || b == null || !(a > 0) || !(b > 0) || a <= b) return "";
   const x = a / b;
   if (x < 1.1) return "";
-  return `${x >= 10 ? Math.round(x) : Math.round(x * 10) / 10}x`;
+  return `${x >= 10 ? Math.round(x) : Math.round(x * 10) / 10}×`;
 }
 
 /** Good when #1, warn in the top half, bad below; neutral without a rank. */
-export function toneFor(rank: number | null | undefined, n: number): Tone {
+export function toneFor(rank: number | null | undefined, n: number, gapX?: number | null): Tone {
   if (rank == null || !n) return "neutral";
   if (rank === 1) return "good";
+  // A leader at 2x or more of the client is "Behind", whatever the rank.
+  if (gapX != null && gapX >= 2) return "bad";
   return rank <= Math.ceil(n / 2) ? "warn" : "bad";
+}
+
+/** Leader value over the client's on a higher-is-better channel (null when not comparable). */
+function gapOf(c: VersusChannel | null): number | null {
+  if (!c || !c.higherIsBetter) return null;
+  const lead = leaderCell(c);
+  const me = clientCell(c);
+  if (!lead || !me || lead.v == null || me.v == null || me.v <= 0) return null;
+  return lead.v / me.v;
 }
 
 /** The client's brand name, from any view that marks it. */
@@ -156,75 +169,123 @@ function proofOf(c: VersusChannel | null): Move["proof"] {
   return { label: c.label, them: lead?.label ?? "", us: clientCell(c)?.label ?? "", leader: lead?.short ?? "" };
 }
 
-function fromAction(a: Action, screen: DeepLink, team: SchbangTeam, proof: Move["proof"]): Move {
+/** An empty proof: the UI shows "no number yet" rather than borrowing the tab's headline metric. */
+const NO_PROOF: Move["proof"] = { label: "", them: "", us: "", leader: "" };
+
+function fromAction(a: Action, screen: DeepLink, team: SchbangTeam, fallback: Move["proof"] = NO_PROOF): Move {
   return {
     id: `${screen}-${slug(a.title)}`,
     title: a.title,
     gap: a.why,
-    proof,
+    proof: a.proof ?? fallback,
     do: a.do,
     outcome: a.outcome,
-    timeToImpact: timeFor(a.effort),
+    timeToImpact: a.topic ? timeForTopic(a.topic, timeFor(a.effort)) : timeFor(a.effort),
     effort: a.effort,
     impact: a.impact,
     team,
     screen,
+    ...(a.topic ? { topic: a.topic } : {}),
   };
 }
 
-function fromFix(f: Fix, proof: Move["proof"]): Move {
+const SPEED_FIX = /speed|lcp|render|script|\binp\b|\bcls\b|load|image|layout shift|blocking/i;
+
+function fromFix(f: Fix, speedProof: Move["proof"]): Move {
   return {
     id: `web-${slug(f.title)}`,
     title: f.title,
     gap: f.evidence,
-    proof,
+    proof: f.proof ?? (SPEED_FIX.test(`${f.title} ${f.evidence}`) ? speedProof : NO_PROOF),
     do: f.do,
     outcome: f.outcome,
-    timeToImpact: timeFor(f.effort),
+    timeToImpact: timeForTopic("web"),
     effort: f.effort,
     impact: f.impact,
     team: "Tech/Web",
     screen: "web",
+    topic: `web:${slug(f.title)}`,
   };
 }
 
-function fromEdge(e: VersusEdge, screen: DeepLink, channelLabel = ""): Move {
+/** The topic of a rival-edge move: the same idea as the Overview move on that channel. */
+export function edgeTopic(e: Pick<VersusEdge, "channel" | "short">): string {
+  switch (e.channel) {
+    case "meta":
+      return "meta:volume";
+    case "gads":
+      return "gads:coverage";
+    case "instagram":
+      return `ig:rival:${e.short}`;
+    case "ai":
+      return "ai:share";
+    case "organic":
+      return "kw:organic";
+    default:
+      return e.channel;
+  }
+}
+
+function edgeTitle(e: VersusEdge): string {
+  const p = possessive(e.short);
+  switch (e.channel) {
+    case "meta":
+      return `Match ${p} creative volume on Meta`;
+    case "gads":
+      return "Widen Google Search and Shopping coverage";
+    case "instagram":
+      return `Brief a reply to ${p} best posts`;
+    case "organic":
+      return `Take Google top-3 spots from ${e.short}`;
+    case "branded":
+      return `Grow branded search against ${e.short}`;
+    case "ai":
+      return `Get named ahead of ${e.short} in AI answers`;
+    case "speed":
+      return "Make the mobile site fast";
+    default:
+      return `Close the biggest channel gap with ${e.short}`;
+  }
+}
+
+function fromEdge(e: VersusEdge, screen: DeepLink): Move {
+  const topic = edgeTopic(e);
+  const lv = levelsFor(topic) ?? { effort: "medium" as Level, impact: "medium" as Level };
   return {
     id: `${screen}-${slug(e.short)}-${e.channel}`,
-    title: channelLabel ? `Close the gap with ${e.short} on ${channelLabel}` : `Close the gap with ${e.short}`,
+    title: edgeTitle(e),
     gap: e.why || e.title,
     proof: { label: e.proof.label, them: e.proof.them, us: e.proof.us, leader: e.short },
     do: e.do,
     outcome: e.outcome,
-    timeToImpact: TIME_BY_CHANNEL[e.channel],
-    effort: "medium",
-    impact: "high",
+    timeToImpact: timeForTopic(topic, TIME_BY_CHANNEL[e.channel]),
+    effort: lv.effort,
+    impact: lv.impact,
     team: TEAM_BY_CHANNEL[e.channel],
     screen,
+    topic,
   };
 }
 
-const IMPACT_N: Record<Level, number> = { low: 1, medium: 2, high: 3 };
-
-/** Board moves for this screen first, then the tab's own; deduped, highest impact / lowest effort first, max 3. */
+/**
+ * Board moves for this screen first, then the tab's own; one move per idea
+ * (topic, else id or title) across the whole dashboard, so a tab never repeats
+ * an Overview move under another name. Highest impact, lowest effort first; max 3.
+ */
 function pickMoves(parts: TabsInputs, screen: DeepLink, own: Move[]): Move[] {
   const fromBoard = parts.board.moves.filter((m) => m.screen === screen);
-  const seen = new Set<string>();
-  const out: Move[] = [];
-  for (const m of [...fromBoard, ...own]) {
-    const key = m.id || m.title;
-    if (seen.has(key) || seen.has(m.title)) continue;
-    seen.add(key);
-    seen.add(m.title);
-    out.push(m);
-  }
-  const board = out.slice(0, fromBoard.length);
-  const rest = out
-    .slice(fromBoard.length)
+  // An Overview move on another screen with the same topic replaces the tab's
+  // version, so one idea keeps one title, one scoring and one proof everywhere.
+  const byTopic = new Map(parts.board.moves.filter((m) => m.topic).map((m) => [m.topic!, m]));
+  const mine = own.map((m) => (m.topic && byTopic.get(m.topic)) || m);
+  const all = dedupeMoves([...fromBoard, ...mine]);
+  const board = all.filter((m) => fromBoard.includes(m));
+  const rest = all
+    .filter((m) => !fromBoard.includes(m))
     .map((m, i) => ({ m, i }))
-    .sort((a, b) => IMPACT_N[b.m.impact] - IMPACT_N[a.m.impact] || IMPACT_N[a.m.effort] - IMPACT_N[b.m.effort] || a.i - b.i)
+    .sort((a, b) => byPriority(a.m, b.m) || a.i - b.i)
     .map((x) => x.m);
-  return [...board, ...rest].slice(0, MAX_MOVES);
+  return [...board, ...rest].slice(0, MAX_MOVES).map(finish);
 }
 
 // ---------------------------------------------------------------------------
@@ -245,7 +306,7 @@ function contentTab(parts: TabsInputs): TabVerdict | null {
   }
   const lead = w.formats.find((f) => !f.me && f.winner);
   const sub = [
-    me ? `You: ${me.thisWeek.posts} posts, ${Math.round(me.thisWeek.eng).toLocaleString("en-IN")} likes + comments (${me.wowLabel.eng} vs last week).` : "",
+    me ? `You: ${me.thisWeek.posts} posts, ${new Intl.NumberFormat("en-IN").format(Math.round(me.thisWeek.eng))} likes + comments (${me.wowLabel.eng} vs last week).` : "",
     dom && !dom.me ? `${dom.short} did it with ${dom.stats.find((x) => /own posts/i.test(x.l))?.v ?? "few"} own ${dom.stats.find((x) => /own posts/i.test(x.l))?.v === "1" ? "post" : "posts"}.` : "",
     lead ? `Rivals' best format: ${lead.cells.find((x) => x.k === lead.winner)?.label.toLowerCase() ?? lead.winner}.` : "",
   ]
@@ -254,11 +315,11 @@ function contentTab(parts: TabsInputs): TabVerdict | null {
   const proof = proofOf(c);
   const own = w.actions.map((a) => fromAction(a, "content", "Social", proof));
   const edge = parts.versus.edges.find((e) => e.channel === "instagram");
-  if (edge && own.length < MAX_MOVES) own.push(fromEdge(edge, "content"));
+  if (edge) own.push(fromEdge(edge, "content"));
   // What shoppers say on Reddit: its strongest move competes with the Instagram ones.
   const rep = parts.reddit && !parts.reddit.empty ? parts.reddit.moves[0] : undefined;
   if (rep) own.push(rep);
-  return { headline, sub, tone: toneFor(me?.rank ?? c?.clientRank, n), moves: pickMoves(parts, "content", own) };
+  return { headline, sub, tone: toneFor(me?.rank ?? c?.clientRank, n, gapOf(c)), moves: pickMoves(parts, "content", own) };
 }
 
 function adsTab(parts: TabsInputs): TabVerdict | null {
@@ -270,8 +331,8 @@ function adsTab(parts: TabsInputs): TabVerdict | null {
   const live = parts.gads.empty ? null : parts.gads.stats[0];
   const sub = [other ? channelLine(other) : "", live ? `${live.l}: you ${live.v}, ${live.s}.` : ""].filter(Boolean).join(" ");
   const own: Move[] = [];
-  for (const e of parts.versus.edges.filter((x) => x.channel === "meta" || x.channel === "gads")) own.push(fromEdge(e, "ads", e.channel === "meta" ? (meta?.label ?? "") : (gads?.label ?? "")));
-  for (const a of parts.gads.actions) own.push(fromAction(a, "ads", "Performance marketing", proofOf(gads)));
+  for (const e of parts.versus.edges.filter((x) => x.channel === "meta" || x.channel === "gads")) own.push(fromEdge(e, "ads"));
+  for (const a of parts.gads.actions) own.push(fromAction(a, "ads", "Performance marketing"));
   const worst = [meta?.clientRank, gads?.clientRank].filter((r): r is number => r != null);
   return {
     headline: channelLine(main),
@@ -287,8 +348,19 @@ function aiTab(parts: TabsInputs): TabVerdict | null {
   const engines = parts.eng.filter((e) => e.of > 0);
   const weak = [...engines].sort((a, b) => a.pct - b.pct || a.first - b.first)[0];
   const strong = [...engines].sort((a, b) => b.pct - a.pct)[0];
+  const meAi = clientCell(c);
+  const nextAi = c.cells.filter((x) => !x.me && x.v != null).sort((a, b) => (b.v ?? 0) - (a.v ?? 0))[0];
+  const lead = c.clientRank === 1 && meAi?.v != null && nextAi?.v != null ? meAi.v - nextAi.v : null;
   const sub = [
-    weak && strong && weak.name !== strong.name ? `Weakest engine: ${weak.name}, named in ${weak.hits} of ${weak.of} (vs ${strong.hits} of ${strong.of} on ${strong.name}).` : "",
+    parts.aiN ? `Of ${parts.aiN} answers across ${engines.length} engines${lead != null && lead <= 3 ? `; a ${lead}-answer lead, so one re-check can move it` : ""}.` : "",
+    weak && strong && weak.name !== strong.name
+      ? (() => {
+          const tied = engines.filter((e) => e.pct === weak.pct).map((e) => e.name);
+          return tied.length > 1
+            ? `Weakest engines: ${tied.join(" and ")}, named in ${weak.hits} of ${weak.of} each (vs ${strong.hits} of ${strong.of} on ${strong.name}).`
+            : `Weakest engine: ${weak.name}, named in ${weak.hits} of ${weak.of} (vs ${strong.hits} of ${strong.of} on ${strong.name}).`;
+        })()
+      : "",
     parts.lost.length ? `${parts.lost.length} questions where AI names others and not you.` : "",
   ]
     .filter(Boolean)
@@ -297,14 +369,15 @@ function aiTab(parts: TabsInputs): TabVerdict | null {
   if (weak && strong && weak.pct < strong.pct) {
     own.push({
       id: `ai-engine-${slug(weak.name)}`,
-      title: `Get named more often on ${weak.name}`,
+      topic: `ai:engine:${weak.name}`,
+      title: `Get named in more ${weak.name} answers`,
       gap: `${weak.name} names you in ${weak.hits} of ${weak.of} answers and puts you first in ${weak.first}; ${strong.name} names you in ${strong.hits} of ${strong.of}.`,
-      proof: { label: `${weak.name} answers naming you`, them: `${strong.hits}/${strong.of} on ${strong.name}`, us: `${weak.hits}/${weak.of}`, leader: strong.name },
+      proof: { label: `Answers naming you: on ${strong.name} vs on ${weak.name}`, them: `${strong.hits}/${strong.of}`, us: `${weak.hits}/${weak.of}`, leader: `On ${strong.name}`, usLabel: `You on ${weak.name}` },
       do: `Publish product pages, comparison tables and review roundups written for answer engines, and get them onto the pages ${weak.name} cites.`,
       outcome: `More ${weak.name} answers that name you, re-checked on the same questions each week.`,
-      timeToImpact: timeFor("medium"),
+      timeToImpact: timeForTopic("ai"),
       effort: "medium",
-      impact: "high",
+      impact: "medium",
       team: "AI search/GEO",
       screen: "ai",
     });
@@ -312,12 +385,13 @@ function aiTab(parts: TabsInputs): TabVerdict | null {
   parts.lost.slice(0, 2).forEach((l, i) => {
     own.push({
       id: `ai-lost-${i + 1}`,
+      topic: `ai:lost:${slug(l.q)}`,
       title: `Win the answer: “${l.q}”`,
       gap: `${l.eng} answers this without you (${l.n} ${l.n === "1" ? "answer" : "answers"}).`,
       proof: { label: "Answers that miss you", them: l.n, us: "0", leader: "" },
       do: "Publish a page that answers this question directly (nutrition table, comparison, FAQ) and pitch it to the roundups the engine cites.",
       outcome: "Named in this answer on the next weekly re-check.",
-      timeToImpact: timeFor("low"),
+      timeToImpact: timeForTopic("ai"),
       effort: "low",
       impact: "medium",
       team: "AI search/GEO",
@@ -339,18 +413,17 @@ function seoTab(parts: TabsInputs): TabVerdict | null {
   if (me && top && bd.length > 1) {
     headline =
       me.rank === 1
-        ? `You lead Share of Search at ${me.share}%, #1 of ${bd.length}. Next: ${top.short} at ${top.share}%.`
-        : `${top.short} leads Share of Search at ${top.share}% vs your ${me.share}%. You rank #${me.rank} of ${bd.length}.`;
+        ? `You lead share of search at ${me.share}%, #1 of ${bd.length}. Next: ${top.short} at ${top.share}%.`
+        : `${top.short} leads share of search at ${top.share}% vs your ${me.share}%. You rank #${me.rank} of ${bd.length}.`;
   }
   const sub = [
     !kw.empty ? `${kw.total.volumeLabel} category searches a month.` : "",
-    organic ? `Google top 3: you hold ${clientCell(organic)?.label ?? "n/a"}.` : "",
+    organic && clientCell(organic)?.v != null ? `You are top 3 on ${clientCell(organic)!.v} of ${parts.seo.sov[0]?.of ?? "the"} main keywords.` : "",
     kw.opportunities[0] ? `Biggest open keyword: “${kw.opportunities[0].keyword}”, ${kw.opportunities[0].volumeLabel}/mo.` : "",
   ]
     .filter(Boolean)
     .join(" ");
-  const proof = branded ? proofOf(branded) : proofOf(organic);
-  const own = kw.actions.map((a) => fromAction(a, "seo", "SEO", proof));
+  const own = kw.actions.map((a) => fromAction(a, "seo", "SEO"));
   return { headline, sub, tone: toneFor(me?.rank ?? branded?.clientRank, bd.length || (branded ? ranked(branded) : 0)), moves: pickMoves(parts, "seo", own) };
 }
 
@@ -362,13 +435,19 @@ function compTab(parts: TabsInputs): TabVerdict | null {
   const lead = att ? leaderCell(att) : null;
   const me = att ? clientCell(att) : null;
   const n = att ? ranked(att) : v.overall.length;
+  const topB = v.overall[0];
+  const mine = r.winLabels.length ? ` (${r.winLabels.join(", ")})` : "";
+  const meO = v.overall.find((o) => o.me);
+  const rankBit = meO ? ` You rank #${meO.rank} of ${v.overall.length}.` : "";
   const headline =
-    att && me && lead && att.clientRank !== 1
-      ? `${lead.short} leads share of attention at ${lead.label} vs your ${me.label}. You win ${r.wins} of ${r.channels} channels and rank #${att.clientRank} of ${n}.`
-      : att && me
-        ? `You lead share of attention at ${me.label} and win ${r.wins} of ${r.channels} channels.`
-        : `You win ${r.wins} of ${r.channels} channels tracked.`;
-  const sub = [r.winLabels.length ? `Ahead on: ${r.winLabels.join(", ")}.` : "", r.lossLabels.length ? `Behind on: ${r.lossLabels.join(", ")}.` : ""]
+    topB && !topB.me
+      ? `${topB.short} wins ${topB.wins} of ${r.channels} channels; you win ${r.wins}${mine}.${rankBit}`
+      : `You win the most channels: ${r.wins} of ${r.channels}${mine}.${rankBit}`;
+  const sub = [
+    r.tieLabels?.length ? `Level on: ${r.tieLabels.join(", ")}.` : "",
+    r.lossLabels.length ? `Behind on: ${r.lossLabels.join(", ")}.` : "",
+    att && me && lead && att.clientRank !== 1 ? `Share of attention (an equal-weight blend): ${lead.short} ${lead.label}, you ${me.label}.` : "",
+  ]
     .filter(Boolean)
     .join(" ");
   const clientRank = (k: VersusChannelKey) => v.channels.find((c) => c.k === k)?.clientRank ?? null;
@@ -379,8 +458,8 @@ function compTab(parts: TabsInputs): TabVerdict | null {
       const br = rankOf(e.channel, e.brand);
       return cr != null && br != null && br < cr;
     })
-    .map((e) => fromEdge(e, "comp", v.channels.find((c) => c.k === e.channel)?.label ?? ""));
-  return { headline, sub, tone: toneFor(att?.clientRank ?? null, n), moves: pickMoves(parts, "comp", own) };
+    .map((e) => fromEdge(e, "comp"));
+  return { headline, sub, tone: r.lossLabels.length * 2 > r.channels ? "bad" : toneFor(att?.clientRank ?? null, n), moves: pickMoves(parts, "comp", own) };
 }
 
 function inflTab(parts: TabsInputs): TabVerdict | null {
@@ -399,18 +478,22 @@ function inflTab(parts: TabsInputs): TabVerdict | null {
       : meRow
         ? `Your creator tags earn the most plays: ${meRow.plays}, #1 of ${rows.length}.`
         : `${s.creators} creators tagged the brands tracked.`;
-  const sub = `${s.creators} creators, ${s.posts} tagged posts; ${s.paid} disclosed as paid; ${s.shared} creators tag you and a rival.`;
+  const mineShared = parts.shared.filter((x) => x.tagsClient);
+  const sharedWith = [...new Set(mineShared.flatMap((x) => x.brandList).filter((b) => b !== client))];
+  const shortOf = (b: string) => rows.find((r) => r.brand === b)?.short ?? b;
+  const sharedBit = mineShared.length ? ` ${mineShared.length} ${mineShared.length === 1 ? "creator tags" : "creators tag"} you and ${sharedWith.length === 1 ? shortOf(sharedWith[0]) : "a rival"}.` : "";
+  const sub = `${s.creators} creators, ${s.posts} tagged posts; ${s.paid} disclosed as paid.${sharedBit}`;
   const proof: Move["proof"] = { label: "Plays on tagged posts", them: top?.plays ?? "", us: meRow?.plays ?? "", leader: top?.short ?? "" };
   const own: Move[] = [];
   if (top && meRow && top !== meRow && top.topCat) {
-    const fit = parts.goodFit.empty ? 0 : parts.goodFit.prospects.length;
+    const fit = parts.goodFit.empty ? 0 : parts.goodFit.prospects.filter((p) => !p.alsoSeen).length;
     own.push({
       id: `infl-${slug(top.topCat)}-creators`,
       title: `Brief ${top.topCat.toLowerCase()} creators the way ${top.short} does`,
       gap: `${possessive(top.short)} tags come mostly from ${top.topCat.toLowerCase()} creators (${top.topCatN} of ${top.n}); your top category is ${meRow.topCat.toLowerCase()} (${meRow.topCatN} of ${meRow.n}).`,
       proof,
       do: `Shortlist${fit ? ` from the ${fit} good-fit creators` : ""} and brief 5 ${top.topCat.toLowerCase()} creators for one product each this month.`,
-      outcome: "More plays per tagged post, tracked weekly against the leader.",
+      outcome: `Plays on your tagged posts, tracked weekly against ${possessive(top.short)} ${top.plays}.`,
       timeToImpact: timeFor("medium"),
       effort: "medium",
       impact: "high",
@@ -418,14 +501,15 @@ function inflTab(parts: TabsInputs): TabVerdict | null {
       screen: "infl",
     });
   }
-  if (s.shared > 0) {
+  if (mineShared.length > 0) {
     own.push({
       id: "infl-lock-shared",
-      title: "Lock in the creators who also tag rivals",
-      gap: `${s.shared} creators tag you and a competitor.`,
-      proof: { label: "Creators shared with rivals", them: String(s.shared), us: "", leader: "" },
+      topic: "infl:shared",
+      title: "Sign the creators who post for you and a rival",
+      gap: `${mineShared.length} ${mineShared.length === 1 ? "creator tags" : "creators tag"} you and ${sharedWith.map(shortOf).join(" or ") || "a competitor"}.`,
+      proof: { label: "Creators tagging you and a rival", them: String(mineShared.length), us: "", leader: "" },
       do: "Offer light ambassador terms (product, early access, a monthly brief) to the creators who already post about you and a rival.",
-      outcome: "Fewer rival tags from your own creators; steadier tagged-post volume.",
+      outcome: "Tagged posts from these creators, counted here monthly, and whether they still tag rivals.",
       timeToImpact: timeFor("low"),
       effort: "low",
       impact: "medium",
@@ -438,7 +522,7 @@ function inflTab(parts: TabsInputs): TabVerdict | null {
       id: "infl-paid-programme",
       title: "Start a small disclosed creator programme",
       gap: `${s.paid} of ${s.posts} tagged posts across the brands are disclosed as paid; none are yours.`,
-      proof: { label: "Paid tagged posts", them: String(s.paid), us: "0", leader: "" },
+      proof: { label: "Tagged posts disclosed as paid", them: String(s.paid), us: "0", leader: rows.filter((r) => r.paid > 0 && r !== meRow).map((r) => r.short).join(", ") || "Rivals" },
       do: "Run a monthly cohort of nano creators on a fixed brief, with paid-partnership labels and one format per product.",
       outcome: "A steady base of creator posts you control, measured in plays per post.",
       timeToImpact: timeFor("medium"),
@@ -455,11 +539,14 @@ function webTab(parts: TabsInputs): TabVerdict | null {
   const site = parts.site;
   const speed = ch(parts, "speed");
   if (site.empty && !speed) return null;
-  const headline = speed ? channelLine(speed) : site.headline.title;
-  const sub = site.empty ? "" : [site.headline.title.replace(/\.$/, "") + ".", ...site.stats.slice(2, 4).map((t) => `${t.l}: ${t.v} (${t.s}).`)].join(" ");
+  const headline = site.empty ? channelLine(speed!) : site.headline.title;
+  const sub = [speed ? channelLine(speed) : "", ...(site.empty ? [] : site.stats.slice(2, 4).map((t) => `${t.l}: ${t.v} (${t.s}).`))].filter(Boolean).join(" ");
   const proof = proofOf(speed);
   const own = site.empty ? [] : site.fixes.map((f) => fromFix(f, proof));
-  return { headline, sub, tone: toneFor(speed?.clientRank ?? null, speed ? ranked(speed) : 0), moves: pickMoves(parts, "web", own) };
+  // tone follows the headline: behind on most dimensions reads as behind, whatever the speed rank
+  const behind = site.empty ? null : site.stats.find((t) => /^Dimensions behind/i.test(t.l))?.v.match(/^(\d+) of (\d+)$/);
+  const tone: Tone = behind && Number(behind[1]) * 2 > Number(behind[2]) ? "bad" : toneFor(speed?.clientRank ?? null, speed ? ranked(speed) : 0);
+  return { headline, sub, tone, moves: pickMoves(parts, "web", own) };
 }
 
 export function buildTabs(ds: Dataset, parts: TabsInputs): Partial<Record<TabKey, TabVerdict>> {

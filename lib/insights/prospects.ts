@@ -39,10 +39,10 @@ export function prospectTier(followers: number): ProspectTier {
 export const NICHES = ["Food & recipe", "Fitness & gym", "Nutrition & health", "Lifestyle & other"] as const;
 export type Niche = (typeof NICHES)[number];
 export const NICHE_DOT: Record<Niche, string> = {
-  "Food & recipe": "#F8E800",
-  "Fitness & gym": "#F80060",
-  "Nutrition & health": "#43EF18",
-  "Lifestyle & other": "#BDBDBD",
+  "Food & recipe": "#3E4A56",
+  "Fitness & gym": "#8FA3A0",
+  "Nutrition & health": "#D4A64A",
+  "Lifestyle & other": "#BFC3C7",
 };
 const OTHER: Niche = "Lifestyle & other";
 const NICHE_WORDS: [Niche, string][] = [

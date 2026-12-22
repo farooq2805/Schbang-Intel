@@ -34,7 +34,7 @@ export const KIND_LABEL: Record<SerpKind, string> = {
 export function kindColor(kind: SerpKind, theme: Theme): string {
   switch (kind) {
     case "client":
-      return theme.accent;
+      return theme.primary;
     case "competitor":
       return INK;
     case "marketplace":
@@ -83,7 +83,7 @@ export function RankChip({ rank, me, title }: { rank: number | null; me: boolean
     );
   const style: CSSProperties = me
     ? rank === 1
-      ? { background: theme.accent, color: INK }
+      ? { background: theme.primary, color: INK, boxShadow: `inset 0 0 0 1.5px ${INK}` }
       : { background: theme.primary, color: INK }
     : rank <= 3
       ? { background: INK, color: "#FFFFFF" }
