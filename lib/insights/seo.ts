@@ -630,7 +630,7 @@ export function buildSeo(ds: Dataset): SeoView {
     },
     clientInterest && leaderSeries
       ? {
-          l: "Share of brand search interest",
+          l: "Google Trends brand interest (relative)",
           v: clientInterest.share,
           s: leaderSeries.me ? `${cShort} leads the set` : `${leaderSeries.short} leads at ${leaderSeries.share}`,
           tone: leaderSeries.me ? "good" : "neutral",
@@ -659,8 +659,8 @@ export function buildSeo(ds: Dataset): SeoView {
         : "",
       leaderSeries && clientInterest
         ? leaderSeries.me
-          ? `${cShort} gets the most brand search interest in the set (${clientInterest.share}).`
-          : `${leaderSeries.short} gets the most brand search interest (${leaderSeries.share}); ${cShort} has ${clientInterest.share}.`
+          ? `On Google Trends ${cShort} gets the most brand interest in the set (${clientInterest.share}, a relative index, not volume).`
+          : `On Google Trends ${leaderSeries.short} gets the most brand interest (${leaderSeries.share}); ${cShort} has ${clientInterest.share} (a relative index, not volume).`
         : "",
       nBreakout ? `${plural(nBreakout, "search", "searches")} hit Breakout on Google Trends in the past year.` : "",
     ]
@@ -710,8 +710,8 @@ export function buildSeo(ds: Dataset): SeoView {
   if (brandInterest && clientInterest && leaderSeries) {
     insights.push({
       h: leaderSeries.me
-        ? `${cShort} leads brand search interest at ${clientInterest.share}`
-        : `${leaderSeries.short} gets ${leaderSeries.share} of brand search interest`,
+        ? `${cShort} leads Google Trends brand interest at ${clientInterest.share}`
+        : `${leaderSeries.short} gets ${leaderSeries.share} of Google Trends brand interest`,
       p: `${brandInterest.series.map((s) => `${s.short} ${s.share}`).join(", ")} of the set's average Google interest over ${cmp?.time_range ?? "the period"}. ${cShort}'s last 8 weeks vs the 8 before: ${clientInterest.momentumLabel}. Relative interest, not volumes.`,
       c: leaderSeries.me ? GOOD : WARN,
     });

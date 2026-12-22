@@ -13,6 +13,8 @@ import type {
   GoogleAdCreativeRow,
   GoogleAdRow,
   IgPostRow,
+  ShelfRow,
+  RedditRow,
   IgProfileSnapshotRow,
   MetaAdRow,
   PageSpeedRow,
@@ -80,6 +82,8 @@ export const TABLES = [
   "keyword_volumes",
   "ig_week_posts",
   "ig_stories",
+  "shelf_results",
+  "reddit_items",
 ] as const;
 export type TableName = (typeof TABLES)[number];
 
@@ -90,7 +94,6 @@ export function emptyNotes(): ClientNotes {
     losing: [],
     positioning: {},
     profiles: {},
-    finance: [],
     webInsights: [],
     plan: [],
     roadmap: [],
@@ -728,6 +731,33 @@ export function mapIgStory(r: Raw): IgStoryRow {
   };
 }
 
+export function mapShelf(r: Raw): ShelfRow {
+  return {
+    client_id: str(r.client_id),
+    platform: str(r.platform),
+    channel: str(r.channel) === "quick" ? "quick" : "ecom",
+    query: str(r.query),
+    rank: num(r.rank),
+    product_id: strOrNull(r.product_id),
+    name: str(r.name),
+    brand_id: strOrNull(r.brand_id),
+    brand_raw: strOrNull(r.brand_raw),
+    pack_text: strOrNull(r.pack_text),
+    grams: numOrNull(r.grams),
+    price: numOrNull(r.price),
+    mrp: numOrNull(r.mrp),
+    discount_pct: numOrNull(r.discount_pct),
+    available: bool(r.available),
+    inventory: numOrNull(r.inventory),
+    rating: numOrNull(r.rating),
+    rating_count: numOrNull(r.rating_count),
+    eta: strOrNull(r.eta),
+    url: str(r.url),
+    location: str(r.location),
+    captured_at: iso(r.captured_at),
+  };
+}
+
 export function latestBy<T extends { fetched_at: string }>(rows: T[], key: (r: T) => string): T[] {
   const newest = new Map<string, string>();
   for (const r of rows) {
@@ -739,6 +769,29 @@ export function latestBy<T extends { fetched_at: string }>(rows: T[], key: (r: T
 }
 
 /** Rows of the newest captured_at per key. */
+const REDDIT_THEMES = ["protein_claim", "listing_accuracy", "freshness", "price_value", "taste", "hostility", "product_love"] as const;
+const REDDIT_SENTIMENTS = ["pos", "neg", "mixed", "neutral"] as const;
+
+export function mapReddit(r: Raw): RedditRow {
+  const sent = str(r.sentiment);
+  return {
+    id: str(r.id),
+    brand_id: str(r.brand_id),
+    kind: str(r.kind) === "post" ? "post" : "comment",
+    thread_id: str(r.thread_id),
+    thread_title: str(r.thread_title),
+    community: str(r.community),
+    text: str(r.text),
+    upvotes: num(r.upvotes),
+    comments: num(r.comments),
+    created_at: iso(r.created_at),
+    url: str(r.url),
+    themes: strArr(r.themes).filter((t): t is RedditRow["themes"][number] => (REDDIT_THEMES as readonly string[]).includes(t)),
+    sentiment: (REDDIT_SENTIMENTS as readonly string[]).includes(sent) ? (sent as RedditRow["sentiment"]) : "neutral",
+    captured_at: iso(r.captured_at),
+  };
+}
+
 export function latestCapture<T extends { captured_at: string }>(rows: T[], key: (r: T) => string): T[] {
   const newest = new Map<string, string>();
   for (const r of rows) {
@@ -930,15 +983,19 @@ export function createSupabaseStore(db: SupabaseClient): SupabaseStore {
         selectIn(db, "site_shots", "brand_id", ids, ["brand_id", "page", "device"]),
         selectIn(db, "site_audits", "brand_id", ids, ["brand_id", "page"]),
       ]);
-      const [kwRows, weekPostRows, storyRows] = await Promise.all([
+      const [kwRows, weekPostRows, storyRows, shelfRows, redditRows] = await Promise.all([
         selectAll("keyword_volumes", byClient("keyword_volumes", ["keyword", "captured_at"])),
         selectIn(db, "ig_week_posts", "brand_id", ids, ["posted_at", "shortcode"]),
         selectIn(db, "ig_stories", "brand_id", ids, ["taken_at", "id"]),
+        selectAll("shelf_results", byClient("shelf_results", ["platform", "query", "captured_at", "rank"])),
+        selectIn(db, "reddit_items", "brand_id", ids, ["created_at", "id"]),
       ]);
       const week = {
         keywordVolumes: latestCapture(kwRows.map(mapKeywordVolume), (r) => r.keyword),
         igWeekPosts: weekPostRows.map(mapIgWeekPost),
         igStories: storyRows.map(mapIgStory),
+        shelf: latestCapture(shelfRows.map(mapShelf), (r) => `${r.platform}\u0000${r.query}`),
+        reddit: redditRows.map(mapReddit),
       };
       const webAds = {
         googleAdCreatives: gadRows.map(mapGoogleAdCreative),

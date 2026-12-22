@@ -35,6 +35,7 @@ import {
   sx,
   useTheme,
 } from "../ui";
+import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
 
 const PANEL = { display: "flex", flexDirection: "column", gap: SP.m } as const;
 
@@ -124,6 +125,7 @@ export default function AiScreen({ d }: ScreenProps) {
 
   return (
     <div style={SCREEN} className={SCREEN_CLASS}>
+      <TabVerdict d={d} tab="ai" />
       <style>{LOST_CSS}</style>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: GRID_GAP }}>
         <div style={{ background: INK, color: "#FFFFFF", borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
@@ -292,6 +294,7 @@ export default function AiScreen({ d }: ScreenProps) {
       </Card>
 
       {sel ? <QuestionDetail r={sel} ref={detailRef} /> : null}
+      <TabMoves d={d} tab="ai" />
     </div>
   );
 }

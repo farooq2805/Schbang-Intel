@@ -2,7 +2,7 @@
  * Analyst notes: the parts of a client dashboard a Schbang strategist writes
  * or confirms by hand. Everything numeric that can be computed from scraped
  * data is computed (lib/insights); these notes hold judgement, positioning
- * and facts with no public API (financials). Stored as one jsonb column
+ * and facts with no public API. Stored as one jsonb column
  * (client_notes.notes) and edited in /admin.
  */
 export interface ClientNotes {
@@ -15,9 +15,7 @@ export interface ClientNotes {
   positioning: Record<string, string>;
   /** Competitor deep-dive copy, keyed by competitor brand `name`. */
   profiles: Record<string, { better: string; borrow: string; weak: string; watch: string }>;
-  /** Financial facts (RoC filings, press). Shown on Overview and Website & business. */
-  finance: { l: string; v: string; s: string; tone: "good" | "bad" | "neutral" }[];
-  /** "What the business data says" cards (Website & business). */
+  /** "What the website data says" cards (Website & business). Never company financials. */
   webInsights: { h: string; p: string; tone: "good" | "bad" | "warn" }[];
   /** Extra analyst cards for the Social content insights (judgement calls the data can't make). */
   socialInsights?: { h: string; p: string; tone: "good" | "bad" | "warn" }[];

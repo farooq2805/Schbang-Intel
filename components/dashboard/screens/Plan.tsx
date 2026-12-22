@@ -2,10 +2,11 @@
 
 /**
  * Growth plan screen (prototype planS): one card per gap (evidence, move,
- * KPI target, owning Schbang team) from d.plan.rows, then the 90-day roadmap.
+ * KPI target, owning Schbang team) from d.plan.rows. No roadmap section, by
+ * the agency's choice: every move stands on its own evidence.
  */
 import type { ScreenProps } from "../types";
-import { BG, BORDER_STRONG, Card, H2, H3, INK, LABEL, MUTED, MUTED_ON_DARK, NUM, R, SCREEN, SCREEN_CLASS, SECTION, SP, T, useTheme } from "../ui";
+import { BG, BORDER_STRONG, Card, H3, INK, LABEL, MUTED, NUM, R, SCREEN, SCREEN_CLASS, SECTION, SP, T } from "../ui";
 
 /** Plain-word definitions for service names that are jargon to a brand team. */
 const SERVICE_TERMS: { re: RegExp; def: string }[] = [
@@ -16,14 +17,7 @@ export function serviceTitle(service: string): string | undefined {
 }
 
 export default function PlanScreen({ d }: ScreenProps) {
-  const theme = useTheme();
   const plan = d.plan ?? { rows: [], roadmap: [] };
-  // Roadmap phases cycle through client primary, client accent, ink. Text on the client colours is ink.
-  const phase = [
-    { bg: theme.primary, fg: INK, sub: INK },
-    { bg: theme.accent, fg: INK, sub: INK },
-    { bg: INK, fg: "#FFFFFF", sub: MUTED_ON_DARK },
-  ];
   return (
     <div className={SCREEN_CLASS} style={SCREEN}>
       <section style={SECTION}>
@@ -83,33 +77,6 @@ export default function PlanScreen({ d }: ScreenProps) {
           );
         })}
       </section>
-      {plan.roadmap.length ? (
-        <section style={SECTION}>
-          <H2 title="The 90-day roadmap" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))", gap: SP.l }}>
-            {plan.roadmap.map((p, i) => {
-              const c = phase[i % phase.length];
-              return (
-                <article
-                  key={`${p.days}-${i}`}
-                  style={{ background: c.bg, color: c.fg, borderRadius: R.l, padding: SP.xl, display: "flex", flexDirection: "column", gap: SP.m }}
-                >
-                  <span style={{ ...T.meta, fontWeight: 600, color: c.sub, ...NUM }}>{p.days}</span>
-                  <h3 style={{ margin: 0, ...T.h2 }}>{p.title}</h3>
-                  <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: SP.s }}>
-                    {p.items.map((x, j) => (
-                      <li key={j} style={{ ...T.small, display: "flex", gap: SP.s, alignItems: "baseline" }}>
-                        <span aria-hidden="true" style={{ flex: "none", width: 6, height: 6, borderRadius: "50%", background: "currentColor", transform: "translateY(-2px)" }} />
-                        {x}
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
     </div>
   );
 }

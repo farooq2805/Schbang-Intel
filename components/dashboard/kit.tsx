@@ -56,10 +56,12 @@ export interface ActionCardProps {
   effort: Level;
   /** Optional tag after impact/effort (e.g. Measured / Expert estimate). */
   badge?: ReactNode;
+  /** Optional last row, e.g. the "Ask Schbang to run this" link. */
+  footer?: ReactNode;
 }
 
 /** Numbered prescriptive card: evidence, then Do, then the expected outcome. */
-export function ActionCard({ n, title, why, do: doText, outcome, impact, effort, badge }: ActionCardProps) {
+export function ActionCard({ n, title, why, do: doText, outcome, impact, effort, badge, footer }: ActionCardProps) {
   const theme = useTheme();
   return (
     <Card as="article" pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.m, minWidth: 0 }}>
@@ -91,6 +93,7 @@ export function ActionCard({ n, title, why, do: doText, outcome, impact, effort,
           <span style={{ ...T.small, color: "#0B3D19" }}>{outcome}</span>
         </div>
       </div>
+      {footer ? <div style={{ marginTop: "auto" }}>{footer}</div> : null}
     </Card>
   );
 }

@@ -1,6 +1,6 @@
 import type { Dashboard, Item } from "@/lib/model/dashboard";
 
-export type ScreenKey = "overview" | "content" | "ads" | "ai" | "seo" | "comp" | "infl" | "web" | "plan" | "locked";
+export type ScreenKey = "overview" | "content" | "ads" | "shelf" | "ai" | "seo" | "comp" | "infl" | "web" | "plan" | "locked";
 
 /** Options a screen can pass to `go()` to land on another screen with a filter preselected. */
 export interface GoOpts {

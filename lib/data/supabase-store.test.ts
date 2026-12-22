@@ -213,7 +213,7 @@ test("notes round trip, merged over defaults", async () => {
   const { db, tables } = seed();
   const store = createSupabaseStore(db);
   assert.deepEqual(await store.getNotes("c1"), emptyNotes());
-  const notes = { ...emptyNotes(), sources: "RoC filings", plan: [] };
+  const notes = { ...emptyNotes(), sources: "Public data", plan: [] };
   await store.saveNotes("c1", notes, "analyst@schbang");
   assert.equal(tables.client_notes[0].updated_by, "analyst@schbang");
   assert.deepEqual(await store.getNotes("c1"), notes);

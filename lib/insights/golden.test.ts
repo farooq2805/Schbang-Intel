@@ -71,3 +71,27 @@ test("genericity: renaming the client and a competitor leaves no old name behind
   assert.ok(JSON.stringify(d).includes("Acme Crunch"));
   assert.ok(JSON.stringify(d).includes("Zenith Foods"));
 });
+
+test("no company financials anywhere in the dashboard", () => {
+  // Revenue, spend and loss figures were removed on purpose: nothing may surface them.
+  const out: string[] = [];
+  const re = /₹\s?[\d.,]+\s?(Cr|crore)\b|\brevenue\b|\bnet loss\b|marketing spend|\bRoC\b/i;
+  const walk = (v: unknown, path: string) => {
+    if (typeof v === "string") {
+      if (re.test(v)) out.push(`${path}: ${v.slice(0, 100)}`);
+    } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`));
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`);
+  };
+  // Scraped creatives (ad copy, captions) are third-party text, not our claims.
+  const { items, ...rest } = dash;
+  void items;
+  walk(rest, "dashboard");
+  assert.deepStrictEqual(out, []);
+});
+
+test("shelf, board and tabs are present and valid", () => {
+  assert.ok(Array.isArray(dataset.shelf) && dataset.shelf.length > 0);
+  assert.equal(typeof dash.shelf.empty, "boolean");
+  assert.equal(typeof dash.board.empty, "boolean");
+  assert.equal(typeof dash.tabs, "object");
+});

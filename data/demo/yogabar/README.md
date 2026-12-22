@@ -38,7 +38,7 @@ This gives 103, 754\*, 627, 137\*, 16 (the prototype's footnote: "*counts are ad
 
 These prototype figures or texts have no column; they are either in `notes` or must stay as computed or copy in insights:
 
-- **Notes (analyst copy, in `notes`)**: overview headline, winning/losing figures, positioning, competitor profiles (better/borrow/weak/watch), FY25 finance (revenue ₹201.7 Cr, marketing ₹49 Cr, net loss ₹69.5 Cr), "What the business data says" cards (`webInsights`, copied from the prototype's rendered text incl. "12 of 22 ads point to quick commerce"), growth plan, 90-day roadmap, footer sources.
+- **Notes (analyst copy, in `notes`)**: overview headline, winning/losing figures, positioning, competitor profiles (better/borrow/weak/watch), "What the website data says" cards (`webInsights`, incl. "12 of 22 ads point to quick commerce"; company financials were removed on purpose and are never shown), growth plan, 90-day roadmap, footer sources.
 - `notes.aiFixes` holds a fix for **every** question the client loses on at least one engine (5), keyed by exact question text. The prototype matched its fix table by 30-char prefix and fell back to "Publish answer-style content for this question and earn citations on the sources above." for unmatched questions; that fallback is stored explicitly for those questions. Keep the fallback in code for new questions.
 - "Products on yogabars.in: 20 added in 2025": `products_count` holds only the total (58); the per-year split (from Shopify `created_at`) is not stored.
 - "Server response 0.67 s from our test location", "Homepage HTML before images and scripts": shown from `web` row; the sub-labels ("heavy for mobile") are copy.
@@ -75,3 +75,11 @@ The script only splices the new arrays (and the two client fields) into the file
 | prospects | 21 | `tags.json` (150 reels, 6 hashtags) + `profiles.json` (41 shortlisted owners) | Kept by `isProspectCandidate` (lib/ingest/actors/prospects.ts): not a brand/cafe/store/magazine (business category or selling bio), not private, >= 5,000 followers, not a tracked brand or an existing creator. Not filtered by country (fit scoring is an insights job). `recent_posts` newest first, up to 12; Instagram's profile scraper returns no play counts for them (`plays` null), so plays come only from `surfaced_post` (the creator's most-played hashtag reel). |
 
 Images: `public/demo/yogabar/prospects/<key>.jpg` (83 files), key = `prospectImageKey(username, kind)` = username with `.` -> `_`, then `_pic`, `_post0`..`_post2` (the first three posts in profile-grid order) or `_reel` (the surfaced reel). Not every creator has every image; missing ones are `null`.
+
+## Reddit consumer pulse (`reddit`)
+
+Built offline by `npx tsx scripts/build-demo-reddit.ts <bundle-dir> yogabar` from `reddit_yogabar.json` (Apify `trudax~reddit-scraper-lite`, keyword search, captured 22 Dec 2026). The run stopped when its credit ran out: **7 posts + 84 comments, all about the client; no competitor threads**, so the dashboard makes no rival comparison from Reddit. 4 empty or deleted comments are skipped (87 rows).
+
+- Public consumer opinion and allegations, never verified fact. **No usernames**: author fields are dropped and `u/name` mentions in text become "a user". `url` is always the thread URL.
+- `themes` and `sentiment` come from the keyword rules documented in `lib/shared/reddit-classify.ts` (protein & label claims, app listing vs pack, expiry & freshness, price & value, taste & texture, community hostility, product love; lexicon sentiment pos / neg / mixed / neutral). A post's clearly positive or negative title decides its sentiment; a theme-less negative or mixed reply inherits its thread's lead theme.
+- The script splices only the `reddit` array (before `runs`); every other byte is unchanged.

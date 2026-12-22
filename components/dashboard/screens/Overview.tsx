@@ -1,17 +1,21 @@
 "use client";
 
 /**
- * Overview (homepage), competitor-first. Top to bottom: this week's winner and
- * the attention race, the channel scoreboard (brands x channels), what each
- * competitor does better, this week's competitor outliers, share of attention,
- * who people search for, and only then "Your brand" (headline, tiles, wins and
- * losses, best posts). Everything comes from the view model: d.versus,
- * d.attention, d.week, d.kw, d.overview, d.items, d.comp.
+ * Overview (homepage) as the boardroom story, competitor-first:
+ * (1) the answer (one line + 4 share proofs), (2) market share as the board
+ * sees it (Share of Search, Voice vs Search, AI answers, Shelf), (3) demand
+ * you are and aren't catching, (4) where rivals out-execute you (visual
+ * cards, channel scoreboard, this week's outliers), (5) the moves (impact x
+ * effort + "Ask Schbang to run this"), (6) what we'll track weekly, and only
+ * then (7) your brand, compact. Reads d.board, d.versus, d.week, d.overview,
+ * d.items, d.comp. Falls back to the versus layout while d.board is empty.
  */
 import type { Comp, Dashboard, Item, StatTile as StatTileView } from "@/lib/model/dashboard";
 import ShareOfAttention from "../attention/ShareOfAttention";
+import { ReputationRisk } from "../reddit/RedditPulse";
 import CreativeCard from "../CreativeCard";
 import type { ScreenProps } from "../types";
+import { AnswerHero, BoardStyles, DemandCapture, KpiStrip, MarketShare, Moves, OutExecutionCards } from "../board/Board";
 import { CompetitorEdges, KeywordTeaser, OutlierStrip, Scoreboard, VersusHero, VersusStyles } from "../versus/VersusOverview";
 import {
   BAD,
@@ -127,21 +131,41 @@ export default function OverviewScreen({ d, go, open }: ScreenProps) {
   const rec = v && !v.empty ? v.record : null;
   const competitorFirst = !!v && !v.empty;
 
+  const board = d.board && !d.board.empty ? d.board : null;
+
   return (
     <div style={SCREEN} className={SCREEN_CLASS}>
       <VersusStyles />
-      {competitorFirst ? (
+      <BoardStyles />
+      {board ? (
         <>
-          <VersusHero d={d} go={go} />
+          <AnswerHero d={d} />
+          <ReputationRisk d={d} go={go} />
+          <MarketShare d={d} go={go} />
+          <DemandCapture d={d} go={go} />
+          <section style={SECTION} aria-labelledby="si-ov-oe">
+            <SectionHead title={<span id="si-ov-oe">Where rivals out-execute you</span>} sub="Each rival's biggest edge, with the picture and the number side by side." />
+            <OutExecutionCards d={d} go={go} />
+          </section>
           <Scoreboard d={d} go={go} />
-          <CompetitorEdges d={d} go={go} />
           <OutlierStrip d={d} go={go} />
+          <Moves d={d} go={go} />
+          <KpiStrip d={d} go={go} />
         </>
-      ) : null}
-
-      <ShareOfAttention d={d} go={go} compact={competitorFirst} />
-
-      <KeywordTeaser d={d} go={go} />
+      ) : (
+        <>
+          {competitorFirst ? (
+            <>
+              <VersusHero d={d} go={go} />
+              <Scoreboard d={d} go={go} />
+              <CompetitorEdges d={d} go={go} />
+              <OutlierStrip d={d} go={go} />
+            </>
+          ) : null}
+          <ShareOfAttention d={d} go={go} compact={competitorFirst} />
+          <KeywordTeaser d={d} go={go} />
+        </>
+      )}
 
       <section style={SECTION} aria-labelledby="si-ov-you">
         <SectionHead
@@ -151,7 +175,7 @@ export default function OverviewScreen({ d, go, open }: ScreenProps) {
           <Button light onClick={() => go("content", { brand: client })}>
             Your content
           </Button>
-          <Button onClick={() => go("plan")}>See the 90-day plan</Button>
+          <Button onClick={() => go("plan")}>See the growth plan</Button>
         </SectionHead>
         {rec ? (
           <div style={{ display: "flex", flexWrap: "wrap", gap: SP.s, alignItems: "center" }}>
@@ -171,14 +195,15 @@ export default function OverviewScreen({ d, go, open }: ScreenProps) {
           </div>
         ) : null}
         {!competitorFirst && hl?.body ? <p style={{ margin: 0, ...T.body, color: MUTED, maxWidth: "70ch" }}>{hl.body}</p> : null}
-        {stats.length ? (
+        {/* On the board path the scoreboard and KPI strip already carry these numbers. */}
+        {stats.length && !board ? (
           <StatGrid min={150}>
             {stats.map((s, i) => (
               <StatTile key={i} label={s.l} value={s.v} sub={s.s} tone={s.tone === "accent" ? "good" : s.tone} />
             ))}
           </StatGrid>
         ) : null}
-        {winning.length || losing.length ? (
+        {!board && (winning.length || losing.length) ? (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: GRID_GAP }}>
             {winning.length ? <PointList title="Where you're winning" rows={winning} color={GOOD} /> : null}
             {losing.length ? <PointList title="Where you're losing" rows={losing} color={BAD} /> : null}

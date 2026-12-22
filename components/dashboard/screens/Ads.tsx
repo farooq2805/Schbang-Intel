@@ -42,6 +42,7 @@ import {
   sx,
   useTheme,
 } from "../ui";
+import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
 
 type AdTab = "meta" | "google";
 
@@ -361,6 +362,7 @@ export default function AdsScreen({ d, open, initial }: ScreenProps) {
   const [brand, setBrand] = useState<string>(initial?.brand ?? clientBrand(d));
   return (
     <div style={SCREEN} className={SCREEN_CLASS}>
+      <TabVerdict d={d} tab="ads" />
       <SegTabs label="Ad platform" idPrefix="ads" options={TABS} value={tab} onChange={setTab} />
       <div role="tabpanel" id="ads-panel" aria-labelledby={`ads-${tab}`}>
         {tab === "meta" ? (
@@ -369,6 +371,7 @@ export default function AdsScreen({ d, open, initial }: ScreenProps) {
           <GoogleAdsSection d={d} open={open} legacy={<GoogleTab d={d} open={open} />} />
         )}
       </div>
+      <TabMoves d={d} tab="ads" />
     </div>
   );
 }

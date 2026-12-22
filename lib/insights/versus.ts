@@ -251,6 +251,7 @@ function channelOf(spec: Spec, ser: Ser[]): VersusChannel {
 const EDGE_SCREEN_LABEL: Record<DeepLink, string> = {
   content: "See their posts",
   ads: "See their ads",
+  shelf: "See the shelf",
   ai: "See the AI answers",
   seo: "See the search data",
   comp: "See the comparison",

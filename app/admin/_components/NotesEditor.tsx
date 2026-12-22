@@ -334,21 +334,8 @@ export default function NotesEditor({
       </Card>
 
       <ListEditor
-        title="Financials"
-        hint="RoC filings, press. Shown on Overview and Website & business."
-        rows={notes.finance as Row[]}
-        blank={{ l: "", v: "", s: "", tone: "neutral" }}
-        fields={[
-          { key: "l", label: "Label" },
-          { key: "v", label: "Value", width: 1 },
-          { key: "s", label: "Source / note", width: 2 },
-          { key: "tone", label: "Tone", kind: "select", options: ["good", "bad", "neutral"], width: 1 },
-        ]}
-        onChange={(rows) => set("finance", rows as ClientNotes["finance"])}
-      />
-
-      <ListEditor
-        title="What the business data says"
+        title="What the website data says"
+        hint="Website, martech and ad-destination findings. No company financials."
         rows={notes.webInsights as Row[]}
         blank={{ h: "", p: "", tone: "warn" }}
         fields={[

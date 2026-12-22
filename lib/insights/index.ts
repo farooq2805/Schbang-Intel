@@ -3,6 +3,7 @@ import type { Dataset } from "@/lib/model/rows";
 import { buildAds } from "./ads";
 import { buildAi } from "./ai";
 import { buildAttention } from "./attention";
+import { buildBoard } from "./board";
 import { buildClient } from "./client";
 import { buildCompetitors } from "./competitors";
 import { buildCreatives } from "./creatives";
@@ -12,9 +13,12 @@ import { buildKeywords } from "./keywords";
 import { buildOverview } from "./overview";
 import { buildPlan } from "./plan";
 import { buildProspects } from "./prospects";
+import { buildReddit } from "./reddit";
 import { buildSeo } from "./seo";
+import { buildShelf } from "./shelf";
 import { buildSite } from "./site";
 import { buildSocial } from "./social";
+import { buildTabs } from "./tabs";
 import { buildVersus } from "./versus";
 import { buildWeek } from "./week";
 import { buildWeb } from "./web";
@@ -52,6 +56,11 @@ export function buildDashboard(ds: Dataset): Dashboard {
     attention: buildAttention(ds),
     week: buildWeek(ds),
     kw: buildKeywords(ds),
+    shelf: buildShelf(ds),
+    reddit: buildReddit(ds),
   };
-  return { ...base, versus: buildVersus(ds, base) };
+  const versus = buildVersus(ds, base);
+  const board = buildBoard(ds, { ...base, versus });
+  const tabs = buildTabs(ds, { ...base, versus, board });
+  return { ...base, versus, board, tabs };
 }

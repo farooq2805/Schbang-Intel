@@ -615,6 +615,72 @@ export interface IgStoryRow {
   captured_at: string;
 }
 
+/** Digital-shelf platform family: 10-30 minute quick commerce vs next-day marketplaces. */
+export type ShelfChannel = "quick" | "ecom";
+
+/**
+ * One product in a platform's search results for a category query at one
+ * delivery location and moment (quickcommerceapi~quickcommerce-prices,
+ * mode=search, top N per platform per query). The digital shelf is
+ * physical availability online: who is on the first screen, at what price,
+ * with how much social proof. No sponsored flag is captured.
+ * Primary key (client_id, platform, query, rank, captured_at).
+ */
+export interface ShelfRow {
+  client_id: string;
+  platform: string; // as captured, e.g. "BlinkIt", "Zepto", "Swiggy", "BigBasket", "Amazon", "Flipkart"
+  channel: ShelfChannel;
+  query: string; // the category search, e.g. "protein bar"
+  rank: number; // 1-based position in that platform's results
+  product_id: string | null;
+  name: string; // listing title as shown (scraped copy)
+  brand_id: string | null; // tracked brand matched from brand_raw / name; null = other brand
+  brand_raw: string | null; // the platform's brand field as captured
+  pack_text: string | null; // pack size text as captured ("350 g", "6 x 52g")
+  grams: number | null; // total pack weight parsed from pack_text; null when not parseable or implausible
+  price: number | null; // selling price, INR
+  mrp: number | null; // INR
+  discount_pct: number | null; // off MRP, 0-100
+  available: boolean;
+  inventory: number | null; // units in stock, when the platform shows it
+  rating: number | null; // 0-5
+  rating_count: number | null;
+  eta: string | null; // delivery promise as shown ("10 mins", "Thu, 24 Dec")
+  url: string;
+  location: string; // human label, e.g. "HSR Layout, Bengaluru 560102"
+  captured_at: string; // ISO
+}
+
+/** Reddit: which kind of item a row is. */
+export type RedditKind = "post" | "comment";
+/** Lexicon sentiment of one Reddit item (lib/shared/reddit-classify.ts). "neutral" = no lexicon hit. */
+export type RedditSentiment = "pos" | "neg" | "mixed" | "neutral";
+/** Keyword-rule themes (lib/shared/reddit-classify.ts documents every rule). */
+export type RedditTheme = "protein_claim" | "listing_accuracy" | "freshness" | "price_value" | "taste" | "hostility" | "product_love";
+
+/**
+ * One public Reddit post or comment about a tracked brand (Apify
+ * trudax~reddit-scraper-lite, keyword search). Public consumer opinion and
+ * allegations, never verified fact. No usernames are stored, ever.
+ * Primary key (id).
+ */
+export interface RedditRow {
+  id: string; // Reddit fullname: "t3_..." post, "t1_..." comment
+  brand_id: string; // the tracked brand the thread is about
+  kind: RedditKind;
+  thread_id: string; // the post's fullname ("t3_..."); a post's own id
+  thread_title: string; // scraped title of the thread
+  community: string; // "r/Fitness_India"
+  text: string; // scraped body (post: title + body), first 2000 chars; usernames and u/ mentions removed
+  upvotes: number;
+  comments: number; // post: comment count; comment: direct replies
+  created_at: string; // ISO UTC
+  url: string; // the thread URL (link target for quotes)
+  themes: RedditTheme[];
+  sentiment: RedditSentiment;
+  captured_at: string; // ISO
+}
+
 /** Everything insights need for one client. */
 export interface Dataset {
   client: ClientRow;
@@ -646,6 +712,10 @@ export interface Dataset {
   /** Instagram posts of the last two weeks (this week + last week) and stories live at capture. Stores default these to []. */
   igWeekPosts: IgWeekPostRow[];
   igStories: IgStoryRow[];
+  /** Digital shelf: e-commerce and quick-commerce search results. Stores default this to []. */
+  shelf: ShelfRow[];
+  /** Reddit posts and comments about tracked brands. Stores default this to []. */
+  reddit: RedditRow[];
   runs: RunRow[];
   notes: import("./notes").ClientNotes;
   /** Reference "today" for day counts (capture date). Insights never call Date.now(). */

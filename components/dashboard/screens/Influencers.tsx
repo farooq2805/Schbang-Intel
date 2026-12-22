@@ -49,6 +49,7 @@ import {
   sx,
   toneColor,
 } from "../ui";
+import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
 
 const TH: CSSProperties = { ...TH0, verticalAlign: "bottom" };
 const THR: CSSProperties = { ...TH, textAlign: "right" };
@@ -136,6 +137,7 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
 
   return (
     <div className={SCREEN_CLASS} style={SCREEN}>
+      <TabVerdict d={d} tab="infl" />
       <DarkPanel>
         <div style={{ display: "flex", flexDirection: "column", gap: SP.s, maxWidth: 680 }}>
           <span style={{ ...LABEL, color: MUTED_ON_DARK }}>Influencer tracker</span>
@@ -448,6 +450,7 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
       </section>
 
       <GoodFit d={d} />
+      <TabMoves d={d} tab="infl" />
     </div>
   );
 }

@@ -23,7 +23,6 @@ test("overview matches the prototype's hero and winning/losing", () => {
     { l: "Instagram engagement", v: "0.07%", s: "#4 of 5 brands", tone: "bad" },
     { l: "Active Meta ads", v: "103", s: "MuscleBlaze runs 627", tone: "neutral" },
     { l: "Google ads found", v: "29", s: "median 46 days live", tone: "neutral" },
-    { l: "Revenue FY25", v: "₹201.7 Cr", s: "▲ 83% vs FY24", tone: "good" },
   ]);
   assert.deepStrictEqual(o.winning, [
     { v: "15/24", t: "AI answers name Yoga Bar. Gemini puts you first for oats, muesli, shakes and office snacks." },

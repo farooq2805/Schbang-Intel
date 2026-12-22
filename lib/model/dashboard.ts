@@ -306,13 +306,14 @@ export interface StatTile {
 
 export interface OverviewView {
   headline: { badge: string; title: string; accent: string; body: string };
-  stats: StatTile[]; // 5 hero tiles
+  stats: StatTile[]; // hero tiles (AI answers, IG engagement, Meta ads, Google ads)
   winning: { v: string; t: string }[];
   losing: { v: string; t: string }[];
 }
 
 export interface WebView {
-  finance: StatTile[];
+  /** Catalogue tiles from the website scan (product count). No company financials. */
+  catalog: StatTile[];
   site: StatTile[]; // scripts, images, HTML KB, response time
   martech: { name: string; role: string }[];
   domain: string;
@@ -842,7 +843,7 @@ export interface AttentionView {
 // ---------------------------------------------------------------------------
 
 /** A screen a card can deep-link to (components/dashboard/types.ts ScreenKey minus overview / locked). */
-export type DeepLink = "content" | "ads" | "ai" | "seo" | "comp" | "infl" | "web" | "plan";
+export type DeepLink = "content" | "ads" | "shelf" | "ai" | "seo" | "comp" | "infl" | "web" | "plan";
 
 export type WeekFormatKey = "reel" | "carousel" | "image";
 
@@ -1133,6 +1134,411 @@ export interface VersusView {
   source: string;
 }
 
+// ---------------------------------------------------------------------------
+// Digital shelf: e-commerce and quick commerce (Dashboard.shelf; NOT in
+// GOLDEN_KEYS). Built by lib/insights/shelf.ts from Dataset.shelf. The shelf
+// is physical availability online (Ehrenberg-Bass): who shows up in the first
+// results for a category search, at what price, with how much social proof.
+// One location, one moment, top-N results only: label it that way.
+// ---------------------------------------------------------------------------
+
+export type ShelfChannelKey = "quick" | "ecom";
+
+/** One brand's (or "others") share of the top-N positions in one slice. */
+export interface ShelfShareCell {
+  key: string; // brand name, or "others"
+  short: string;
+  me: boolean;
+  color: string;
+  logo: string; // "" for others
+  n: number; // positions held
+  share: number; // % of positions in the slice, integer
+  w: string; // CSS width
+}
+
+export interface ShelfSlice {
+  k: string; // platform name or query text
+  label: string;
+  channel: ShelfChannelKey | null; // set for platform slices
+  positions: number; // total positions captured in the slice
+  cells: ShelfShareCell[]; // tracked brands (client first) then others
+  leader: string; // short name of the tracked brand with the most positions ("" when none)
+  clientShare: number; // %
+  topOther: { name: string; n: number; share: number } | null; // biggest untracked brand inside "others"
+}
+
+/** One tracked brand's shelf scorecard across every platform and query. */
+export interface ShelfBrandStat extends BrandSeries {
+  positions: number;
+  share: number; // % of all positions captured
+  shareLabel: string;
+  first3: number; // slices (platform x query) where the brand holds a top-3 position
+  first3Of: number; // slices captured
+  first3Label: string; // "7 of 18"
+  avgBestRank: number | null; // mean over slices where present of the brand's best rank, 1 dp
+  avgBestRankLabel: string;
+  pricePer100g: number | null; // median INR per 100 g over listings with a parseable pack size
+  pricePer100gLabel: string; // "₹62 /100 g", "n/a"
+  priceListings: number; // listings behind the median
+  discount: number | null; // median discount % off MRP over listings
+  discountLabel: string;
+  rating: number | null; // review-count-weighted mean rating
+  ratingLabel: string;
+  reviews: number; // sum of rating counts
+  reviewsLabel: string;
+  outOfStock: number; // listings shown unavailable
+  listings: number;
+  platforms: number; // platforms where present
+  rank: number; // by share of shelf
+}
+
+/** Brand x platform presence grid. */
+export interface ShelfCoverageRow extends BrandSeries {
+  cells: { platform: string; channel: ShelfChannelKey; n: number; best: number | null; label: string }[]; // label "#2 · 4"
+  platforms: number;
+}
+
+/** Quick commerce vs e-commerce split for one brand. */
+export interface ShelfChannelSplit extends BrandSeries {
+  quick: number; // % share of quick-commerce positions
+  ecom: number; // % share of marketplace positions
+  quickLabel: string;
+  ecomLabel: string;
+}
+
+/** A product listing as a compact card (no CDN images: brand logo only). */
+export interface ShelfListingView extends BrandSeries {
+  platform: string;
+  query: string;
+  rank: number;
+  title: string; // listing name (scraped, quoted as-is)
+  priceLabel: string;
+  per100gLabel: string;
+  discountLabel: string;
+  ratingLabel: string;
+  available: boolean;
+  url: string;
+}
+
+/** One brand in a "who owns the first 3 slots" cell; untracked brands carry tracked=false and a neutral colour. */
+export interface ShelfSlot {
+  rank: number;
+  name: string; // tracked short name, or the untracked brand as listed
+  tracked: boolean;
+  me: boolean;
+  color: string;
+  logo: string; // "" for untracked
+  title: string; // listing title (scraped)
+  available: boolean;
+}
+
+/** Platform x query cell of the first-3 grid. */
+export interface ShelfFirst3Cell {
+  platform: string;
+  query: string;
+  slots: ShelfSlot[]; // ranks 1-3 as captured
+  clientBest: number | null; // client's best rank in the slice (any of top N)
+  clientSlots: number; // client slots among the first 3
+}
+
+export interface ShelfFirst3Row {
+  query: string;
+  cells: ShelfFirst3Cell[]; // in platform order
+  clientSlots: number; // client slots among all first-3 slots of this query
+  slots: number; // first-3 slots captured for this query
+  owner: string; // name holding the most first-3 slots of this query (tracked or not)
+}
+
+/** Price per 100 g and discount for one brand within one query (dot plot). */
+export interface ShelfPricePoint extends BrandSeries {
+  per100g: number | null;
+  per100gLabel: string;
+  discount: number | null;
+  discountLabel: string;
+  listings: number;
+}
+
+export interface ShelfPriceRow {
+  query: string;
+  points: ShelfPricePoint[]; // tracked brands present in the query (client first)
+  others: { per100g: number | null; per100gLabel: string; discount: number | null; discountLabel: string; listings: number };
+  max: number; // axis max for per-100 g (rounded up)
+  maxDiscount: number; // axis max for discount %
+}
+
+/** A tracked-brand listing shown unavailable at capture. */
+export interface ShelfStockFlag extends BrandSeries {
+  platform: string;
+  query: string;
+  rank: number;
+  title: string;
+  url: string;
+}
+
+/** An untracked brand that holds shelf positions (the real shelf rival in some categories). */
+export interface ShelfRival {
+  name: string;
+  positions: number;
+  share: number; // % of all positions
+  first3: number; // first-3 slots held
+  queries: string[]; // queries where it appears, biggest first
+}
+
+/** Hero tile. */
+export interface ShelfTile {
+  label: string;
+  value: string;
+  sub: string;
+  tone: "good" | "bad" | "neutral";
+}
+
+export interface ShelfView {
+  empty: boolean;
+  headline: { title: string; body: string };
+  tiles: ShelfTile[]; // verdict hero tiles
+  capturedLabel: string; // "Bengaluru, 22 Dec, top 15 search results"
+  topN: number; // positions captured per platform per query
+  platforms: { k: string; channel: ShelfChannelKey; label: string }[];
+  queries: string[];
+  brands: ShelfBrandStat[]; // client first, then sort
+  byPlatform: ShelfSlice[];
+  byQuery: ShelfSlice[];
+  coverage: ShelfCoverageRow[];
+  split: ShelfChannelSplit[];
+  priceLeaders: ShelfListingView[]; // first listings per query (who sits at #1)
+  socialProof: (BrandSeries & { reviews: number; reviewsLabel: string; rating: number | null; ratingLabel: string; w: string })[]; // by reviews, biggest first
+  reviewLeaders: (ShelfListingView & { reviews: number; reviewsLabel: string; tracked: boolean; w: string })[]; // most-rated listings, any brand
+  first3: ShelfFirst3Row[]; // per query, platform x first 3 slots
+  price: ShelfPriceRow[]; // per query
+  stock: ShelfStockFlag[]; // tracked listings shown unavailable, by rank
+  rivals: ShelfRival[]; // biggest untracked brands on the shelf
+  insights: Insight[];
+  moves: Move[]; // team "Quick-commerce/Marketplace", screen "shelf"
+  actions: Action[];
+  notes: string[];
+  source: string;
+}
+
+// ---------------------------------------------------------------------------
+// Reddit consumer pulse (Dashboard.reddit; NOT in GOLDEN_KEYS). Built by
+// lib/insights/reddit.ts from Dataset.reddit. Public consumer opinion and
+// allegations, never verified fact. No usernames anywhere. Shares are
+// upvote-weighted (an item counts max(1, upvotes)).
+// ---------------------------------------------------------------------------
+
+export type RedditThemeKey = "protein_claim" | "listing_accuracy" | "freshness" | "price_value" | "taste" | "hostility" | "product_love";
+export type RedditSentimentKey = "pos" | "neg" | "mixed" | "neutral";
+
+/** One sentiment slice, upvote-weighted. */
+export interface RedditSentSlice {
+  k: RedditSentimentKey;
+  label: string; // "Negative"
+  pct: number; // integer %, slices sum to 100
+  w: string; // "34%" bar width
+  c: string; // fill colour
+}
+
+/** A short excerpt (<= 160 chars) of a post or comment, linking to its thread. */
+export interface RedditQuote {
+  text: string; // scraped excerpt, username-free
+  upvotes: number;
+  upvotesLabel: string; // "183"
+  sentiment: RedditSentimentKey;
+  kind: "post" | "comment";
+  community: string; // "r/Fitness_India"
+  date: string; // "31 Oct 2025"
+  url: string; // the thread
+}
+
+export interface RedditThemeView {
+  k: RedditThemeKey;
+  label: string; // "Protein & label claims"
+  count: number; // posts + comments tagged
+  upvotes: number;
+  share: number; // % of all upvotes in the capture that sit on this theme (themes overlap; shares do not sum to 100)
+  shareLabel: string;
+  w: string; // bar width relative to the biggest theme
+  net: number; // net sentiment, -100..100, upvote-weighted
+  mix: RedditSentSlice[];
+  quotes: RedditQuote[]; // 1-2, most upvoted first
+}
+
+export interface RedditThreadView {
+  id: string;
+  title: string; // scraped thread title
+  community: string;
+  upvotes: number;
+  upvotesLabel: string;
+  comments: number;
+  date: string; // "22 Oct 2025"
+  url: string;
+  sentiment: RedditSentimentKey;
+  themes: string[]; // theme labels
+}
+
+export interface RedditView {
+  empty: boolean;
+  brand: string; // the brand the threads are about (short name)
+  posts: number;
+  comments: number;
+  communities: string[]; // by upvotes
+  upvotes: number;
+  netSentiment: number; // -100..100, upvote-weighted
+  netLabel: string; // "-38"
+  mix: RedditSentSlice[];
+  themes: RedditThemeView[]; // biggest share first
+  threads: RedditThreadView[]; // by upvotes
+  verdict: string; // one line
+  risk: {
+    level: Level; // reputation risk: high when net sentiment is clearly negative on heavily upvoted threads
+    label: string; // "High"
+    line: string; // "Label trust and listing accuracy carry 44% of upvoted talk, net -61."
+    top: { k: RedditThemeKey; label: string; shareLabel: string; net: number }[]; // 2-3 worst themes
+    quote: RedditQuote | null; // most upvoted negative excerpt
+  };
+  moves: Move[]; // screen "content"
+  capturedLabel: string; // "7 threads, 80 comments, captured 22 Dec 2026"
+  notes: string[];
+  source: string;
+}
+
+// ---------------------------------------------------------------------------
+// Boardroom view (Dashboard.board) and per-tab verdicts (Dashboard.tabs).
+// NOT in GOLDEN_KEYS. Built by lib/insights/board.ts and tabs.ts from the
+// other computed views. Frameworks, named lightly in labels:
+//  - Share of Search as a leading indicator of market share (Les Binet);
+//  - Excess Share of Voice = SOV minus share of market (Binet & Field). SOV
+//    here is a COUNT of ads and posts (no spend is public): label it so;
+//  - mental vs physical availability (Byron Sharp / Ehrenberg-Bass): the
+//    digital shelf is physical availability online.
+// Outcomes are stated in searches, rank, share or load time; never rupees.
+// ---------------------------------------------------------------------------
+
+/** The Schbang team that would implement a move. */
+export type SchbangTeam =
+  | "SEO"
+  | "Performance marketing"
+  | "Social"
+  | "Tech/Web"
+  | "Influencer"
+  | "AI search/GEO"
+  | "Quick-commerce/Marketplace"
+  | "Community";
+
+/** One implementable move: gap -> proof -> do -> metric moved. */
+export interface Move {
+  id: string; // stable slug
+  title: string; // short imperative
+  gap: string; // what rivals do that the client does not, one line
+  proof: { label: string; them: string; us: string; leader: string }; // the number side by side
+  do: string; // the concrete step
+  outcome: string; // the metric it moves, hedged; never an invented number, never rupees
+  timeToImpact: string; // "2-4 weeks", "1 quarter"
+  effort: Level;
+  impact: Level;
+  team: SchbangTeam;
+  screen: DeepLink;
+}
+
+/** One brand's share on one market-share proxy. */
+export interface ProxyCell extends BrandSeries {
+  share: number; // %, integer
+  label: string; // "34%"
+  rank: number;
+  w: string;
+}
+
+export interface ShareProxy {
+  k: "search" | "voice" | "ai" | "shelf";
+  label: string; // "Share of Search"
+  basis: string; // what is counted, one line
+  source: SourceTag;
+  cells: ProxyCell[]; // every brand, client first
+  leader: string; // short name
+  clientShare: number;
+  empty: boolean;
+}
+
+/** Share of Search trend from brand-term monthly volumes. */
+export interface ShareTrend {
+  months: string[]; // "YYYY-MM", oldest first (up to 12)
+  series: (BrandSeries & { values: number[] })[]; // share % per month, aligned with months
+  clientChange: number | null; // percentage points, first -> last month
+  clientChangeLabel: string; // "+3 pts", "n/a"
+}
+
+/** Share of Voice vs Share of Search per brand (Excess Share of Voice). */
+export interface SovVsSos extends BrandSeries {
+  sov: number; // % of counted ads + posts
+  sos: number; // % of brand-term searches
+  excess: number; // sov - sos, percentage points
+  excessLabel: string; // "+12 pts"
+  quadrant: "investing" | "efficient" | "under-investing" | "at-risk"; // high/low SOV x high/low SOS vs the field mean
+  quadrantLabel: string;
+}
+
+export interface DemandCapture {
+  empty: boolean;
+  categorySearches: number; // monthly non-brand searches in the tracked keyword set
+  categorySearchesLabel: string;
+  clientReach: number; // est. monthly searches reaching the client via top-3 organic positions (CTR benchmark)
+  clientReachLabel: string;
+  clientReachShare: number; // % of category searches
+  best: (BrandSeries & { reach: number; reachLabel: string; share: number }) | null; // best rival
+  ctrNote: string; // the labelled CTR benchmark curve used
+  missed: { keyword: string; volume: number; volumeLabel: string; holder: string | null }[]; // biggest searches the client is not top 3 for
+}
+
+/** Where a rival out-executes the client, with proof and a picture. */
+export interface OutExecution extends BrandSeries {
+  gap: string; // "<Brand> holds 4x your quick-commerce shelf"
+  proof: { label: string; them: string; us: string };
+  img: string | null; // local image only ("/demo/...")
+  imgKind: "post" | "ad" | "site" | "logo" | "none";
+  text: string; // caption of the pictured item (scraped)
+  screen: DeepLink;
+  screenLabel: string;
+}
+
+export interface BoardKpi {
+  label: string; // "Share of Search"
+  current: string; // client's current value
+  leader: string; // leader's value with short name: "41% (Whole Truth)"
+  direction: "up" | "down"; // which way is good
+  screen: DeepLink;
+}
+
+export interface BoardView {
+  empty: boolean;
+  /** One-line SCR: situation, complication, resolution. */
+  answer: { situation: string; complication: string; resolution: string; line: string };
+  marketShare: {
+    shareOfSearch: ShareProxy;
+    sosTrend: ShareTrend;
+    sovVsSos: SovVsSos[];
+    sovBasis: string; // "Share of voice = counted active ads + this week's posts; no spend is public"
+    shareOfAI: ShareProxy;
+    shareOfShelf: ShareProxy;
+  };
+  demandCapture: DemandCapture;
+  outExecution: OutExecution[];
+  moves: Move[];
+  kpis: BoardKpi[];
+  notes: string[];
+  source: string;
+}
+
+/** The verdict strip at the top of a tab: one headline, a sub-line, a tone and the tab's moves. */
+export interface TabVerdict {
+  headline: string;
+  sub: string;
+  tone: "good" | "bad" | "warn" | "neutral";
+  moves: Move[];
+}
+
+/** Screens a verdict can sit on. */
+export type TabKey = "overview" | DeepLink;
+
 export interface Dashboard {
   // --- keys checked against golden.json (GOLDEN_KEYS) ---
   items: Item[];
@@ -1182,6 +1588,10 @@ export interface Dashboard {
   week: WeekView; // This week on Instagram, all formats + stories (Content screen; not in GOLDEN_KEYS)
   kw: KeywordView; // Keyword search volume (SEO screen; not in GOLDEN_KEYS)
   versus: VersusView; // Brand-vs-brand scoreboard for the competitor-first Overview (not in GOLDEN_KEYS)
+  shelf: ShelfView; // E-com & quick commerce digital shelf (not in GOLDEN_KEYS)
+  reddit: RedditView; // What shoppers say on Reddit (Content screen + Overview risk card; not in GOLDEN_KEYS)
+  board: BoardView; // Boardroom answer, market-share proxies, demand capture, moves (not in GOLDEN_KEYS)
+  tabs: Partial<Record<TabKey, TabVerdict>>; // verdict strip per screen (not in GOLDEN_KEYS)
 }
 
 export const GOLDEN_KEYS = [

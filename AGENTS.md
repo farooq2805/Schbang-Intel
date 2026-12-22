@@ -32,7 +32,7 @@ data/demo/<slug>/dataset.json (demo, no keys) ───────────�
 ```
 
 - `lib/model/rows.ts`: one interface per table, plus `Dataset` (everything for one client). **The contract between ingestion and insights.**
-- `lib/model/notes.ts`: `ClientNotes`, the analyst-written parts (headline, positioning, competitor profiles, finance, plan). Edited in admin.
+- `lib/model/notes.ts`: `ClientNotes`, the analyst-written parts (headline, positioning, competitor profiles, website cards, plan; no company financials). Edited in admin.
 - `lib/model/dashboard.ts`: `Dashboard`, the view model. **The contract between insights and UI.**
 - `lib/insights/`: pure functions, no I/O, no `Date.now()` (use `dataset.asOf`). One module per area: `creatives.ts`, `social.ts`, `ads.ts`, `ai.ts`, `competitors.ts`, `influencers.ts`, `web.ts`, `overview.ts`, `plan.ts`, assembled by `index.ts` (`buildDashboard`). Shared formatting in `format.ts`.
 - `lib/ingest/`: Apify client and one normaliser per actor (`actors/*.ts`), image storage, the refresh orchestrator.

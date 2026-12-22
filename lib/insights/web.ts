@@ -1,6 +1,7 @@
 /**
  * Website & business: the analyst's business insights (`webIns`) and the
- * `web` screen (finance tiles, homepage scan, martech stack). Port of the
+ * `web` screen (catalogue tile, homepage scan, martech stack). Company
+ * financials are deliberately not surfaced. Port of the
  * WEBSITE & BUSINESS section of gen/app.py and `web_ins` in gen/enrich.py.
  */
 import type { Dataset } from "@/lib/model/rows";
@@ -28,14 +29,14 @@ export function buildWebView(ds: Dataset): WebView {
   const client = clientBrand(ds);
   const snap = ds.web.find((w) => w.brand_id === client.id);
   const domain = client.domain ?? (snap ? new URL(snap.url).hostname.replace(/^www\./, "") : "");
-  const finance: StatTile[] = (ds.notes.finance ?? []).map((f) => ({ l: f.l, v: f.v, s: f.s, tone: f.tone }));
+  const catalog: StatTile[] = [];
   const site: StatTile[] = [];
   if (snap) {
     if (snap.products_count != null) {
       // products added in the last full calendar year before the capture date
       const year = String(+ds.asOf.slice(0, 4) - 1);
       const added = snap.products_by_year?.[year];
-      finance.push({
+      catalog.push({
         l: `Products on ${domain}`,
         v: commas(snap.products_count),
         s: added != null ? `${added} added in ${year}` : "",
@@ -55,7 +56,7 @@ export function buildWebView(ds: Dataset): WebView {
       },
     );
   }
-  return { finance, site, martech: snap ? snap.martech.map((m) => ({ name: m.name, role: m.role })) : [], domain };
+  return { catalog, site, martech: snap ? snap.martech.map((m) => ({ name: m.name, role: m.role })) : [], domain };
 }
 
 /** Dashboard keys owned by this module. */

@@ -105,7 +105,6 @@ export const TokenSchema = z.object({ slug: SlugSchema });
 // ---------------------------------------------------------------------------
 
 const s = (max = 2000) => z.string().max(max);
-const tone3 = z.enum(["good", "bad", "neutral"]);
 const tone3w = z.enum(["good", "bad", "warn"]);
 
 export const NotesSchema = z.object({
@@ -114,7 +113,6 @@ export const NotesSchema = z.object({
   losing: z.array(z.object({ v: s(60), t: s(500) })).max(12),
   positioning: z.record(z.string(), s(500)),
   profiles: z.record(z.string(), z.object({ better: s(), borrow: s(), weak: s(), watch: s() })),
-  finance: z.array(z.object({ l: s(120), v: s(60), s: s(300), tone: tone3 })).max(20),
   webInsights: z.array(z.object({ h: s(200), p: s(), tone: tone3w })).max(20),
   socialInsights: z.array(z.object({ h: s(200), p: s(), tone: tone3w })).max(20).optional(),
   plan: z

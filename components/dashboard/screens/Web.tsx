@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Website & business screen (prototype webS): finance and homepage tiles
- * (d.web), detected martech, business insights, Meta ad destinations and the
+ * Website & business screen (prototype webS): catalogue and homepage tiles
+ * (d.web; company financials are deliberately not shown), detected martech, business insights, Meta ad destinations and the
  * Core Web Vitals placeholder (shown only while d.site is empty). The site
  * audit (components/dashboard/site/SiteAudit.tsx, d.site) leads the screen;
  * while it is present the homepage tiles (d.web.site: scripts, images, HTML
@@ -32,6 +32,7 @@ import {
   StatTile,
   T,
 } from "../ui";
+import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
 
 /** Sub-line colours of the light stat tiles (status pair from the shared colour grammar). */
 export function tileSubColor(tone: StatTileView["tone"]): string | undefined {
@@ -39,15 +40,6 @@ export function tileSubColor(tone: StatTileView["tone"]): string | undefined {
   if (tone === "bad") return BAD;
   if (tone === "neutral") return MUTED;
   return undefined; // accent: StatTile's own tone colour
-}
-
-/** The part of the client's source line that covers the finance figures (e.g. "RoC filings via press"), if any. */
-export function financeSource(sources: string): string {
-  const parts = sources
-    .replace(/\.$/, "")
-    .split(/,\s*|;\s*/)
-    .map((s) => s.trim());
-  return parts.find((s) => /filing|annual report|financ|tracxn|tofler/i.test(s)) ?? "";
 }
 
 function Tiles({ tiles }: { tiles: StatTileView[] }) {
@@ -62,28 +54,21 @@ function Tiles({ tiles }: { tiles: StatTileView[] }) {
 }
 
 export default function WebScreen({ d, open }: ScreenProps) {
-  const web = d.web ?? { finance: [], site: [], martech: [], domain: "" };
+  const web = d.web ?? { catalog: [], site: [], martech: [], domain: "" };
   const domain = web.domain || "the website";
-  const productsLabel = web.domain ? `Products on ${web.domain}` : "";
-  const hasProducts = web.finance.some((t) => t.l === productsLabel);
-  const hasNotes = web.finance.some((t) => t.l !== productsLabel);
-  const finSrc = financeSource(d.client.sources ?? "");
-  const finLine = [
-    hasNotes && finSrc ? `Revenue and spend: ${finSrc}, for the financial years named on each tile` : "",
-    hasProducts ? `product count: ${web.domain}, ${d.client.asOfLabel}` : "",
-  ]
-    .filter(Boolean)
-    .join("; ");
   const siteReady = d.site?.empty === false;
   return (
     <div className={SCREEN_CLASS} style={SCREEN}>
+      <TabVerdict d={d} tab="web" />
       <SiteAudit d={d} open={open} />
-      {web.finance.length ? (
+      {web.catalog.length ? (
         <section style={SECTION}>
-          {siteReady ? <H2 title="Business signals" sub="Financials and where ad money sends people" /> : null}
-          <Tiles tiles={web.finance} />
-          {finLine ? (
-            <span style={{ ...T.meta, color: MUTED }}>Source: {finLine.charAt(0).toUpperCase() + finLine.slice(1)}.</span>
+          {siteReady ? <H2 title="Catalogue" sub="Range on the brand's own store" /> : null}
+          <Tiles tiles={web.catalog} />
+          {web.domain ? (
+            <span style={{ ...T.meta, color: MUTED }}>
+              Source: {web.domain}, {d.client.asOfLabel}.
+            </span>
           ) : null}
         </section>
       ) : null}
@@ -112,7 +97,7 @@ export default function WebScreen({ d, open }: ScreenProps) {
       ) : null}
       {d.webIns.length ? (
         <section style={SECTION}>
-          <H2 title="What the business data says" sub="Joining the financials, the website and where ad money sends people" />
+          <H2 title="What the website data says" sub="Joining the website, its tools and where ad money sends people" />
           <InsightGrid items={d.webIns} />
         </section>
       ) : null}
@@ -135,6 +120,7 @@ export default function WebScreen({ d, open }: ScreenProps) {
           </span>
         </Card>
       )}
+      <TabMoves d={d} tab="web" />
     </div>
   );
 }

@@ -14,6 +14,7 @@ import KeywordMatrix from "../seo/KeywordMatrix";
 import KeywordVolume from "../keywords/KeywordVolume";
 import { BrandInterestPanel, BreakoutPanel, StatesPanel } from "../seo/TrendPanels";
 import { KIND_LABEL, KindDot, LinkButton, PANEL, SMALL, TWO_COL, kindColor } from "../seo/parts";
+import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
 
 function PageOneOwners({ s, clientShort }: { s: SeoView; clientShort: string }) {
   const theme = useTheme();
@@ -108,6 +109,7 @@ export default function SeoScreen({ d, go }: ScreenProps) {
 
   return (
     <div style={SCREEN} className={SCREEN_CLASS}>
+      <TabVerdict d={d} tab="seo" />
       <DarkPanel>
         <div style={{ display: "flex", flexDirection: "column", gap: SP.m, maxWidth: 680 }}>
           <span
@@ -165,6 +167,7 @@ export default function SeoScreen({ d, go }: ScreenProps) {
           </span>
         </Card>
       </section>
+      <TabMoves d={d} tab="seo" />
     </div>
   );
 }

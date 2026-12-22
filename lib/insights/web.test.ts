@@ -15,10 +15,7 @@ test("webIns matches golden.json", () => {
 
 test("web view matches the prototype's Website & business screen", () => {
   assert.deepStrictEqual(buildWeb(ds).web, {
-    finance: [
-      { l: "Revenue FY25", v: "₹201.7 Cr", s: "▲ 83% vs FY24", tone: "good" },
-      { l: "Marketing spend FY25", v: "₹49 Cr", s: "24.3% of revenue", tone: "neutral" },
-      { l: "Net loss FY25", v: "₹69.5 Cr", s: "▲ 15% wider", tone: "bad" },
+    catalog: [
       { l: "Products on yogabars.in", v: "58", s: "20 added in 2025", tone: "neutral" },
     ],
     site: [
@@ -45,5 +42,5 @@ test("no website scan: empty site section", () => {
   const w = buildWeb(copy).web;
   assert.deepStrictEqual(w.site, []);
   assert.deepStrictEqual(w.martech, []);
-  assert.equal(w.finance.length, 3);
+  assert.deepStrictEqual(w.catalog, []);
 });

@@ -1,5 +1,5 @@
 /**
- * Overview: the hero (analyst headline + five stat tiles) and "Where you're
+ * Overview: the hero (analyst headline + four stat tiles) and "Where you're
  * winning / losing". Port of the OVERVIEW section of gen/app.py: the tiles are
  * computed from the dataset, the copy comes from the analyst notes.
  */
@@ -59,10 +59,6 @@ export function buildOverview(ds: Dataset): OverviewView {
     s: g.daysN != null ? `median ${pyFmt(g.daysN, 0)} days live` : "none on its main domain",
     tone: "neutral",
   });
-
-  // first finance fact
-  const f = notes.finance?.[0];
-  if (f) stats.push({ l: f.l, v: f.v, s: f.s, tone: f.tone });
 
   return {
     headline: { ...notes.headline },

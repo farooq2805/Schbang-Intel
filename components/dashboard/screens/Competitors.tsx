@@ -42,6 +42,7 @@ import {
   useTheme,
 } from "../ui";
 import { metaFootnote } from "./Ads";
+import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
 
 const TH: CSSProperties = { ...TH0, verticalAlign: "bottom" };
 const THR: CSSProperties = { ...TH, textAlign: "right" };
@@ -124,6 +125,7 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
 
   return (
     <div className={SCREEN_CLASS} style={SCREEN}>
+      <TabVerdict d={d} tab="comp" />
       <section style={SECTION}>
         <div style={sx(CARD, { padding: SP.s, overflow: "hidden" })}>
           <ScrollTable label="Competitor comparison" minWidth={980}>
@@ -402,6 +404,7 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
           )}
         </section>
       ) : null}
+      <TabMoves d={d} tab="comp" />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { DEFAULT_THEME, INK, Live, MUTED, ORANGE, T, ThemeContext, type Theme } 
 import OverviewScreen from "./screens/Overview";
 import ContentScreen from "./screens/Content";
 import AdsScreen from "./screens/Ads";
+import ShelfScreen from "./screens/Shelf";
 import AiScreen from "./screens/Ai";
 import SeoScreen from "./screens/Seo";
 import CompetitorsScreen from "./screens/Competitors";
@@ -29,11 +30,12 @@ export const NAV: { key: NavKey; label: string; dot: string }[] = [
   { key: "overview", label: "Overview", dot: "#F8E800" },
   { key: "content", label: "Social content", dot: "#F80060" },
   { key: "ads", label: "Ads: Meta & Google", dot: "#FF6428" },
+  { key: "shelf", label: "E-com & quick commerce", dot: "#00B894" },
   { key: "ai", label: "AI visibility", dot: "#01D5F2" },
   { key: "seo", label: "SEO & search", dot: "#0EA5E9" },
   { key: "comp", label: "Competitors", dot: "#43EF18" },
   { key: "infl", label: "Influencers", dot: "#7C3AED" },
-  { key: "web", label: "Website & business", dot: "#EFB9E2" },
+  { key: "web", label: "Website", dot: "#EFB9E2" },
   { key: "plan", label: "Growth plan", dot: "#FFFFFF" },
 ];
 
@@ -44,14 +46,8 @@ export const LOCKED: LockedInfo[] = [
   {
     key: "sentiment",
     title: "Sentiment & CSAT",
-    what: "What people say in comments, reviews and Reddit: positive vs negative share, top complaints, top praise, by product.",
-    src: "Apify comment and Reddit scrapers, tagged by Claude",
-  },
-  {
-    key: "market",
-    title: "Marketplace ratings",
-    what: "Ratings, review velocity and price on Amazon, Flipkart and Blinkit for every SKU vs competitors.",
-    src: "Apify Amazon and Flipkart review scrapers",
+    what: "What people say in Instagram comments and marketplace reviews, for you and every rival: positive vs negative share, top complaints, top praise, by product. (Reddit for your brand is already on Social content.)",
+    src: "Apify comment and review scrapers, tagged by Claude",
   },
 ];
 
@@ -59,6 +55,7 @@ const SCREENS: Record<ScreenKey, ComponentType<ScreenProps>> = {
   overview: OverviewScreen,
   content: ContentScreen,
   ads: AdsScreen,
+  shelf: ShelfScreen,
   ai: AiScreen,
   seo: SeoScreen,
   comp: CompetitorsScreen,
@@ -244,6 +241,12 @@ export default function Shell({ d }: { d: Dashboard }) {
   const client = d.client;
   const asOf = client.asOfLabel;
   const mailto = `mailto:?subject=${encodeURIComponent(`Schbang Intel: ${client.name}`)}`;
+  // Sources the analyst note predates: keyword volumes and the digital shelf.
+  const extraSources = [
+    d.kw && !d.kw.empty ? "Google Keyword Planner (search volumes)" : "",
+    d.shelf && !d.shelf.empty && d.shelf.byPlatform.length ? `${d.shelf.byPlatform.map((p) => p.label).join(", ")} (search results)` : "",
+  ].filter(Boolean);
+  const sourcesLine = [client.sources.replace(/\.\s*$/, ""), ...extraSources].filter(Boolean).join("; ");
 
   return (
     <ThemeContext.Provider value={theme}>
@@ -428,7 +431,7 @@ export default function Shell({ d }: { d: Dashboard }) {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={SCHBANG_MARK} alt="" width={16} height={16} style={{ width: 16, height: 16 }} />
-              <span style={{ flex: "1 1 0", minWidth: 0 }}>Schbang Intel, prepared by Schbang. {client.sources}</span>
+              <span style={{ flex: "1 1 0", minWidth: 0 }}>Schbang Intel, prepared by Schbang. {sourcesLine ? `${sourcesLine}.` : ""}</span>
             </footer>
           </div>
         </main>

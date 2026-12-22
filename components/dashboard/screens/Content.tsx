@@ -10,6 +10,7 @@ import { useState, type ReactNode } from "react";
 import type { Dashboard, Item, SocialBlock } from "@/lib/model/dashboard";
 import CreativeCard from "../CreativeCard";
 import WeeklyInstagram from "../week/WeeklyInstagram";
+import { RedditPulse } from "../reddit/RedditPulse";
 import type { ScreenProps } from "../types";
 import {
   BAD,
@@ -44,6 +45,7 @@ import {
   type Theme,
 } from "../ui";
 import { clientBrand } from "./Overview";
+import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
 
 export type ContentType = "all" | "reel" | "carousel" | "image";
 export type ContentSort = "top" | "plays" | "new";
@@ -141,7 +143,9 @@ export default function ContentScreen({ d, go, open, initial }: ScreenProps) {
 
   return (
     <div style={SCREEN} className={SCREEN_CLASS}>
+      <TabVerdict d={d} tab="content" />
       <WeeklyInstagram d={d} go={go} open={open} />
+      <RedditPulse d={d} />
 
       <Card pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: SP.m, alignItems: "center" }}>
@@ -297,6 +301,7 @@ export default function ContentScreen({ d, go, open, initial }: ScreenProps) {
           ))}
         </div>
       </section>
+      <TabMoves d={d} tab="content" />
     </div>
   );
 }

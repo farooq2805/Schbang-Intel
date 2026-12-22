@@ -38,6 +38,8 @@ export const OPTIONAL_ARRAY_KEYS = [
   "keywordVolumes",
   "igWeekPosts",
   "igStories",
+  "shelf",
+  "reddit",
 ] as const satisfies readonly (keyof Dataset)[];
 
 /** Fills the optional arrays (and client.seo_keywords / discovery_hashtags) with [] when absent. Mutates and returns `d`. */
@@ -53,7 +55,7 @@ export function withDatasetDefaults<T extends Record<string, unknown>>(d: T): T 
 }
 
 /** Optional arrays whose rows carry a brand_id (checked when present). */
-const BRAND_KEYED_OPTIONAL = ["googleAdCreatives", "pageSpeed", "siteShots", "siteAudits", "igWeekPosts", "igStories"] as const;
+const BRAND_KEYED_OPTIONAL = ["googleAdCreatives", "pageSpeed", "siteShots", "siteAudits", "igWeekPosts", "igStories", "reddit"] as const;
 
 export function demoRoot(): string {
   return path.join(process.cwd(), "data", "demo");
