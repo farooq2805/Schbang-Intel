@@ -233,7 +233,7 @@ export function buildKeywords(ds: Dataset): KeywordView {
       groupLabel: GROUP_LABEL[group] ?? group,
       brand: b ? series(b) : null,
       volume: r.volume,
-      volumeLabel: volLabel(r.volume),
+      volumeLabel: r.volume === null && r.volume_range ? r.volume_range : volLabel(r.volume),
       w: w100(r.volume ?? 0, maxVol),
       cpc: r.cpc_usd,
       cpcLabel: r.cpc_usd === null ? "n/a" : `$${r.cpc_usd.toFixed(2)}`,

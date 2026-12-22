@@ -29,11 +29,11 @@ import {
   SECTION,
   SP,
   ScrollTable,
-  SectionHead,
   T,
   useTheme,
 } from "../ui";
 import { CompMeter, IntentChip, TopSlot, VolSpark, Yoy } from "./parts";
+import { IconHead } from "../seo/WhoRanks";
 
 type Filter = "seed" | "category" | "trend" | "brand" | "all";
 
@@ -476,12 +476,9 @@ export default function KeywordVolume({ d, go }: Pick<ScreenProps, "d" | "go">) 
   const clientShort = kw.brandDemand.find((b) => b.me)?.short ?? d.client.name;
   return (
     <section id="keyword-volume" aria-labelledby="kw-title" style={{ ...SECTION, gap: SP.l }}>
-      <SectionHead
-        title={<span id="kw-title">Search demand: how many people look for this</span>}
-        sub={kw.headline.title}
-      >
+      <IconHead icon="search" id="kw-title" title="Search demand: how many people look for this" sub={kw.headline.title}>
         <Live>Google Keyword Planner, {kw.capturedLabel}</Live>
-      </SectionHead>
+      </IconHead>
 
       <Hero kw={kw} clientShort={clientShort} />
 

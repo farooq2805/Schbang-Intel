@@ -10,12 +10,16 @@ import type {
   ShelfFirst3Row,
   ShelfListingView,
   ShelfPriceRow,
+  ShelfProductCard,
   ShelfRival,
+  ShelfSeeFirst,
   ShelfShareCell,
   ShelfSlice,
   ShelfSlot,
   ShelfStockFlag,
   ShelfTile,
+  ShelfVersus,
+  ShelfVersusMetric,
   ShelfView,
 } from "@/lib/model/dashboard";
 import type { Dataset, ShelfRow } from "@/lib/model/rows";
@@ -99,6 +103,20 @@ function per100(r: ShelfRow): number | null {
   return (r.price / r.grams) * 100;
 }
 
+/** Local product image only (never a platform CDN URL): /demo/... or a Storage URL saved at ingest. */
+function localImage(r: ShelfRow): string {
+  const p = (r.image_path ?? "").trim();
+  if (!p) return "";
+  if (p.startsWith("/")) return p;
+  return /\/storage\/v1\/object\//.test(p) ? p : "";
+}
+
+/** "24x", "1.5x" (how many times a is b). */
+function ratio(a: number, b: number): string {
+  const x = a / b;
+  return `${x >= 10 ? Math.round(x) : pyFixed(x, 1).replace(/\.0$/, "")}x`;
+}
+
 /** One listing per (platform, product) — a product can show for two queries. */
 function dedupe(rows: ShelfRow[]): ShelfRow[] {
   const seen = new Map<string, ShelfRow>();
@@ -144,6 +162,8 @@ export function emptyShelf(): ShelfView {
     price: [],
     stock: [],
     rivals: [],
+    seeFirst: [],
+    versus: [],
     insights: [],
     moves: [],
     actions: [],
@@ -395,8 +415,117 @@ export function buildShelf(ds: Dataset): ShelfView {
     .sort((a, b) => a.rank - b.rank || platformRank(a.platform) - platformRank(b.platform))
     .map((r) => {
       const s = byId.get(tracked(r)!)!;
-      return { brand: s.brand, short: s.short, logo: s.logo, me: s.me, color: s.color, platform: platformLabel(r.platform), query: r.query, rank: r.rank, title: r.name, url: r.url };
+      return { brand: s.brand, short: s.short, logo: s.logo, me: s.me, color: s.color, platform: platformLabel(r.platform), query: r.query, rank: r.rank, title: r.name, url: r.url, image: localImage(r) };
     });
+
+  // ---- what shoppers see first: top-3 product cards per search x platform ----
+  const card = (r: ShelfRow): ShelfProductCard => {
+    const p = per100(r);
+    const s = seriesOf(r);
+    const disc = r.discount_pct != null && r.discount_pct >= 1 ? Math.round(r.discount_pct) : null;
+    return {
+      ...s,
+      platformKey: r.platform,
+      platform: platformLabel(r.platform),
+      query: r.query,
+      rank: r.rank,
+      title: r.name,
+      image: localImage(r),
+      pack: (r.pack_text ?? "").trim(),
+      priceLabel: r.price == null ? "n/a" : rupee(r.price),
+      mrpLabel: r.mrp != null && r.price != null && r.mrp > r.price ? rupee(r.mrp) : "",
+      discountLabel: disc == null ? "" : `${disc}% off`,
+      per100gLabel: p == null ? "n/a" : `${rupee(Math.round(p))}/100 g`,
+      ratingLabel: r.rating == null || !r.rating_count ? "" : `${pyFixed(r.rating, 1)}★`,
+      ratingCountLabel: r.rating_count ? `${kfmt(r.rating_count)} ${r.rating_count === 1 ? "rating" : "ratings"}` : "",
+      available: r.available,
+      eta: (r.eta ?? "").trim(),
+      url: r.url,
+    };
+  };
+  const clientBestIn = (rs: ShelfRow[]) => {
+    const mine = rs.filter((r) => tracked(r) === client.id).map((r) => r.rank);
+    return mine.length ? Math.min(...mine) : null;
+  };
+  const seeFirst: ShelfSeeFirst[] = queries.map((q) => ({
+    query: q,
+    cells: platforms
+      .filter((p) => sliceRows(p.k, q).length)
+      .map((p) => {
+        const rs = sliceRows(p.k, q);
+        return { k: p.k, label: p.label, channel: p.channel, cards: rs.filter((r) => r.rank <= 3).map(card), clientBest: clientBestIn(rs) };
+      }),
+  }));
+
+  // ---- your best listing vs the #1 listing ----
+  const versus: ShelfVersus[] = [];
+  for (const q of queries) {
+    for (const p of platforms) {
+      const rs = sliceRows(p.k, q);
+      if (!rs.length) continue;
+      const usR = rs.find((r) => tracked(r) === client.id) ?? null;
+      const clientIsFirst = !!usR && usR === rs[0];
+      const themR = clientIsFirst ? rs.find((r) => tracked(r) !== client.id) ?? null : rs[0];
+      if (!themR) continue;
+      versus.push(compare(q, p, themR, usR, clientIsFirst));
+    }
+  }
+  function compare(q: string, p: { k: string; channel: ShelfChannelKey; label: string }, themR: ShelfRow, usR: ShelfRow | null, clientIsFirst: boolean): ShelfVersus {
+    const them = card(themR);
+    const us = usR ? card(usR) : null;
+    const tp = per100(themR);
+    const up = usR ? per100(usR) : null;
+    const tn = themR.rating_count ?? 0;
+    const un = usR?.rating_count ?? 0;
+    const lowerWins = (a: number | null, b: number | null, tol: number): ShelfVersusMetric["edge"] =>
+      a == null || b == null ? "na" : Math.abs(a - b) <= tol * Math.max(a, b) ? "even" : a < b ? "them" : "us";
+    const higherWins = (a: number | null, b: number | null, tol: number): ShelfVersusMetric["edge"] =>
+      a == null || b == null ? "na" : Math.abs(a - b) <= tol ? "even" : a > b ? "them" : "us";
+    const rated = (r: ShelfRow | null) => (r && r.rating_count ? r.rating_count : null);
+    const metrics: ShelfVersusMetric[] = [
+      { k: "Rank", them: `#${themR.rank}`, us: usR ? `#${usR.rank}` : `not in top ${topN}`, edge: !usR ? "them" : themR.rank < usR.rank ? "them" : "us" },
+      { k: "Price", them: them.priceLabel, us: us ? us.priceLabel : "–", edge: "na" },
+      { k: "Price per 100 g", them: them.per100gLabel, us: us ? us.per100gLabel : "–", edge: lowerWins(tp, up, 0.05) },
+      { k: "Discount", them: them.discountLabel || "none", us: us ? us.discountLabel || "none" : "–", edge: !usR ? "na" : higherWins(themR.discount_pct ?? 0, usR.discount_pct ?? 0, 3) },
+      { k: "Rating", them: them.ratingLabel || "not shown", us: us ? us.ratingLabel || "not shown" : "–", edge: higherWins(rated(themR) ? themR.rating : null, rated(usR) ? usR!.rating : null, 0.1) },
+      { k: "Ratings", them: tn ? kfmt(tn) : "not shown", us: us ? (un ? kfmt(un) : "not shown") : "–", edge: !usR ? "na" : higherWins(rated(themR), rated(usR), Math.max(tn, un) * 0.1) },
+      { k: "In stock", them: themR.available ? "Yes" : "No", us: usR ? (usR.available ? "Yes" : "No") : "–", edge: !usR || themR.available === usR.available ? (usR ? "even" : "na") : usR.available ? "us" : "them" },
+    ];
+    const tName = them.short;
+    let soWhat: string;
+    let tone: ShelfVersus["tone"];
+    if (!usR) {
+      const bits = [tn ? `${kfmt(tn)} ratings` : "", tp != null ? `${rupee(Math.round(tp))} per 100 g` : ""].filter(Boolean);
+      soWhat = `Not in the top ${topN} here. ${tName} holds #1${bits.length ? ` with ${listWords(bits)}` : ""}.`;
+      tone = "bad";
+    } else if (clientIsFirst) {
+      if (!usR.available) {
+        soWhat = `You hold #1 but the listing is out of stock, so the order goes to ${tName} at #${themR.rank}.`;
+        tone = "bad";
+      } else {
+        const threats = [
+          tn > un * 1.1 && un ? `has ${ratio(tn, un)} your ratings` : "",
+          tp != null && up != null && tp < up * 0.9 ? `is ${Math.round((1 - tp / up) * 100)}% cheaper per 100 g` : "",
+        ].filter(Boolean);
+        soWhat = threats.length
+          ? `You hold #1. The next listing, ${tName} at #${themR.rank}, ${listWords(threats)}: defend the slot.`
+          : `You hold #1, and the next listing (${tName}, #${themR.rank}) does not beat you on ratings or price per 100 g.`;
+        tone = "good";
+      }
+    } else {
+      const reasons = [
+        !usR.available ? "your listing is out of stock" : "",
+        un && tn > un * 1.2 ? `#1 has ${ratio(tn, un)} your ratings` : "",
+        tp != null && up != null && up > tp * 1.1 ? `you cost ${Math.round((up / tp - 1) * 100)}% more per 100 g` : "",
+        (usR.discount_pct ?? 0) + 5 < (themR.discount_pct ?? 0) ? `you discount ${Math.round(usR.discount_pct ?? 0)}% to their ${Math.round(themR.discount_pct ?? 0)}%` : "",
+      ].filter(Boolean);
+      soWhat = reasons.length
+        ? `You sit at #${usR.rank} behind ${tName}: ${listWords(reasons)}.`
+        : `You sit at #${usR.rank} behind ${tName} while matching or beating it on price per 100 g and ratings. The gap is likely paid placement or sales speed, which this capture does not show.`;
+      tone = usR.rank <= 3 ? "neutral" : "bad";
+    }
+    return { query: q, k: p.k, label: p.label, channel: p.channel, clientIsFirst, them, us, metrics, soWhat, tone };
+  }
 
   // ---- untracked shelf rivals ----
   const rv = new Map<string, { n: number; f3: number; q: Map<string, number> }>();
@@ -505,6 +634,22 @@ export function buildShelf(ds: Dataset): ShelfView {
       p: `${lead.platform}, ${lead.query}. Your most-rated listing has ${clientTopRated ? kfmt(clientTopRated.rating_count!) : "no"} ratings. Ratings count is the social proof a shopper sees beside rank.`,
       c: lead.me ? C_GOOD : C_WATCH,
     });
+  }
+
+  // what the #1 listing has that yours doesn't, where a rival out-ranks you
+  const beaten = versus.filter((v) => !v.clientIsFirst && v.us);
+  if (beaten.length >= 2) {
+    const more = beaten.filter((v) => v.metrics.find((m) => m.k === "Ratings")?.edge === "them").length;
+    const cheaper = beaten.filter((v) => v.metrics.find((m) => m.k === "Price per 100 g")?.edge === "them").length;
+    const ratedN = beaten.filter((v) => v.metrics.find((m) => m.k === "Ratings")?.edge !== "na").length;
+    const pricedN = beaten.filter((v) => v.metrics.find((m) => m.k === "Price per 100 g")?.edge !== "na").length;
+    if (ratedN || pricedN) {
+      insights.push({
+        h: more >= cheaper ? "Where you are out-ranked, the #1 listing has more ratings" : "Where you are out-ranked, the #1 listing is cheaper per 100 g",
+        p: `On ${beaten.length} app searches a rival listing sits above yours.${ratedN ? ` The #1 has more ratings in ${more} of ${ratedN} with ratings shown.` : ""}${pricedN ? ` It is cheaper per 100 g in ${cheaper} of ${pricedN} with a readable pack size.` : ""} Paid placement is not visible in this capture.`,
+        c: C_WATCH,
+      });
+    }
   }
 
   const moves: Move[] = [];
@@ -649,6 +794,8 @@ export function buildShelf(ds: Dataset): ShelfView {
     price,
     stock,
     rivals,
+    seeFirst,
+    versus,
     insights,
     moves,
     actions,

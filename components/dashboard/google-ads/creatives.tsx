@@ -11,6 +11,7 @@ import { PlayIcon } from "../CreativeCard";
 import { BG, BORDER, BORDER_STRONG, BrandLogo, Button, Card, Chips, GRID4, GRID4_CLASS, H2, INK, LABEL, MUTED, NUM, Pill, R, SP, T } from "../ui";
 import { FORMAT_COLORS } from "./heat";
 import { YouTag } from "../kit";
+import { IconTitle } from "../screens/ads/AdIntel";
 
 const SERP_BLUE = "#1A0DAB";
 const SERP_TEXT = "#4D5156";
@@ -72,7 +73,7 @@ export function SearchCopy({ v, onOpen }: { v: GoogleAdsView; onOpen: (c: GadCre
     });
   return (
     <Card style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
-      <H2 title="Search ad copy, as shoppers see it" sub="Real text ads from the sample, live ones first. Tap one to see every detail." />
+      <H2 title={<IconTitle icon="search">Search ad copy, as shoppers see it</IconTitle>} sub="Per brand: cleanly captured copy first, then live ads, then the longest served. Tap one to see every detail." />
       <Chips
         label="Brand"
         options={[{ key: "all", label: "All brands" }, ...brands.map((b) => ({ key: b.brand, label: b.short, logo: b.logo }))]}
@@ -133,8 +134,14 @@ export function Gallery({ v, onOpen }: { v: GoogleAdsView; onOpen: (c: GadCreati
       ),
     [v.gallery, brand, plat, fmt],
   );
-  // visual first: creatives with a preview image lead, then text ads
-  const sorted = useMemo(() => [...list].sort((a, b) => Number(Boolean(b.image)) - Number(Boolean(a.image))), [list]);
+  // pick rule (shown above): most days served, then widest surface coverage, then most variations
+  const sorted = useMemo(
+    () => {
+      const shown = (c: GadCreativeView) => Number(Boolean(c.image || c.title)); // nothing captured goes last
+      return [...list].sort((a, b) => shown(b) - shown(a) || b.days - a.days || b.platforms.length - a.platforms.length || b.variations - a.variations || a.id.localeCompare(b.id));
+    },
+    [list],
+  );
   const shown = all ? sorted : sorted.slice(0, 12);
   const brandOpts: Opt[] = [{ key: "all", label: "All brands" }, ...v.brands.filter((b) => !b.empty).map((b) => ({ key: b.brand, label: b.short, logo: b.logo }))];
   const platOpts: Opt[] = [{ key: "all", label: "All platforms" }, ...v.platforms.map((p) => ({ key: p.k, label: p.label }))];
@@ -147,7 +154,7 @@ export function Gallery({ v, onOpen }: { v: GoogleAdsView; onOpen: (c: GadCreati
   );
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
-      <H2 title="Creative gallery" sub={`${list.length} of ${v.gallery.length} creatives, image and video previews first`} />
+      <H2 title={<IconTitle icon="content">Creative gallery</IconTitle>} sub={`${list.length} of ${v.gallery.length} creatives, most days served first, then widest reach across Search, YouTube and Shopping`} />
       <Card pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
         {row("Brand", <Chips label="Brand" options={brandOpts} value={brand} onChange={(k) => (setBrand(k), setAll(false))} />)}
         {row("Platform", <Chips label="Platform" options={platOpts} value={plat} onChange={(k) => (setPlat(k), setAll(false))} />)}

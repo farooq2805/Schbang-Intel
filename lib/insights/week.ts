@@ -265,13 +265,14 @@ export function buildWeek(ds: Dataset): WeekView {
       lastWeek: lwN,
       wow: {
         posts: wowPct(twN.posts, lwN.posts),
-        eng: wowPct(twN.eng, lwN.eng),
+        // like for like: both weeks without unusual posts, so one outlier does not read as growth
+        eng: wowPct(twN.engClean ?? twN.eng, lwN.engClean ?? lwN.eng),
         plays: wowPct(twN.plays, lwN.plays),
         avgEng: wowPct(twN.avgEng ?? 0, lwN.avgEng ?? 0),
       },
       wowLabel: {
         posts: wowLabelOf(twN.posts, lwN.posts),
-        eng: wowLabelOf(twN.eng, lwN.eng),
+        eng: wowLabelOf(twN.engClean ?? twN.eng, lwN.engClean ?? lwN.eng),
         plays: wowLabelOf(twN.plays, lwN.plays),
         avgEng: wowLabelOf(twN.avgEng ?? 0, lwN.avgEng ?? 0),
       },
@@ -337,8 +338,10 @@ export function buildWeek(ds: Dataset): WeekView {
     }
     return { ...bs(s), winner, cells };
   });
+  // Totals use the same basis as the ranking: unusual posts (likes far above comments) left out.
+  const unusualCodes = new Set(postViews.filter((p) => p.unusual).map((p) => p.shortcode));
   const formatTotals = FORMATS.map((k) => {
-    const fp = ownThis.filter((p) => p.format === k);
+    const fp = ownThis.filter((p) => p.format === k && !unusualCodes.has(p.shortcode));
     const avg = fmtAvg(fp);
     return { k, label: FORMAT_LABEL[k], posts: fp.length, avgEng: avg, avgLabel: avg === null ? "–" : kfmt(avg) };
   });

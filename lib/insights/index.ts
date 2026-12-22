@@ -1,7 +1,9 @@
 import type { Dashboard } from "@/lib/model/dashboard";
 import type { Dataset } from "@/lib/model/rows";
 import { buildAds } from "./ads";
+import { buildAdIntel } from "./adintel";
 import { buildAi } from "./ai";
+import { buildAiDeep } from "./ai-deep";
 import { buildAttention } from "./attention";
 import { buildBoard } from "./board";
 import { buildClient } from "./client";
@@ -10,6 +12,7 @@ import { buildCreatives } from "./creatives";
 import { buildGoogleAds } from "./gads";
 import { buildInfluencers } from "./influencers";
 import { buildKeywords } from "./keywords";
+import { buildNiches } from "./niches";
 import { buildOverview } from "./overview";
 import { buildPlan } from "./plan";
 import { buildProspects } from "./prospects";
@@ -59,6 +62,9 @@ export function buildDashboard(ds: Dataset): Dashboard {
     kw: buildKeywords(ds),
     shelf: buildShelf(ds),
     reddit: buildReddit(ds),
+    aiDeep: buildAiDeep(ds),
+    adIntel: buildAdIntel(ds),
+    niches: buildNiches(ds),
   };
   const versus = buildVersus(ds, base);
   const board = buildBoard(ds, { ...base, versus });

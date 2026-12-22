@@ -13,6 +13,7 @@ import { useCallback, useMemo, useRef, useState, type CSSProperties } from "reac
 import type { Dashboard, ProspectView } from "@/lib/model/dashboard";
 import { BAD, BORDER, CARD, CHIP_OFF, CHIP_ON, H2, H3, INK, InsightGrid, LABEL, MUTED, ORANGE, PANEL_PAD, R, SP, StatGrid, StatTile, T, sx } from "./ui";
 import CreatorCard from "./goodfit/CreatorCard";
+import { IconTile } from "./icons";
 import CreatorDrawer from "./goodfit/CreatorDrawer";
 import { GF_CSS, IconCheck, IconChevron, IconCopy, IconClose, NO_FILTER, Pic, applyFilter, hasCompetitorTie, type GfFilter, type GfSort } from "./goodfit/parts";
 
@@ -103,7 +104,7 @@ export default function GoodFit({ d }: { d: Dashboard }) {
 
   const head = (
     <div style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
-      <H2 title="Good fit, not yet working with you" sub={g?.source || "Creators found through the category’s Instagram hashtags"} />
+      <H2 title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><IconTile name="discover" size={28} /><span>Good fit, not yet working with you</span></span>} sub={g?.source || "Creators found through the category’s Instagram hashtags"} />
       <span style={{ ...T.small, color: "#333333", maxWidth: "75ch" }}>
         Creators who post in the category but have not posted about {d.client.short}, ranked by a fit score out of 100 built from their own posts.
       </span>

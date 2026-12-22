@@ -755,6 +755,7 @@ export function mapShelf(r: Raw): ShelfRow {
     url: str(r.url),
     location: str(r.location),
     captured_at: iso(r.captured_at),
+    image_path: strOrNull(r.image_path),
   };
 }
 
@@ -1002,6 +1003,9 @@ export function createSupabaseStore(db: SupabaseClient): SupabaseStore {
         pageSpeed: psiRows.map(mapPageSpeed),
         siteShots: shotRows.map(mapSiteShot),
         siteAudits: auditRows.map(mapSiteAudit),
+        // Not stored in Supabase yet (demo dataset only): see scripts/build-demo-round8.ts.
+        siteDeepAudits: [],
+        aiPlatformShare: [],
       };
 
       const [igProfileRows, webRows, igPostRows, metaRows, googleRows, taggedRows, aiRows, runs, notes] =

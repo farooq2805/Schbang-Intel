@@ -3,16 +3,17 @@
 /**
  * Competitor-first Overview pieces, all read from the view model:
  * - VersusHero: this week's winner + the attention race (d.versus, d.attention, d.week)
- * - Scoreboard: brands × channels, leader's value in bold, rank as muted text (d.versus.channels)
+ * - Scoreboard: per channel the leader (logo + name), your standing chip and every brand's value; stacked cards on mobile (d.versus.channels)
  * - CompetitorEdges: one visual card per competitor (d.versus.edges)
  * - OutlierStrip: this week's outlier posts across competitors (d.week)
  * - KeywordTeaser: branded search demand per brand (d.kw)
  * Each returns null when its data is empty.
  */
-import type { CSSProperties } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import type { Dashboard, VersusCell, VersusChannel, WeekPostView } from "@/lib/model/dashboard";
 import type { ScreenProps } from "../types";
 import { YouTag } from "../kit";
+import { BrandMark, IconTile, PlatformLogo, SectionIcon, type SectionIconName } from "../icons";
 import {
   BAD,
   BAD_BG,
@@ -51,6 +52,10 @@ const CSS = `
 .si-vs-row:focus-visible{outline:2px solid #FF6428;outline-offset:-2px}
 .si-vs-kw{display:grid;grid-template-columns:minmax(0,0.8fr) minmax(0,1.4fr);gap:24px;align-items:center}
 .si-vs-table{min-width:720px}
+.si-sb-table{min-width:900px}
+.si-sb-sum{display:flex;flex-wrap:wrap;gap:8px}
+.si-sb-cards{display:none}
+@media (max-width:760px){.si-sb-desk{display:none !important}.si-sb-cards{display:flex}}
 @media (max-width:640px){.si-vs-table{min-width:0}.si-vs-val,.si-vs-bname{display:none !important}.si-vs-table th[scope=row]{min-width:0 !important;padding:8px !important;max-width:120px}.si-vs-table td,.si-vs-table thead th{padding:8px 2px !important}.si-vs-arrow{display:none}}
 @media (max-width:560px){.si-vs-kwrow{grid-template-columns:minmax(0,1fr) auto 56px !important;row-gap:4px !important}.si-vs-kwbar{grid-column:1 / -1;order:9}}
 @media (max-width:640px){.si-vs-edges{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -16px;padding:0 16px 6px;scroll-padding-inline:16px}.si-vs-edges>*{flex:0 0 84%;scroll-snap-align:start}.si-vs-edgeimg{aspect-ratio:16 / 10 !important}}
@@ -217,13 +222,109 @@ export function VersusHero({ d, go }: { d: Dashboard; go: Go }) {
 // 2. Channel scoreboard
 // ---------------------------------------------------------------------------
 
-/** Rank as small muted text; colour only on the client's own cell (good when #1, bad when last). */
-function Medal({ c, n }: { c: VersusCell; n: number }) {
-  if (c.rank == null) return <span style={{ ...T.meta, color: MUTED }}>–</span>;
-  const color = c.me ? (c.rank === 1 ? GOOD : c.rank === n ? BAD : MUTED) : MUTED;
+const CH_ICON: Partial<Record<VersusChannel["k"], { platform?: string; icon?: SectionIconName }>> = {
+  instagram: { platform: "instagram" },
+  meta: { platform: "meta" },
+  gads: { platform: "googleads" },
+  organic: { platform: "google" },
+  branded: { icon: "search" },
+  ai: { icon: "ai" },
+  speed: { icon: "speed" },
+  attention: { icon: "attention" },
+};
+
+function ChannelIcon({ k }: { k: VersusChannel["k"] }) {
+  const c = CH_ICON[k];
   return (
-    <span aria-label={`Rank ${c.rank} of ${n}`} style={{ ...T.meta, fontWeight: c.me ? 700 : 500, color, ...NUM }}>
-      #{c.rank}
+    <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 8, background: "#F6F5F2", display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
+      {c?.platform ? <PlatformLogo id={c.platform} size={18} title="" /> : <SectionIcon name={c?.icon ?? "chart"} size={16} />}
+    </span>
+  );
+}
+
+type Status = NonNullable<VersusChannel["clientStatus"]>;
+const STATUS: Record<Status, { word: string; fg: string; bg: string; icon: SectionIconName }> = {
+  lead: { word: "Lead", fg: GOOD, bg: GOOD_BG, icon: "win" },
+  tied: { word: "Tied #1", fg: GOOD, bg: GOOD_BG, icon: "good" },
+  close: { word: "Close", fg: "#7A4B00", bg: "#FBF1DC", icon: "up" },
+  behind: { word: "Behind", fg: BAD, bg: BAD_BG, icon: "down" },
+  none: { word: "No data", fg: MUTED, bg: "#F2F2F2", icon: "help" },
+};
+
+function statusOf(ch: VersusChannel): Status {
+  if (ch.clientStatus) return ch.clientStatus;
+  if (ch.clientRank == null) return "none";
+  return ch.clientRank === 1 ? "lead" : "behind";
+}
+
+/** The client's standing as a chip: word + the gap in plain words. */
+function StatusChip({ ch }: { ch: VersusChannel }) {
+  const st = statusOf(ch);
+  const m = STATUS[st];
+  const solo = st === "tied" && (ch.leaders?.length ?? 0) < 2;
+  return (
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", gap: 2, minWidth: 0 }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px 2px 6px", borderRadius: R.pill, background: m.bg, color: m.fg, ...T.meta, fontWeight: 700, whiteSpace: "nowrap" }}>
+        <SectionIcon name={m.icon} size={14} />
+        {solo ? "Narrow lead" : m.word}
+      </span>
+      <span style={{ ...T.small, fontWeight: 700, color: INK, ...NUM }}>{ch.clientLabel}</span>
+      {st !== "lead" && st !== "none" && ch.gapLabel ? <span style={{ ...T.meta, color: MUTED, ...NUM }}>{ch.gapLabel}</span> : null}
+    </span>
+  );
+}
+
+/** The winning brand: logo + name + value; a tie stacks the logos and says "tied". */
+function LeaderCell({ ch }: { ch: VersusChannel }) {
+  const tops = ch.cells.filter((c) => c.winner);
+  if (!tops.length) return <span style={{ ...T.meta, color: MUTED }}>Not measured</span>;
+  const value = tops[0].label;
+  if (tops.length === 1) {
+    const t = tops[0];
+    return (
+      <span style={{ display: "inline-flex", alignItems: "center", gap: SP.s, minWidth: 0 }}>
+        <BrandMark brandId={t.brand} size={28} />
+        <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, ...T.small, fontWeight: 700, color: INK, whiteSpace: "nowrap" }}>
+            {t.short}
+            {t.me ? <YouTag /> : null}
+          </span>
+          <span style={{ ...T.meta, color: MUTED, ...NUM }}>{value}</span>
+        </span>
+      </span>
+    );
+  }
+  return (
+    <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}>
+        <span style={{ display: "inline-flex", flex: "none" }}>
+          {tops.slice(0, 4).map((t, i) => (
+            <BrandMark key={t.brand} brandId={t.brand} size={24} style={{ marginLeft: i ? -7 : 0, boxShadow: "0 0 0 2px #FFFFFF", position: "relative", zIndex: 4 - i }} />
+          ))}
+        </span>
+        <span style={{ ...T.small, fontWeight: 700, color: INK, whiteSpace: "nowrap" }}>{tops.length}-way tie</span>
+      </span>
+      <span style={{ ...T.meta, color: MUTED, ...NUM }}>
+        {tops.map((t) => (t.me ? "You" : t.short)).join(", ")}: {value} each
+      </span>
+    </span>
+  );
+}
+
+/** One brand's value: number + a thin bar against the channel's best. */
+function ValueCell({ c, primary, compact }: { c: VersusCell; primary: string; compact?: boolean }) {
+  const base = c.label.replace(/\s+(likes \+ comments|active ads|ads|answers|top 3)$/i, "");
+  // Phone cards: five values share ~330px, so drop the unit (the channel row states it).
+  const num = compact ? base.replace(/\/(mo|100)$/, "") : base;
+  return (
+    <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }} title={c.note ? `${c.brand}: ${c.label}. ${c.note}` : `${c.brand}: ${c.label}`}>
+      <span style={{ display: "inline-flex", alignItems: "baseline", gap: 3, ...T.small, fontWeight: c.winner ? 700 : 500, color: c.v == null ? MUTED : INK, whiteSpace: "nowrap", ...NUM }}>
+        {c.v == null ? "n/a" : num}
+        {c.note ? <sup style={{ color: BAD, fontWeight: 700 }}>*</sup> : null}
+      </span>
+      <span aria-hidden="true" style={{ height: 4, borderRadius: 2, background: "#F0EEE9", overflow: "hidden" }}>
+        <span style={{ display: "block", height: "100%", width: c.w, borderRadius: 2, background: c.me ? primary : c.winner ? INK : "#C9C4BA" }} />
+      </span>
     </span>
   );
 }
@@ -234,102 +335,183 @@ export function Scoreboard({ d, go }: { d: Dashboard; go: Go }) {
   if (!v || v.empty) return null;
   const rows = v.channels.filter((c) => !c.empty);
   const order = v.overall.length ? v.overall : rows[0]?.cells.map((c, i) => ({ ...c, rank: i + 1, wins: 0, avgRank: null })) ?? [];
-  const tint = `${theme.primary}26`;
+  const rivals = order.filter((b) => !b.me);
+  const meB = order.find((b) => b.me);
+  const tint = `${theme.primary}1F`;
   const cellOf = (ch: VersusChannel, brand: string) => ch.cells.find((c) => c.brand === brand)!;
-  const meStyle = (me: boolean): CSSProperties => (me ? { background: tint } : {});
+  const noted = rows.flatMap((ch) => ch.cells.filter((c) => c.note).map((c) => ({ ch, c })));
+  const counts = { lead: 0, tied: 0, close: 0, behind: 0 } as Record<Status, number>;
+  for (const ch of rows) if (ch.k !== "attention") counts[statusOf(ch)] = (counts[statusOf(ch)] ?? 0) + 1;
+  const open = (ch: VersusChannel) => go(ch.screen);
+  const key = (ch: VersusChannel) => (e: KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      open(ch);
+    }
+  };
+  const label = (ch: VersusChannel) => `${ch.label}: ${(ch.leaders ?? []).join(" and ") || ch.winner} ${ch.leaders && ch.leaders.length > 1 ? "tied" : "leads"}. You: ${STATUS[statusOf(ch)].word}, ${ch.clientLabel}. Open detail`;
   return (
     <section style={SECTION} aria-labelledby="si-vs-board">
       <SectionHead
-        title={<span id="si-vs-board">Channel scoreboard</span>}
-        sub={`You are #1 on ${v.record.wins} of ${v.record.channels}. Click a row for the detail.`}
+        title={
+          <span style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}>
+            <IconTile name="win" size={28} />
+            <span id="si-vs-board">Channel scoreboard</span>
+          </span>
+        }
+        sub={`Who leads each channel, and where you stand. You lead ${v.record.wins} of ${v.record.channels}${v.record.ties ? `, tie ${v.record.ties}` : ""}. Select a row for the detail.`}
       />
-      <Card pad={0} style={{ overflow: "hidden" }}>
+      <div className="si-sb-sum" role="list" aria-label="Your standing across channels">
+        {(["lead", "tied", "close", "behind"] as Status[]).map((st) =>
+          counts[st] ? (
+            <span key={st} role="listitem" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px 4px 8px", borderRadius: R.pill, background: STATUS[st].bg, color: STATUS[st].fg, ...T.small, fontWeight: 700 }}>
+              <SectionIcon name={STATUS[st].icon} size={14} />
+              {counts[st]} {STATUS[st].word.toLowerCase()}
+            </span>
+          ) : null,
+        )}
+      </div>
+      <Card pad={0} style={{ overflow: "hidden" }} className="si-sb-desk">
         <div style={{ overflowX: "auto" }}>
-          <table className="si-vs-table" style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0, ...T.small }}>
+          <table className="si-sb-table" style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0, ...T.small }}>
             <thead>
-              <tr>
-                <th scope="col" style={{ position: "sticky", left: 0, zIndex: 2, background: "#FFFFFF", textAlign: "left", padding: SP.m, ...LABEL, minWidth: 150 }}>
-                  Channel
+              <tr style={{ background: "#FAFAF7" }}>
+                <th scope="col" style={{ ...SB_TH, textAlign: "left", minWidth: 210, position: "sticky", left: 0, zIndex: 2, background: "#FAFAF7" }}>Channel</th>
+                <th scope="col" style={{ ...SB_TH, textAlign: "left", minWidth: 170 }}>Leader</th>
+                <th scope="col" style={{ ...SB_TH, textAlign: "left", minWidth: 170, background: tint }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    {meB ? <BrandMark brandId={meB.brand} size={20} /> : null}
+                    <span style={{ color: INK, fontWeight: 700 }}>You</span>
+                  </span>
                 </th>
-                {order.map((b) => (
-                  <th key={b.brand} scope="col" className={b.me ? "si-vs-me" : undefined} style={{ padding: `${SP.m}px ${SP.s}px`, textAlign: "center", verticalAlign: "bottom", ...meStyle(b.me) }}>
-                    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: SP.xs }}>
-                      {b.logo ? <BrandLogo src={b.logo} size={32} /> : null}
-                      <span className="si-vs-bname" style={{ ...T.meta, fontWeight: 700, color: INK, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                        {b.short}
-                      </span>
-                      {b.me ? <YouTag /> : <span style={{ ...T.meta, color: MUTED }}>&nbsp;</span>}
+                {rivals.map((b) => (
+                  <th key={b.brand} scope="col" style={{ ...SB_TH, textAlign: "left", minWidth: 84 }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }} title={b.brand}>
+                      <BrandMark brandId={b.brand} size={20} alt={b.brand} />
+                      <span className="si-sb-bn" style={{ ...T.meta, fontWeight: 700, color: INK, whiteSpace: "nowrap" }}>{b.short}</span>
                     </span>
                   </th>
                 ))}
-                <th aria-label="Open" className="si-vs-arrow" style={{ width: 36 }} />
+                <th aria-label="Open" style={{ ...SB_TH, width: 32 }} />
               </tr>
             </thead>
             <tbody>
               {rows.map((ch) => (
-                <tr
-                  key={ch.k}
-                  className="si-vs-row"
-                  tabIndex={0}
-                  onClick={() => go(ch.screen)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      go(ch.screen);
-                    }
-                  }}
-                  aria-label={`${ch.label}: ${ch.winner} leads. Open detail`}
-                  style={{ ["--si-vs-me-hover" as string]: `${theme.primary}40` } as CSSProperties}
-                >
-                  <th scope="row" style={{ position: "sticky", left: 0, zIndex: 1, background: "#FFFFFF", textAlign: "left", padding: SP.m, borderTop: `1px solid ${BORDER}`, fontWeight: 400 }}>
-                    <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                      <span style={{ ...T.small, fontWeight: 700, color: INK }}>{ch.label}</span>
-                      <span style={{ ...T.meta, color: ch.clientRank === 1 ? GOOD : BAD, fontWeight: 600 }}>{ch.gapLabel}</span>
+                <tr key={ch.k} className="si-vs-row" tabIndex={0} onClick={() => open(ch)} onKeyDown={key(ch)} aria-label={label(ch)} style={{ ["--si-vs-me-hover" as string]: `${theme.primary}33` } as CSSProperties}>
+                  <th scope="row" style={{ ...SB_TD, textAlign: "left", fontWeight: 400, position: "sticky", left: 0, zIndex: 1, background: "#FFFFFF" }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: SP.m }}>
+                      <ChannelIcon k={ch.k} />
+                      <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                        <span style={{ ...T.small, fontWeight: 700, color: INK }}>{ch.label}</span>
+                        <span style={{ ...T.meta, color: MUTED }}>{ch.source === "estimate" ? "Estimate" : "Measured"}</span>
+                      </span>
                     </span>
                   </th>
-                  {order.map((b) => {
-                    const c = cellOf(ch, b.brand);
-                    return (
-                      <td key={b.brand} className={b.me ? "si-vs-me" : undefined} style={{ padding: `${SP.s}px`, borderTop: `1px solid ${BORDER}`, textAlign: "center", ...meStyle(b.me) }} title={`${c.brand}: ${c.label}`}>
-                        <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-                          <span className="si-vs-val" style={{ ...T.small, color: c.winner ? INK : MUTED, fontWeight: c.winner ? 700 : 500, whiteSpace: "nowrap", ...NUM }}>{c.label}</span>
-                          <Medal c={c} n={ch.cells.length} />
-                        </span>
-                      </td>
-                    );
-                  })}
-                  <td className="si-vs-arrow" style={{ borderTop: `1px solid ${BORDER}`, color: MUTED, textAlign: "center" }}>
+                  <td style={SB_TD}>
+                    <LeaderCell ch={ch} />
+                  </td>
+                  <td className="si-vs-me" style={{ ...SB_TD, background: tint }}>
+                    <StatusChip ch={ch} />
+                  </td>
+                  {rivals.map((b) => (
+                    <td key={b.brand} style={SB_TD}>
+                      <ValueCell c={cellOf(ch, b.brand)} primary={theme.primary} />
+                    </td>
+                  ))}
+                  <td style={{ ...SB_TD, color: MUTED, textAlign: "center" }}>
                     <Arrow />
                   </td>
                 </tr>
               ))}
               <tr>
-                <th scope="row" style={{ position: "sticky", left: 0, zIndex: 1, background: "#FAFAF7", textAlign: "left", padding: SP.m, borderTop: `2px solid ${INK}`, ...T.small, fontWeight: 700 }}>
+                <th scope="row" style={{ ...SB_TD, textAlign: "left", borderTop: `2px solid ${INK}`, position: "sticky", left: 0, zIndex: 1, background: "#FAFAF7", ...T.small, fontWeight: 700 }}>
                   Channels won
                 </th>
-                {order.map((b) => {
+                <td style={{ ...SB_TD, borderTop: `2px solid ${INK}`, background: "#FAFAF7" }}>
+                  {order[0] && order[0].wins > 0 ? (
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}>
+                      <BrandMark brandId={order[0].brand} size={24} />
+                      <span style={{ ...T.small, fontWeight: 700 }}>
+                        {order[0].me ? "You" : order[0].short}
+                        <span style={{ fontWeight: 500, color: MUTED }}>, {order[0].wins} of {v.record.channels}</span>
+                      </span>
+                    </span>
+                  ) : null}
+                </td>
+                <td style={{ ...SB_TD, borderTop: `2px solid ${INK}`, background: tint, ...T.small, fontWeight: 700 }}>
+                  {v.record.wins} of {v.record.channels}
+                </td>
+                {rivals.map((b) => {
                   const o = v.overall.find((x) => x.brand === b.brand);
                   return (
-                    <td key={b.brand} style={{ padding: SP.m, borderTop: `2px solid ${INK}`, textAlign: "center", background: b.me ? tint : "#FAFAF7" }}>
+                    <td key={b.brand} style={{ ...SB_TD, borderTop: `2px solid ${INK}`, background: "#FAFAF7" }}>
                       <span style={{ ...T.title, fontWeight: 700, ...NUM }}>{o?.wins ?? 0}</span>
-                      <span className="si-vs-val" style={{ ...T.meta, color: MUTED }}> / {v.record.channels}</span>
                     </td>
                   );
                 })}
-                <td className="si-vs-arrow" style={{ borderTop: `2px solid ${INK}`, background: "#FAFAF7" }} />
+                <td style={{ ...SB_TD, borderTop: `2px solid ${INK}`, background: "#FAFAF7" }} />
               </tr>
             </tbody>
           </table>
         </div>
       </Card>
+      <ul className="si-sb-cards" style={{ listStyle: "none", margin: 0, padding: 0, flexDirection: "column", gap: SP.s }}>
+        {rows.map((ch) => {
+          const max = ch.cells;
+          return (
+            <li key={ch.k}>
+              <button type="button" onClick={() => open(ch)} aria-label={label(ch)} style={{ all: "unset", boxSizing: "border-box", width: "100%", cursor: "pointer", display: "flex", flexDirection: "column", gap: SP.m, padding: SP.l, background: "#FFFFFF", border: `1px solid ${BORDER}`, borderRadius: R.m }}>
+                <span style={{ display: "flex", alignItems: "center", gap: SP.s }}>
+                  <ChannelIcon k={ch.k} />
+                  <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
+                    <span style={{ ...T.small, fontWeight: 700, color: INK }}>{ch.label}</span>
+                    <span style={{ ...T.meta, color: MUTED }}>{ch.source === "estimate" ? "Estimate" : "Measured"}</span>
+                  </span>
+                  <span style={{ color: MUTED }}>
+                    <Arrow />
+                  </span>
+                </span>
+                <span style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: SP.m, padding: `${SP.s}px 0`, borderTop: `1px solid ${BORDER}`, borderBottom: `1px solid ${BORDER}` }}>
+                  <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                    <span style={LABEL}>Leader</span>
+                    <LeaderCell ch={ch} />
+                  </span>
+                  <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                    <span style={LABEL}>You</span>
+                    <StatusChip ch={ch} />
+                  </span>
+                </span>
+                <span style={{ display: "grid", gridTemplateColumns: `repeat(${max.length}, minmax(0,1fr))`, gap: SP.s }}>
+                  {order.map((b) => (
+                    <span key={b.brand} style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                      <BrandMark brandId={b.brand} size={18} alt={b.brand} />
+                      <ValueCell c={cellOf(ch, b.brand)} primary={theme.primary} compact />
+                    </span>
+                  ))}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {noted.length ? (
+        <ul style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 2, ...T.meta, color: MUTED }}>
+          {noted.map(({ ch, c }) => (
+            <li key={`${ch.k}-${c.brand}`}>
+              <b style={{ color: BAD }}>*</b> {c.short}, {ch.label.toLowerCase()} ({ch.basis.split(";")[0].replace(/^Visible likes \+ comments on own posts, /, "")}): {c.label}. {c.note}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <details style={{ ...T.meta, color: MUTED }}>
-        <summary style={{ cursor: "pointer", fontWeight: 600 }}>How each channel is compared</summary>
+        <summary style={{ cursor: "pointer", fontWeight: 600, minHeight: 32, display: "flex", alignItems: "center" }}>How each channel is compared</summary>
         <ul style={{ margin: `${SP.s}px 0 0`, paddingLeft: SP.l, display: "flex", flexDirection: "column", gap: 2 }}>
           {rows.map((c) => (
             <li key={c.k}>
               <b>{c.label}</b> ({c.source === "estimate" ? "estimate" : "measured"}): {c.basis}
             </li>
           ))}
+          <li>Lead = #1 by a clear margin. Tied = #1 without that margin. Close = 75% or more of the leader&apos;s value. Behind = under 75%.</li>
           {v.notes.map((n) => (
             <li key={n}>{n}</li>
           ))}
@@ -338,6 +520,9 @@ export function Scoreboard({ d, go }: { d: Dashboard; go: Go }) {
     </section>
   );
 }
+
+const SB_TH: CSSProperties = { padding: `${SP.m}px ${SP.m}px`, ...LABEL, verticalAlign: "bottom", borderBottom: `1px solid ${BORDER}`, whiteSpace: "nowrap" };
+const SB_TD: CSSProperties = { padding: `${SP.m}px ${SP.m}px`, borderTop: `1px solid ${BORDER}`, verticalAlign: "middle" };
 
 // ---------------------------------------------------------------------------
 // 3. What competitors do better

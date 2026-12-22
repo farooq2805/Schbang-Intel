@@ -3,8 +3,8 @@
 /**
  * Digital-shelf charts (E-com & quick commerce screen). Everything is read
  * from ShelfView; the client is the `me` series and is drawn in the client's
- * primary colour. No product images (marketplace CDN URLs expire): brand
- * logos for tracked brands, a neutral initial for untracked ones.
+ * primary colour. Brand logos for tracked brands, a neutral initial for
+ * untracked ones; product photos live in ./cards.tsx (local copies only).
  */
 import { useState } from "react";
 import type {
@@ -19,6 +19,7 @@ import type {
   ShelfStockFlag,
   ShelfView,
 } from "@/lib/model/dashboard";
+import { PlatformLogo } from "../icons";
 import { YouTag, readableOn } from "../kit";
 import {
   BAD,
@@ -28,7 +29,6 @@ import {
   Card,
   INK,
   LABEL,
-  Legend,
   MUTED,
   NUM,
   R,
@@ -121,7 +121,19 @@ export function ShareOfShelf({ s }: { s: ShelfView }) {
             { key: "query", label: "By search" },
           ]}
         />
-        <Legend items={[...legendBrands.map((b) => ({ k: b.short, c: `background: ${fill(b)}` })), { k: "Untracked brands", c: "background: #C9C9C9" }]} />
+        <span style={{ display: "flex", flexWrap: "wrap", gap: `${SP.xs}px ${SP.m}px`, ...T.meta, color: INK }}>
+          {legendBrands.map((b) => (
+            <span key={b.brand} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: b.me ? 700 : 500 }}>
+              <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 2, background: fill(b), boxShadow: b.me ? `inset 0 0 0 1.5px ${INK}` : undefined }} />
+              <Mark logo={b.logo} name={b.short} size={16} />
+              {b.short}
+            </span>
+          ))}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: MUTED }}>
+            <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 2, background: "#C9C9C9" }} />
+            Untracked brands
+          </span>
+        </span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: SP.m }} role="list">
         {slices.map((sl) => {
@@ -129,11 +141,14 @@ export function ShareOfShelf({ s }: { s: ShelfView }) {
           return (
             <div key={sl.k} role="listitem" className="si-sh-bar">
               <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                <span style={{ ...T.small, fontWeight: 600 }}>{by === "query" ? capFirst(sl.label) : sl.label}</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 6, ...T.small, fontWeight: 600 }}>
+                  {by === "platform" ? <PlatformLogo id={sl.k} size={18} title="" /> : null}
+                  {by === "query" ? capFirst(sl.label) : sl.label}
+                </span>
                 {by === "platform" ? <ChannelTag ch={sl.channel} /> : <span style={{ ...T.meta, color: MUTED }}>{sl.positions} slots</span>}
               </span>
               <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                <span style={{ display: "flex", height: 22, borderRadius: 6, overflow: "hidden", background: "#F2F2F2" }}>
+                <span style={{ display: "flex", height: 26, borderRadius: 6, overflow: "hidden", background: "#F2F2F2" }}>
                   {sl.cells
                     .filter((c) => c.n > 0)
                     .map((c) => (
@@ -155,7 +170,7 @@ export function ShareOfShelf({ s }: { s: ShelfView }) {
                           ...NUM,
                         }}
                       >
-                        {c.key === "others" && c.share >= 15 ? `${c.share}%` : ""}
+                        {c.key === "others" ? (c.share >= 15 ? `${c.share}%` : "") : c.logo && c.share >= 7 ? <BrandLogo src={c.logo} size={18} style={{ border: "1.5px solid #FFFFFF" }} /> : ""}
                       </span>
                     ))}
                 </span>
@@ -218,6 +233,7 @@ export function FirstThree({ rows, platforms }: { rows: ShelfFirst3Row[]; platfo
           <span />
           {platforms.map((p) => (
             <span key={p.k} style={{ display: "flex", alignItems: "center", gap: 6, ...LABEL, color: INK }}>
+              <PlatformLogo id={p.k} size={18} title="" />
               {p.label} <ChannelTag ch={p.channel} />
             </span>
           ))}
@@ -278,6 +294,7 @@ export function PresenceMatrix({ rows, platforms }: { rows: ShelfCoverageRow[]; 
           <span role="columnheader" />
           {platforms.map((p) => (
             <span key={p.k} role="columnheader" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, ...LABEL, color: INK, textAlign: "center" }}>
+              <PlatformLogo id={p.k} size={20} title="" />
               {p.label}
               <ChannelTag ch={p.channel} />
             </span>

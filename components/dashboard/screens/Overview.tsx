@@ -15,6 +15,7 @@ import ShareOfAttention from "../attention/ShareOfAttention";
 import { ReputationRisk } from "../reddit/RedditPulse";
 import CreativeCard from "../CreativeCard";
 import type { ScreenProps } from "../types";
+import { IconTile } from "../icons";
 import { AnswerHero, BoardStyles, DemandCapture, Inaction, KpiStrip, MarketShare, Moves, OutExecutionCards, Strengths, Threat, WhiteSpace } from "../board/Board";
 import { CompetitorEdges, KeywordTeaser, OutlierStrip, Scoreboard, VersusHero, VersusStyles } from "../versus/VersusOverview";
 import {
@@ -145,7 +146,7 @@ export default function OverviewScreen({ d, go, open }: ScreenProps) {
           <DemandCapture d={d} go={go} />
           <WhiteSpace d={d} go={go} />
           <section style={SECTION} aria-labelledby="si-ov-oe">
-            <SectionHead title={<span id="si-ov-oe">Where rivals out-execute you</span>} sub="Each rival's biggest edge, with the picture and the number side by side." />
+            <SectionHead title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><IconTile name="target" size={28} /><span id="si-ov-oe">Where rivals out-execute you</span></span>} sub="Each rival's biggest edge, with the picture and the number side by side." />
             <OutExecutionCards d={d} go={go} />
           </section>
           <Threat d={d} />
@@ -172,7 +173,7 @@ export default function OverviewScreen({ d, go, open }: ScreenProps) {
 
       <section style={SECTION} aria-labelledby="si-ov-you">
         <SectionHead
-          title={<span id="si-ov-you">Your brand: {d.client?.short || client}</span>}
+          title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><IconTile name="flag" size={28} /><span id="si-ov-you">Your brand: {d.client?.short || client}</span></span>}
           sub={hl && (hl.title || hl.accent) ? `${hl.title}${hl.title && hl.accent ? " " : ""}${hl.accent}` : undefined}
         >
           <Button light onClick={() => go("content", { brand: client })}>

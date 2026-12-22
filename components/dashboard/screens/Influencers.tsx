@@ -9,6 +9,9 @@ import { useMemo, useState, type CSSProperties } from "react";
 import type { CreatorView, Dashboard, InflRow, Leg, Seg } from "@/lib/model/dashboard";
 import type { ScreenProps } from "../types";
 import GoodFit, { GOOD_FIT_ID } from "../GoodFit";
+import CreatorNiches from "./infl/CreatorNiches";
+import { IconTitle } from "./ads/AdIntel";
+import { SectionIcon } from "../icons";
 import { IconExternal } from "../goodfit/parts";
 import {
   Avatar,
@@ -170,12 +173,14 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
       />
 
       <section style={SECTION}>
-        <H2 title="What the creator data says" sub="Read across every tagged post and each creator’s profile" />
+        <H2 title={<IconTitle icon="idea">What the creator data says</IconTitle>} sub="Read across every tagged post and each creator’s profile" />
         <InsightGrid items={d.inflIns} />
       </section>
 
+      <CreatorNiches v={d.niches} client={cl.short} />
+
       <section style={SECTION}>
-        <H2 title="Who talks about each brand" sub={`Latest ~${perBrand} tagged posts per brand`} />
+        <H2 title={<IconTitle icon="chat">Who talks about each brand</IconTitle>} sub={`Latest ~${perBrand} tagged posts per brand`} />
         <div style={sx(CARD, { padding: SP.s, overflow: "hidden" })}>
           <ScrollTable label="Creators by brand" minWidth={980}>
             <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", ...T.body }}>
@@ -246,7 +251,10 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: SP.l, alignItems: "start" }}>
         <section style={sx(CARD, { padding: PANEL_PAD, display: "flex", flexDirection: "column", gap: SP.l })}>
           <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
-            <H3>Recruit for {cl.short}</H3>
+            <H3 style={{ display: "flex", alignItems: "center", gap: SP.s }}>
+              <SectionIcon name="target" size={20} />
+              Recruit for {cl.short}
+            </H3>
             <span style={{ ...T.small, color: MUTED }}>Creators who post for a competitor, not for you, and reach well beyond their followers</span>
           </div>
           {d.recruit.map((c) => (
@@ -282,7 +290,10 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
         </section>
         <section style={sx(CARD, { padding: PANEL_PAD, display: "flex", flexDirection: "column", gap: SP.l })}>
           <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
-            <H3>Creators who tag more than one brand</H3>
+            <H3 style={{ display: "flex", alignItems: "center", gap: SP.s }}>
+              <SectionIcon name="layers" size={20} />
+              Creators who tag more than one brand
+            </H3>
             <span style={{ ...T.small, color: MUTED }}>Creators who post for you and a rival</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
@@ -312,15 +323,16 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
           <div style={{ borderTop: `1px solid ${BORDER_STRONG}`, paddingTop: SP.m, display: "flex", flexDirection: "column", gap: SP.xs }}>
             <span style={{ ...T.meta, fontWeight: 700, color: INK }}>Do</span>
             <span style={T.small}>
-              Seed 20 recipe creators (1K–30K followers) with a monthly product box and one brief: a 30-second recipe using {cl.short}. Track plays
-              here every week.
+              {d.niches && !d.niches.empty && d.niches.niches[0]
+                ? `Offer the creators above who already tag you a light ambassador deal, then seed creators from the top niche, ${d.niches.niches[0].label.toLowerCase()}, with a monthly product box and one brief. Track plays here every week.`
+                : `Seed small creators (1K–30K followers) with a monthly product box and one brief: a 30-second recipe using ${cl.short}. Track plays here every week.`}
             </span>
           </div>
         </section>
       </div>
 
       <section style={SECTION}>
-        <H2 title="Every creator" sub={`Showing ${list.length} of ${all.length} creators. Click a name to open their profile.`} />
+        <H2 title={<IconTitle icon="creators">Every creator</IconTitle>} sub={`Showing ${list.length} of ${all.length} creators. Click a name to open their profile.`} />
         <div style={{ display: "flex", flexWrap: "wrap", gap: SP.s, alignItems: "center" }}>
           <Chips label="Tagged brand" options={brandChipOptions(d.brands, { all: true })} value={brand} onChange={setBrand} />
           <span style={{ flex: "1 1 auto" }} />

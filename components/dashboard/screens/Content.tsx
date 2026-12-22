@@ -12,6 +12,7 @@ import CreativeCard from "../CreativeCard";
 import WeeklyInstagram from "../week/WeeklyInstagram";
 import { RedditPulse } from "../reddit/RedditPulse";
 import type { ScreenProps } from "../types";
+import { IconTile } from "../icons";
 import {
   BAD,
   BG,
@@ -206,7 +207,7 @@ export default function ContentScreen({ d, go, open, initial }: ScreenProps) {
       {d.socialIns.length ? (
         <section style={SECTION}>
           <H2
-            title="What the content data says"
+            title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><IconTile name="idea" size={28} /><span>What the content data says</span></span>}
             sub={`Read across the latest posts, plays and comments of all ${nBrands} brands`}
           />
           <InsightGrid items={d.socialIns} />
@@ -290,7 +291,7 @@ export default function ContentScreen({ d, go, open, initial }: ScreenProps) {
       </section>
 
       <section style={SECTION}>
-        <SectionHead title="Every post" sub="Click any post for plays, comments and a link to watch it on Instagram">
+        <SectionHead title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><IconTile name="content" size={28} /><span>Every post</span></span>} sub="Click any post for plays, comments and a link to watch it on Instagram">
           <span style={{ ...T.small, color: MUTED }} aria-live="polite">
             {list.length} creatives, click any to open
           </span>

@@ -295,6 +295,18 @@ export interface ClientView {
   asOf: string; // YYYY-MM-DD
   asOfLabel: string; // "21 Dec 2026"
   sources: string; // footer line
+  /** Every tracked brand (client first, then competitors in sort order), for logo lookups by id, name or short name. */
+  roster: BrandIdentity[];
+}
+
+/** One tracked brand's identity, for BrandMark (components/dashboard/icons.tsx). */
+export interface BrandIdentity {
+  id: string; // brand_id
+  name: string;
+  short: string;
+  logo: string; // local logo path, "" = none
+  isClient: boolean;
+  domain: string;
 }
 
 export interface StatTile {
@@ -451,6 +463,113 @@ export interface SeoView {
   method: { opportunity: string; momentum: string; kinds: string };
   sources: string; // "Google India page one (desktop, English) and Google Trends, India, past 12 months; pulled 22 Dec 2026 via Apify"
   asOfLabel: string; // "22 Dec 2026"
+  /** Who ranks for the category and why (lib/insights/seoRanking.ts). */
+  ranking: SeoRankingView;
+}
+
+// ---------------------------------------------------------------------------
+// Who ranks for the category (SeoView.ranking, built by lib/insights/seoRanking.ts)
+// Every result on the captured Google page one, classified by transparent
+// domain/URL/title rules, with the signals observed on the result. Signals are
+// what we can see on the page, never Google's stated reasons.
+// ---------------------------------------------------------------------------
+
+/** Who owns a result: a store/brand site, a marketplace, a list/review page, a publisher (media, video, reference, forum, blog) or other. */
+export type SerpSiteType = "brand" | "marketplace" | "review" | "publisher" | "other";
+/** What kind of page ranks, from the URL path and the site. */
+export type SerpPageType = "home" | "category" | "product" | "article" | "video" | "forum" | "reference";
+
+export interface SerpSignalView {
+  k: "own" | "exact" | "words" | "slug" | "list" | "dated" | "shelf" | "reference" | "video" | "forum" | "local" | "schema" | "weak" | "nodesc";
+  /** Generated label (never scraped text). */
+  label: string;
+  /** "plus" = a signal that plausibly helps; "note" = observed, not a ranking factor (e.g. no description shown). */
+  tone: "plus" | "note";
+}
+
+export interface SerpResultView {
+  pos: number;
+  domain: string; // bare host
+  mono: string; // 1-2 letter monogram for the favicon-style badge
+  platform: string | null; // PLATFORMS id when the site is a known platform (amazon, youtube...)
+  url: string;
+  title: string; // scraped result title (free text)
+  text: string; // scraped snippet (free text), "" when Google showed none
+  site: SerpSiteType;
+  siteLabel: string; // "Marketplace", "List / review", "Yoga Bar", "Other brand store"
+  page: SerpPageType;
+  pageLabel: string; // "Category page", "Product page"
+  brandId: string | null; // tracked brand that owns the site
+  me: boolean; // the client's own site
+  namedIds: string[]; // tracked brand ids named in the title or snippet
+  signals: SerpSignalView[];
+}
+
+export interface SerpQueryView {
+  keyword: string;
+  offTopic: boolean;
+  volume: number | null; // Keyword Planner avg monthly searches, null = not measured
+  volumeLabel: string; // "110K a month" | "Volume not measured"
+  results: SerpResultView[];
+  mix: { site: SerpSiteType; n: number }[]; // counts by site type, biggest first
+  intent: "shop" | "lists" | "learn" | "brand" | "mixed" | "offtopic";
+  intentLabel: string; // "Shopping searches"
+  read: string; // one generated sentence: who holds page one and what that means
+  paa: number; // People also ask questions shown
+  aiOverview: boolean; // Google showed an AI Overview
+  aiNamedIds: string[]; // tracked brand ids the AI Overview names
+}
+
+/** A tracked brand on one query: own site, a marketplace listing that names it, a third-party page that names it, or absent. */
+export interface PresenceCell {
+  brandId: string;
+  kind: "own" | "listing" | "named" | "none";
+  pos: number | null; // best position of that kind
+  label: string; // "#1", "via amazon.in #2", "named #3", "Not on page one"
+  ai: boolean; // named in Google's AI Overview for this query
+}
+
+export interface SeoLeaderRow {
+  brandId: string;
+  short: string;
+  logo: string;
+  me: boolean;
+  own: number; // queries where the brand's own site is on page one
+  avgPos: string | null; // average own position, "4.0"; null = never ranks
+  best: { keyword: string; pos: number } | null;
+  pages: string; // "Category page" | "Category page ×2" | "None"
+  listings: number; // queries where a marketplace listing on page one names the brand
+  named: number; // queries where a third-party page on page one names the brand
+  ai: number; // queries whose AI Overview names the brand
+  reach: number; // queries with any presence (own, listing, named or AI Overview)
+  why: string; // generated: what the ranking pages have in common
+}
+
+export interface SeoClusterView {
+  intent: SerpQueryView["intent"];
+  label: string; // "Shopping searches"
+  keywords: string[];
+  volumeLabel: string; // "1.2M a month across 5" | "Volume not measured"
+  holders: { domain: string; n: number }[]; // sites that rank most in the cluster
+  diagnosis: string; // what Google rewards here, from the mix
+  steps: string[]; // how to break in, specific to the cluster's data
+  evidence: string | null; // client site fact from the website audit, when measured
+}
+
+export interface SeoRankingView {
+  N: number; // queries
+  results: number; // results captured
+  queries: SerpQueryView[];
+  brands: { id: string; short: string; logo: string; me: boolean }[]; // client first
+  matrix: { keyword: string; offTopic: boolean; cells: PresenceCell[] }[];
+  leaders: SeoLeaderRow[]; // best first
+  clusters: SeoClusterView[];
+  mixTotal: { site: SerpSiteType; n: number; pct: string }[];
+  /** Sites with the most page-one results (on-topic searches), most first. */
+  sites: { domain: string; mono: string; platform: string | null; site: SerpSiteType; siteLabel: string; brandId: string | null; me: boolean; n: number; top3: number; best: number; w: string }[];
+  insights: Insight[];
+  method: string; // the classification and signal rules, in plain words
+  caveat: string; // "One page-one snapshot... signals are observed, not Google's reasons"
 }
 
 // ---------------------------------------------------------------------------
@@ -587,6 +706,8 @@ export interface Fix {
   page?: SitePageKey; // the page it applies to, when one
   /** The number behind this fix ("Schema types 3/10 vs Whole Truth 6"), when the builder has one. */
   proof?: { label: string; them: string; us: string; leader: string; usLabel?: string };
+  /** Which part of the website audit it belongs to (Site screen grouping). */
+  area?: "speed" | "tech" | "schema" | "onpage" | "offpage" | "ux";
 }
 
 /** A share of a whole (one brand within a channel), shares sum to 100 per channel. */
@@ -800,6 +921,75 @@ export interface SiteView {
   notes: string[]; // n/a audits, legacy domains, blocked site, estimate labels
   method: { scores: string; cwv: string; checks: string; estimate: string };
   source: string;
+  /** Four-part SEO audit (schema, technical, on-page, off-page) from siteDeepAudits (+ pageSpeed, shelf, serpResults). */
+  deep: SiteDeepView;
+}
+
+// Deep website audit (Dashboard.site.deep, lib/insights/site-deep.ts; rows:
+// siteDeepAudits, pageSpeed, shelf, serpResults). Scraped copy (page titles,
+// H1 text, the JSON-LD snippet) sits under `t` / `title` / `text`.
+export type AuditAreaKey = "schema" | "technical" | "onpage" | "offpage";
+
+export interface AuditCell {
+  k: string;
+  state: CheckState;
+  v: string; // short value, "81 chars", "9 profiles", "not read"
+  t?: string; // longer per-page detail for the tooltip (may quote scraped text)
+}
+
+export interface AuditRow extends BrandSeries {
+  blocked: boolean;
+  cells: AuditCell[]; // aligns with AuditArea.checks
+  pass: number;
+  of: number; // checks that could be read
+  score: number | null; // 0-100, warn counts half; null when nothing read
+}
+
+export interface AuditArea {
+  k: AuditAreaKey;
+  label: string; // "Schema markup"
+  sub: string;
+  measured: boolean; // false: the core of this area is not measured yet (off-page backlinks)
+  checks: CheckDef[];
+  rows: AuditRow[]; // client first
+  verdict: {
+    state: "ahead" | "behind" | "level" | "na";
+    you: number | null;
+    best: number | null; // best rival score
+    bestShort: string;
+    bestLogo: string;
+    text: string; // one sentence, "Whole Truth passes 7 of 9 schema checks; you pass 4."
+  };
+  fixes: Fix[]; // the client's, highest impact first, then lowest effort
+  note: string; // pages read, blocked brands, thresholds
+}
+
+export interface SiteDeepView {
+  empty: boolean;
+  areas: AuditArea[];
+  /** Product JSON-LD property completeness: best Product node found per brand. */
+  product: {
+    props: CheckDef[];
+    rows: (BrandSeries & { blocked: boolean; pageLabel: string; found: boolean; cells: AuditCell[]; n: number })[];
+    note: string;
+  };
+  /** Ready-to-paste Product JSON-LD for the client's product page; values are template variables or marked placeholders, never invented. */
+  snippet: {
+    text: string;
+    url: string; // the product page read
+    lang: "liquid" | "json";
+    kept: string[]; // properties already on the page, carried over
+    added: string[]; // properties the snippet adds
+    placeholders: string[]; // what someone must fill or switch on
+    note: string;
+  } | null;
+  /** Third-party script hosts and script counts per brand (worst page). */
+  scripts: (BrandSeries & { blocked: boolean; scripts: number | null; external: number | null; hosts: string[]; blockingCss: number | null; blockingJs: number | null })[];
+  /** Off-page: what is not measured yet and why. */
+  notMeasured: { t: string; why: string; tool: string }[];
+  /** Which pages were read for each brand, and when. */
+  pagesRead: (BrandSeries & { pages: { label: string; url: string; status: string; ok: boolean; when: string; title: string | null; text: string[] }[] })[]; // text = H1 text as scraped
+  captured: string; // "Pages read 22 Dec 2026; ..."
 }
 
 // ---------------------------------------------------------------------------
@@ -1088,6 +1278,7 @@ export type VersusChannelKey = "instagram" | "meta" | "gads" | "organic" | "bran
 export interface VersusCell extends BrandSeries {
   v: number | null; // raw value; null = no data
   label: string; // "25.1K eng", "12 ads", "n/a"
+  note?: string; // what was left out of this brand's value (e.g. unusual or collab posts), plain sentence
   rank: number | null; // 1 = best on this channel
   winner: boolean;
   w: string; // CSS width vs the channel's best
@@ -1106,6 +1297,10 @@ export interface VersusChannel {
   gapLabel: string; // "Leader has 3.2x", "You lead", ""
   screen: DeepLink;
   empty: boolean;
+  /** Short names of every brand sharing #1 (2+ = a tie on the value). */
+  leaders?: string[];
+  /** The client's standing: lead (clear #1), tied (#1 without the win margin), close (75%+ of the leader), behind, none (no data). */
+  clientStatus?: "lead" | "tied" | "close" | "behind" | "none";
 }
 
 /** One competitor's biggest edge over the client, with proof and a picture. */
@@ -1285,6 +1480,65 @@ export interface ShelfStockFlag extends BrandSeries {
   rank: number;
   title: string;
   url: string;
+  /** Local product image (/demo/... path), "" when none was downloaded. */
+  image?: string;
+}
+
+/** One listing as a product card ("what shoppers see first"): local image, price, MRP, rating, stock. */
+export interface ShelfProductCard extends BrandSeries {
+  tracked: boolean;
+  platformKey: string; // platform as captured ("BlinkIt"), for PlatformLogo
+  platform: string; // display label
+  query: string;
+  rank: number;
+  title: string; // listing name (scraped, quoted as-is)
+  image: string; // local /demo/... path or Storage URL; "" when none
+  pack: string; // pack text as captured, "" when none
+  priceLabel: string; // "₹366" or "n/a"
+  mrpLabel: string; // "₹465"; "" when no MRP or MRP equals price
+  discountLabel: string; // "21% off"; "" when none
+  per100gLabel: string; // "₹49/100 g" or "n/a"
+  ratingLabel: string; // "4.4★"; "" when the platform shows none
+  ratingCountLabel: string; // "30.9K ratings"; ""
+  available: boolean;
+  eta: string; // delivery promise as shown, "" when none
+  url: string;
+}
+
+/** Top 3 listings for one search on one platform. */
+export interface ShelfSeeFirstCell {
+  k: string; // platform as captured
+  label: string;
+  channel: ShelfChannelKey;
+  cards: ShelfProductCard[]; // ranks 1-3
+  clientBest: number | null; // client's best rank in the top N, null = not in the results
+}
+
+export interface ShelfSeeFirst {
+  query: string;
+  cells: ShelfSeeFirstCell[]; // platform order
+}
+
+/** One measure in the "your listing vs #1" comparison. */
+export interface ShelfVersusMetric {
+  k: string; // "Rank", "Price per 100 g", ...
+  them: string;
+  us: string;
+  edge: "them" | "us" | "even" | "na"; // who looks better on this measure
+}
+
+/** Your best listing against the #1 listing (or, when you hold #1, against the next listing). */
+export interface ShelfVersus {
+  query: string;
+  k: string; // platform as captured
+  label: string;
+  channel: ShelfChannelKey;
+  clientIsFirst: boolean;
+  them: ShelfProductCard; // #1 listing, or the next listing when you hold #1
+  us: ShelfProductCard | null; // your best listing; null = not in the top N
+  metrics: ShelfVersusMetric[];
+  soWhat: string;
+  tone: "good" | "bad" | "neutral";
 }
 
 /** An untracked brand that holds shelf positions (the real shelf rival in some categories). */
@@ -1324,6 +1578,8 @@ export interface ShelfView {
   price: ShelfPriceRow[]; // per query
   stock: ShelfStockFlag[]; // tracked listings shown unavailable, by rank
   rivals: ShelfRival[]; // biggest untracked brands on the shelf
+  seeFirst?: ShelfSeeFirst[]; // per search: platform x top 3 product cards
+  versus?: ShelfVersus[]; // per search x platform: your best listing vs #1
   insights: Insight[];
   moves: Move[]; // team "Quick-commerce/Marketplace", screen "shelf"
   actions: Action[];
@@ -1465,6 +1721,10 @@ export interface BoardFact {
   h: string; // the fact, one line, with its number
   source: string; // "Google Keyword Planner, 22 Dec 2026"
   screen: DeepLink;
+  v?: string; // the headline number for a fact card ("+238%", "#1", "299K")
+  label?: string; // what the number is, short ("Brand search, a year")
+  t?: string; // the one-line meaning under the number (may quote a keyword)
+  icon?: "search" | "rank" | "rating" | "shelf" | "ai" | "ads" | "content" | "stock" | "web"; // card icon, by kind of fact
 }
 
 /** A keyword where no tracked brand and no marketplace holds Google's top 3. */
@@ -1649,8 +1909,11 @@ export interface Dashboard {
   versus: VersusView; // Brand-vs-brand scoreboard for the competitor-first Overview (not in GOLDEN_KEYS)
   shelf: ShelfView; // E-com & quick commerce digital shelf (not in GOLDEN_KEYS)
   reddit: RedditView; // What shoppers say on Reddit (Content screen + Overview risk card; not in GOLDEN_KEYS)
+  aiDeep: AiDeepView; // AI screen: platform share, per-engine scorecard, answer transcripts (not in GOLDEN_KEYS)
   board: BoardView; // Boardroom answer, market-share proxies, demand capture, moves (not in GOLDEN_KEYS)
   tabs: Partial<Record<TabKey, TabVerdict>>; // verdict strip per screen (not in GOLDEN_KEYS)
+  adIntel?: import("./social-intel").AdIntelView; // Ad intelligence per brand, Meta + Google (Ads screen; not in GOLDEN_KEYS)
+  niches?: import("./social-intel").NicheFinder; // Creator niches to tap (Influencers screen; not in GOLDEN_KEYS)
 }
 
 export const GOLDEN_KEYS = [
@@ -1659,3 +1922,102 @@ export const GOLDEN_KEYS = [
   "gIns", "hidden", "lost", "aiIns", "h2h", "inflRows", "inflIns", "inflStats", "creators", "shared",
   "recruit", "legCat", "legTier",
 ] as const satisfies readonly (keyof Dashboard)[];
+
+// ---------------------------------------------------------------------------
+// AI screen, deeper views (Dashboard.aiDeep; NOT in GOLDEN_KEYS). Built by
+// lib/insights/ai-deep.ts. Scraped answer text sits under `t` / `q` keys.
+// ---------------------------------------------------------------------------
+
+/** One AI chatbot in the StatCounter referral-share table. */
+export interface AiPlatformRow {
+  label: string; // as StatCounter names it ("Google Gemini")
+  avg: number; // mean share over the full months in the window, 1 dp
+  latest: number; // share in the latest full month
+  series: number[]; // full months, oldest first (0 when the month has no row)
+  led: number; // full months in which it had the top share
+  engine: string | null; // ai_answers engine key when we test this platform ("gemini"), else null
+}
+
+export interface AiPlatformPanel {
+  region: string;
+  source: string;
+  sourceUrl: string;
+  captured: string; // "22 Dec 2026"
+  months: string[]; // full-month labels, oldest first ("Dec 2025")
+  window: string; // "Dec 2025 to Nov 2026"
+  latestLabel: string; // "Nov 2026"
+  partialNote: string | null; // "Dec 2026 was still running at capture, so it is left out."
+  rows: AiPlatformRow[]; // by avg desc
+  /** Biggest one-month move of any platform, in points; flags a tracking artefact when large. */
+  swing: { label: string; from: number; to: number; fromMonth: string; toMonth: string; pts: number } | null;
+  unstable: boolean;
+  soWhat: { h: string; p: string };
+}
+
+export interface AiEngineBrandCount {
+  brandId: string;
+  n: number;
+}
+
+/** One engine's column in the per-engine scorecard. */
+export interface AiEngineCard {
+  key: string; // "chatgpt"
+  label: string; // "ChatGPT"
+  hits: number; // answers naming the client
+  of: number; // answers captured
+  pct: number; // 0-100 integer
+  first: number; // answers where the client is named first
+  avgPos: string | null; // "1.5" (mean client_position when named), null when never ranked
+  rank: number | null; // client's rank among tracked brands by answers naming them (1 = most), null when not named
+  rankOf: number; // tracked brands named at least once on this engine
+  board: AiEngineBrandCount[]; // tracked brands by answers naming them, desc; ties keep brand order
+  top: AiEngineBrandCount[]; // the leader(s): every brand tied on the top count
+  cited: number; // answers that cite the client's own domain
+  citations: number; // cited-domain entries across this engine's answers
+  domains: { d: string; n: number }[]; // most-cited domains on this engine (top 3)
+  share: number | null; // platform's average referral share (AiPlatformRow.avg), null when not measured
+}
+
+export interface AiWeighted {
+  pct: string; // "57%"
+  plain: string; // "62%" (every answer counted equally)
+  formula: string;
+  basis: string; // which share numbers were used
+  alt: { label: string; pct: string } | null; // same formula on the latest month alone
+}
+
+export interface AiAnswerPart {
+  t: string;
+  b?: string; // brand id when this part is a tracked brand name
+  s?: true; // bold in the source markdown
+}
+
+export interface AiAnswerBlock {
+  k: "h" | "p" | "li" | "hr";
+  parts: AiAnswerPart[];
+}
+
+/** One captured answer, for the transcript cards. */
+export interface AiAnswerCard {
+  id: string;
+  qi: number; // index into AiDeepView.questions
+  engine: string; // engine key
+  engineLabel: string;
+  named: boolean; // the client is named
+  pos: number | null; // client_position
+  brands: string[]; // tracked brand ids named, in answer order
+  blocks: AiAnswerBlock[];
+  domains: string[]; // cited domains
+  captured: string; // "21 Dec 2026"
+}
+
+export interface AiDeepView {
+  platforms: AiPlatformPanel | null; // null = not measured for this client
+  engines: AiEngineCard[];
+  weighted: AiWeighted | null; // null when platform share is not measured
+  questions: { i: number; q: string; missing: number }[]; // missing = engines that leave the client out
+  answers: AiAnswerCard[];
+  captured: string; // answers' capture date, "21 Dec 2026"
+  countNote: string; // how brand counts were made
+}
+

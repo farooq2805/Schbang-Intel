@@ -10,6 +10,7 @@ import type { Item, WeekBrandStat, WeekNumbers, WeekPostView, WeekStoryBrand, We
 import DetailModal from "../DetailModal";
 import { PlayIcon } from "../CreativeCard";
 import { ActionCard, YouTag } from "../kit";
+import { IconTile, PlatformLogo, SectionIcon } from "../icons";
 import type { ScreenProps } from "../types";
 import {
   BAD,
@@ -228,6 +229,11 @@ function ScoreCard({ b, which, total }: { b: WeekBrandStat; which: Which; total:
             <span style={{ ...T.stat }}>{fmtK(n.eng)}</span>
             <span style={{ ...T.meta, color: MUTED }}>engagement</span>
           </div>
+          {n.unusual && n.engClean != null ? (
+            <span style={{ ...T.meta, color: "#6B4A00", background: "#FBF1DC", borderRadius: R.s, padding: "4px 8px" }}>
+              Ranked on <b style={{ ...NUM }}>{fmtK(n.engClean)}</b>: {n.unusual === 1 ? "1 unusual post" : `${n.unusual} unusual posts`} (likes far above comments) left out
+            </span>
+          ) : null}
           {which === "this" ? (
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: SP.xs }}>
               <Delta label={b.wowLabel.eng} />
@@ -264,46 +270,182 @@ function ScoreCard({ b, which, total }: { b: WeekBrandStat; which: Which; total:
 
 function Formats({ w }: { w: WeekView }) {
   const theme = useTheme();
+  const usedK = w.formatTotals.filter((f) => f.posts > 0).map((f) => f.k);
   return (
     <Card pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.l, minWidth: 0 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
-        <H3>Which format wins</H3>
-        <span style={{ ...T.meta, color: MUTED }}>Average likes + comments per own post, this week</span>
+        <H3 style={{ display: "flex", alignItems: "center", gap: SP.s }}>
+          <SectionIcon name="win" size={20} />
+          Which format wins
+        </H3>
+        <span style={{ ...T.meta, color: MUTED }}>Average likes + comments per own post, this week. Totals leave out unusual posts; the brand rows show every own post.</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: SP.s }}>
         {w.formatTotals.map((f, i) => (
-          <div key={f.k} style={{ padding: `${SP.s}px 0 0`, display: "flex", flexDirection: "column", gap: 2, minWidth: 0, borderTop: `3px solid ${SERIES[i]}` }}>
+          <div key={f.k} style={{ padding: `${SP.s}px 0 0`, display: "flex", flexDirection: "column", gap: 2, minWidth: 0, borderTop: `3px solid ${f.posts ? SERIES[i] : BORDER}` }}>
             <span style={{ ...LABEL }}>{f.label}</span>
-            <b style={{ ...T.statSm }}>{f.avgLabel}</b>
-            <span style={{ ...T.meta, color: MUTED }}>{f.posts} posts</span>
+            {f.posts ? (
+              <>
+                <b style={{ ...T.statSm }}>{f.avgLabel}</b>
+                <span style={{ ...T.meta, color: MUTED }}>
+                  {f.posts} {f.posts === 1 ? "post" : "posts"}
+                </span>
+              </>
+            ) : (
+              <span style={{ ...T.small, color: MUTED, paddingTop: 4 }}>No brand posted one</span>
+            )}
           </div>
         ))}
       </div>
+      <MissingFormats w={w} />
       <div style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+        {/* formats no brand used this week are explained above, not drawn as an empty column */}
         {w.formats.map((f) => (
-          <div key={f.brand} style={{ display: "grid", gridTemplateColumns: "minmax(72px, 120px) repeat(3, minmax(0, 1fr))", gap: SP.s, alignItems: "center" }}>
+          <div key={f.brand} style={{ display: "grid", gridTemplateColumns: `minmax(72px, 120px) repeat(${usedK.length}, minmax(0, 1fr))`, gap: SP.s, alignItems: "center" }}>
             <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, ...T.small, fontWeight: f.me ? 700 : 600 }}>
               <BrandLogo src={f.logo} size={20} />
               <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.short}</span>
             </span>
-            {f.cells.map((c, i) => (
+            {f.cells.filter((c) => usedK.includes(c.k)).map((c) => (
               <span key={c.k} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }} title={`${c.label}: ${c.posts} posts, avg ${c.avgLabel}`}>
                 <span style={{ display: "flex", alignItems: "baseline", gap: 4, ...T.meta, ...NUM }}>
                   <b style={{ color: c.posts ? INK : "#B5B5B5" }}>{c.posts ? c.avgLabel : "–"}</b>
                   {c.best && f.cells.filter((x) => x.posts).length > 1 ? <span style={{ fontWeight: 700, color: GOOD }}>best</span> : null}
                 </span>
-                <Bar w={c.w} fill={f.me ? theme.primary : SERIES[i]} h={8} />
+                <Bar w={c.w} fill={f.me ? theme.primary : SERIES[w.formatTotals.findIndex((t) => t.k === c.k)]} h={8} />
               </span>
             ))}
           </div>
         ))}
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(72px, 120px) repeat(3, minmax(0, 1fr))", gap: SP.s, ...T.meta, color: MUTED }}>
+        <div style={{ display: "grid", gridTemplateColumns: `minmax(72px, 120px) repeat(${usedK.length}, minmax(0, 1fr))`, gap: SP.s, ...T.meta, color: MUTED }}>
           <span />
-          {w.formatTotals.map((f) => (
+          {w.formatTotals.filter((f) => usedK.includes(f.k)).map((f) => (
             <span key={f.k}>{f.label}</span>
           ))}
         </div>
       </div>
+    </Card>
+  );
+}
+
+/** Plain-words note for formats no tracked brand used this week (collabs are counted apart). */
+function MissingFormats({ w }: { w: WeekView }) {
+  const missing = w.formatTotals.filter((f) => f.posts === 0);
+  if (!missing.length) return null;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: SP.xs, padding: SP.m, borderRadius: R.s, background: BG }}>
+      {missing.map((f) => {
+        const collabs = w.posts.filter((p) => p.thisWeek && p.collab && p.format === f.k);
+        const one = f.k === "image" ? "single-image post" : f.k;
+        return (
+          <span key={f.k} style={{ ...T.small }}>
+            <b>No brand posted a {one} this week.</b>{" "}
+            {collabs.length ? (
+              <span style={{ color: MUTED }}>
+                {collabs.length === 1 ? `The only ${one} came from a collab: ` : `The only ${one}s came from collabs: `}
+                {collabs.map((p, i) => (
+                  <span key={p.shortcode}>
+                    {i ? ", " : ""}@{p.owner} with {p.short} as co-author
+                  </span>
+                ))}
+                . Collabs are posted by another account, so they sit apart from the brand&apos;s own numbers.
+              </span>
+            ) : (
+              <span style={{ color: MUTED }}>Every own post was a {w.formatTotals.filter((x) => x.posts).map((x) => x.label.toLowerCase()).join(" or ")}.</span>
+            )}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+const fmtCount = (v: number | null) => (v === null ? "hidden" : fmtK(v));
+
+function StripTile({ p, onOpen }: { p: WeekPostView; onOpen: (p: WeekPostView) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(p)}
+      className="si-card"
+      aria-label={`Open ${p.short} ${p.formatLabel}${p.collab ? ` collab by @${p.owner}` : ""}, ${p.dayLabel}, ${fmtCount(p.likes)} likes, ${p.comments} comments`}
+      style={{ all: "unset", cursor: "pointer", flex: "none", width: 112, display: "flex", flexDirection: "column", gap: 4 }}
+    >
+      <span style={{ position: "relative", display: "block", width: 112, height: 140, borderRadius: R.s, overflow: "hidden", background: "#F2F2F2", outline: p.collab ? `2px dashed ${BORDER}` : undefined }}>
+        {p.img ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img width={224} height={280} src={p.img} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: p.collab ? 0.85 : 1 }} />
+        ) : (
+          <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", ...T.meta, color: MUTED, textAlign: "center", padding: 8 }}>Image not captured</span>
+        )}
+        <span style={{ position: "absolute", top: 4, left: 4, right: 4, display: "flex", gap: 2, flexWrap: "wrap" }}>
+          <Badge style={{ fontSize: 10, lineHeight: "14px", padding: "1px 6px" }}>{p.formatLabel}</Badge>
+          {p.collab ? <Badge style={{ fontSize: 10, lineHeight: "14px", padding: "1px 6px", background: "#FFFFFF", color: INK }}>Collab</Badge> : null}
+        </span>
+        {p.format === "reel" && p.img ? (
+          <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", width: 28, height: 28, borderRadius: "50%", background: "rgba(255,255,255,0.88)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <PlayIcon size={12} />
+          </span>
+        ) : null}
+      </span>
+      <span style={{ display: "flex", gap: SP.s, ...T.meta, ...NUM }}>
+        <span title="Likes">
+          <SectionIcon name="rating" size={14} style={{ marginRight: 2, marginTop: -2 }} />
+          {fmtCount(p.likes)}
+        </span>
+        <span title="Comments">
+          <SectionIcon name="chat" size={14} style={{ marginRight: 2, marginTop: -2 }} />
+          {fmtK(p.comments)}
+        </span>
+      </span>
+      <span style={{ ...T.meta, color: MUTED, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.collab ? `@${p.owner}` : p.dayLabel}</span>
+    </button>
+  );
+}
+
+/** Every post each brand published this week, own posts first, collabs after a divider. */
+function BrandStrips({ w, onOpen }: { w: WeekView; onOpen: (p: WeekPostView) => void }) {
+  const mine = (b: WeekBrandStat) => w.posts.filter((p) => p.thisWeek && p.brand === b.brand);
+  return (
+    <Card pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.s, minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: SP.s }}>
+        <IconTile name="content" size={32} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          <H3>Every post this week, brand by brand</H3>
+          <span style={{ ...T.meta, color: MUTED }}>Own posts in date order, then collabs (dashed, posted by another account and not counted in the brand&apos;s numbers). Tap any post to open it.</span>
+        </div>
+      </div>
+      {w.brands.map((b) => {
+        const ps = mine(b);
+        const own = ps.filter((p) => !p.collab).sort((a, z) => a.postedAt.localeCompare(z.postedAt));
+        const col = ps.filter((p) => p.collab).sort((a, z) => a.postedAt.localeCompare(z.postedAt));
+        return (
+          <div key={b.brand} style={{ display: "flex", flexWrap: "wrap", gap: SP.m, alignItems: "flex-start", padding: `${SP.m}px 0`, borderTop: `1px solid ${BORDER}` }}>
+            <div style={{ flex: "0 0 150px", display: "flex", alignItems: "center", gap: SP.s, minWidth: 0 }}>
+              <BrandLogo src={b.logo} size={32} />
+              <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 6, ...T.small, fontWeight: 700 }}>
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.short}</span>
+                  {b.me ? <YouTag /> : null}
+                </span>
+                <span style={{ ...T.meta, color: MUTED, ...NUM }}>
+                  {own.length} own{col.length ? `, ${col.length} collab${col.length === 1 ? "" : "s"}` : ""}
+                </span>
+              </div>
+            </div>
+            <div className="si-scroll" style={{ flex: "1 1 300px", minWidth: 0, display: "flex", gap: SP.s, overflowX: "auto", paddingBottom: 4, alignItems: "flex-start" }}>
+              {own.map((p) => (
+                <StripTile key={p.shortcode} p={p} onOpen={onOpen} />
+              ))}
+              {!own.length ? <span style={{ ...T.small, color: MUTED, alignSelf: "center", padding: `0 ${SP.s}px` }}>No own posts this week</span> : null}
+              {col.length ? <span aria-hidden="true" style={{ flex: "none", width: 1, alignSelf: "stretch", background: BORDER, margin: `0 ${SP.xs}px` }} /> : null}
+              {col.map((p) => (
+                <StripTile key={p.shortcode} p={p} onOpen={onOpen} />
+              ))}
+            </div>
+          </div>
+        );
+      })}
     </Card>
   );
 }
@@ -324,7 +466,7 @@ function PostTile({ p, onOpen }: { p: WeekPostView; onOpen: (p: WeekPostView) =>
           // eslint-disable-next-line @next/next/no-img-element
           <img width={400} height={500} src={p.img} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         ) : (
-          <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", ...T.meta, color: MUTED }}>No preview</span>
+          <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", ...T.meta, color: MUTED, textAlign: "center", padding: 8 }}>Image not captured</span>
         )}
         <span style={{ position: "absolute", top: SP.s, left: SP.s, right: SP.s, display: "flex", gap: SP.xs, alignItems: "flex-start", flexWrap: "wrap" }}>
           {p.multiple !== null && p.multiple >= 2 ? <Badge style={{ background: "#FFFFFF", color: INK }}>{times(p.multipleLabel.replace(" median", ""))}</Badge> : null}
@@ -402,7 +544,10 @@ function Stories({ w }: { w: WeekView }) {
   return (
     <Card pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.s, minWidth: 0 }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: SP.s }}>
-        <H3>Stories live now</H3>
+        <H3 style={{ display: "flex", alignItems: "center", gap: SP.s }}>
+          <SectionIcon name="time" size={20} />
+          Stories live now
+        </H3>
         <span style={{ ...T.meta, color: MUTED }}>{st.capturedLabel}</span>
       </div>
       {st.brands.map((s) => (
@@ -423,7 +568,10 @@ function Takeaways({ w }: { w: WeekView }) {
   const tone = (c: string) => (c === BAD ? BAD : c === GOOD ? GOOD : c.toUpperCase() === "#E0A43A" ? SERIES[2] : theme.primary);
   return (
     <Card pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.m, minWidth: 0 }}>
-      <H3>What the week says</H3>
+      <H3 style={{ display: "flex", alignItems: "center", gap: SP.s }}>
+        <SectionIcon name="idea" size={20} />
+        What the week says
+      </H3>
       <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: SP.m }}>
         {w.insights.map((x) => (
           <li key={x.h} style={{ display: "flex", gap: SP.s, minWidth: 0, paddingTop: SP.s, borderTop: `1px solid ${BORDER}` }}>
@@ -453,7 +601,12 @@ export default function WeeklyInstagram({ d, go, open }: Pick<ScreenProps, "d" |
   return (
     <section aria-labelledby="si-week-h" style={{ display: "flex", flexDirection: "column", gap: SP.xl }}>
       <SectionHead
-        title={<span id="si-week-h">This week on Instagram</span>}
+        title={
+          <span id="si-week-h" style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}>
+            <PlatformLogo id="instagram" size={24} title="" />
+            This week on Instagram
+          </span>
+        }
         sub={`Reels, carousels, images, collabs and stories, ${w.thisWeek.label} vs ${w.lastWeek.label}`}
       >
         <Live>{w.source}</Live>
@@ -463,7 +616,10 @@ export default function WeeklyInstagram({ d, go, open }: Pick<ScreenProps, "d" |
 
       <div style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: SP.m }}>
-          <H3>Brand scorecards</H3>
+          <H3 style={{ display: "flex", alignItems: "center", gap: SP.s }}>
+            <SectionIcon name="chart" size={20} />
+            Brand scorecards
+          </H3>
           <span style={{ flex: "1 1 auto" }} />
           <SegTabs
             label="Week"
@@ -492,10 +648,15 @@ export default function WeeklyInstagram({ d, go, open }: Pick<ScreenProps, "d" |
         </div>
       </div>
 
+      <BrandStrips w={w} onOpen={onOpen} />
+
       <div style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: SP.m }}>
           <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
-            <H3>{wall === "out" ? "Standout posts this week" : `All ${w.posts.length} posts this week`}</H3>
+            <H3 style={{ display: "flex", alignItems: "center", gap: SP.s }}>
+              <SectionIcon name="spark" size={20} />
+              {wall === "out" ? "Standout posts this week" : `All ${w.posts.length} posts this week`}
+            </H3>
             <span style={{ ...T.meta, color: MUTED }}>Badge = engagement vs the brand&apos;s own median post. Tap to open.</span>
           </div>
           <span style={{ flex: "1 1 auto" }} />

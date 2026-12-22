@@ -16,5 +16,8 @@ export function buildClient(ds: Dataset): ClientView {
     asOf: ds.asOf,
     asOfLabel: dayMonYear(ds.asOf),
     sources: (ds.notes.sources ?? "").replace(/\s*\(via [^)]*\)/gi, ""),
+    roster: [...ds.brands]
+      .sort((a, b) => Number(b.is_client) - Number(a.is_client) || a.sort - b.sort)
+      .map((x) => ({ id: x.id, name: x.name, short: x.short, logo: x.logo_path ?? "", isClient: x.is_client, domain: x.domain ?? "" })),
   };
 }

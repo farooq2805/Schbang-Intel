@@ -14,6 +14,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Dashboard, RedditQuote, RedditSentSlice, RedditView } from "@/lib/model/dashboard";
 import type { ScreenProps } from "../types";
+import { IconTile, SectionIcon } from "../icons";
 import { BAD, BAD_BG, BORDER, Button, Card, GOOD, GOOD_BG, INK, LABEL, MUTED, NUM, R, SECTION, SP, SectionHead, T } from "../ui";
 
 type Go = ScreenProps["go"];
@@ -111,6 +112,7 @@ export function ReputationRisk({ d, go }: { d: Dashboard; go: Go }) {
         <div className="si-rd-risk">
           <div style={{ display: "flex", flexDirection: "column", gap: SP.xs, minWidth: 0 }}>
             <span style={{ display: "flex", alignItems: "center", gap: SP.s, flexWrap: "wrap" }}>
+              <SectionIcon name="risk" size={20} />
               <h2 id="si-ov-rep" style={{ margin: 0, ...T.title }}>
                 Reputation risk
               </h2>
@@ -206,7 +208,7 @@ export function RedditPulse({ d }: { d: Dashboard }) {
   return (
     <section id="si-reddit" style={{ ...SECTION, scrollMarginTop: 80 }} aria-labelledby="si-rd-h">
       <style>{CSS}</style>
-      <SectionHead title={<span id="si-rd-h">What shoppers say on Reddit</span>} sub={`Consumer pulse: ${r.capturedLabel}.`}>
+      <SectionHead title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><IconTile name="chat" size={28} /><span id="si-rd-h">What shoppers say on Reddit</span></span>} sub={`Consumer pulse: ${r.capturedLabel}.`}>
         <Unverified />
       </SectionHead>
 

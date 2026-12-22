@@ -31,6 +31,7 @@ import {
 } from "../ui";
 import { FORMAT_COLORS, heat } from "./heat";
 import { ActionCard, YouTag, readableOn } from "../kit";
+import { IconTitle } from "../screens/ads/AdIntel";
 
 const CAP = 30;
 
@@ -59,7 +60,7 @@ export function PlatformMatrix({ v }: { v: GoogleAdsView }) {
   const maxLive = Math.max(1, ...v.brands.map((b) => b.live));
   return (
     <Card style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
-      <H2 title="Who shows up where on Google" sub="Creatives found under each platform filter. Darker means more; 30+ hit the sample cap; live means shown in the last 7 days." />
+      <H2 title={<IconTitle icon="layers">Who shows up where on Google</IconTitle>} sub="Creatives found under each platform filter. Darker means more; 30+ hit the sample cap; live means shown in the last 7 days." />
       <style>{"@media (max-width:560px){.si-gad-mx .si-gad-logo{display:none !important}}"}</style>
       <ScrollTable label="Google ads by platform and brand" minWidth={300}>
         <div role="table" className="si-gad-mx" style={{ display: "grid", gridTemplateColumns: cols, gap: 6, alignItems: "stretch" }}>
@@ -122,7 +123,7 @@ function MatrixRow({ b, maxLive }: { b: GadBrandTotals; maxLive: number }) {
 export function FormatMix({ v }: { v: GoogleAdsView }) {
   return (
     <Card style={{ display: "flex", flexDirection: "column", gap: SP.l, minWidth: 0 }}>
-      <H2 title="Format mix" sub="Text (search) vs image vs video, share of each brand's creatives" />
+      <H2 title={<IconTitle icon="image">Format mix</IconTitle>} sub="Text (search) vs image vs video, share of each brand's creatives" />
       <Legend items={v.formats.map((f) => ({ k: `${f.label} (${f.n})`, c: `background: ${FORMAT_COLORS[f.k]}` }))} />
       <div style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
         {v.brands.map((b) => (
@@ -158,7 +159,7 @@ export function Longevity({ v }: { v: GoogleAdsView }) {
   const L = v.longevity;
   return (
     <Card style={{ display: "flex", flexDirection: "column", gap: SP.l, minWidth: 0 }}>
-      <H2 title="Always-on vs burst" sub="How long each creative has been served" />
+      <H2 title={<IconTitle icon="time">Always-on vs burst</IconTitle>} sub="How long each creative has been served" />
       <Legend items={L.buckets.map((b, i) => ({ k: b.label, c: L.rows[0]?.segs[i]?.c ?? "" }))} />
       <div style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
         {L.rows.map((r) => {
@@ -197,7 +198,7 @@ export function LaunchTimeline({ v }: { v: GoogleAdsView }) {
   const cols = `minmax(112px, 1.3fr) repeat(${tl.months.length}, minmax(44px, 1fr))`;
   return (
     <Card style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
-      <H2 title="Launch timeline" sub="New creatives by the month Google first showed them" />
+      <H2 title={<IconTitle icon="move">Launch timeline</IconTitle>} sub="New creatives by the month Google first showed them" />
       <style>{"@media (max-width:560px){.si-gad-tl .si-gad-logo{display:none !important}}"}</style>
       <ScrollTable label="Google ad launches by month" minWidth={760}>
         <div className="si-gad-tl" style={{ display: "grid", gridTemplateColumns: cols, gap: 4, alignItems: "center" }}>
@@ -261,7 +262,7 @@ export function HookAnalysis({ v }: { v: GoogleAdsView }) {
   const cols = `minmax(140px, 1.4fr) repeat(${brands.length}, minmax(64px, 1fr))`;
   return (
     <Card style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
-      <H2 title="Offers & hooks in the ad copy" sub="Share of each brand's ads (with copy) that use the hook. Tap a hook for real examples." />
+      <H2 title={<IconTitle icon="price">Offers and hooks in the ad copy</IconTitle>} sub="Share of each brand's ads (with copy) that use the hook. Tap a hook for real examples." />
       <Chips
         label="Hook"
         options={v.themes.map((t) => ({ key: t.k, label: `${t.label} (${t.total})` }))}
@@ -393,7 +394,7 @@ export function Gaps({ v }: { v: GoogleAdsView }) {
   if (!rows.length || !me) return null;
   return (
     <Card style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
-      <H2 title={`Where ${me.short} trails on Google`} sub="You vs the best competitor on each measure" />
+      <H2 title={<IconTitle icon="risk">{`Where ${me.short} trails on Google`}</IconTitle>} sub="You vs the best competitor on each measure" />
       <Legend
         items={[
           { k: me.short, c: `background: ${theme.primary}; border: 1px solid ${INK}` },
@@ -445,7 +446,7 @@ export function Actions({ items }: { items: Action[] }) {
   if (!items.length) return null;
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
-      <H2 title="Moves on Google" sub="The gap, the step, the number it should move" />
+      <H2 title={<IconTitle icon="move">Moves on Google</IconTitle>} sub="The gap, the step, the number it should move" />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: SP.m }}>
         {items.map((a, i) => (
           <ActionCard key={i} n={i + 1} title={a.title} why={a.why} proof={a.proof} do={a.do} outcome={a.outcome} impact={a.impact} effort={a.effort} />

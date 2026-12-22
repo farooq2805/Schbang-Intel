@@ -115,7 +115,7 @@ function adAge(a: MetaAdRow, asOf: string): number | null {
 }
 
 /** A brand's own-page ads (the rows also hold retailer ads found by keyword search). */
-function ownAds(ds: Dataset, b: BrandRow): MetaAdRow[] {
+export function ownAds(ds: Dataset, b: BrandRow): MetaAdRow[] {
   return ds.metaAds.filter((a) => a.brand_id === b.id && b.meta_page_name != null && a.page_name === b.meta_page_name);
 }
 

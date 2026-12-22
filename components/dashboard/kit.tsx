@@ -101,7 +101,7 @@ export interface MoveCardProps {
  * one evidence pair, then Gap / Do / Outcome as rows in one container (no
  * nested boxes), impact and effort, and at most one Schbang action.
  */
-export function MoveCard({ n, title, team, time, proof, gap, do: doText, outcome, impact, effort, badge, ask, nextStep, impactBasis, seeData, footer, id, className }: MoveCardProps) {
+export function MoveCard({ n, title, team, time, proof, gap, do: doText, outcome, impact, effort, badge, impactBasis, seeData, footer, id, className }: MoveCardProps) {
   const theme = useTheme();
   const rows = [
     { k: "Gap", t: gap, c: BAD },
@@ -160,9 +160,9 @@ export function MoveCard({ n, title, team, time, proof, gap, do: doText, outcome
         {badge}
       </div>
       {impactBasis ? <span style={{ ...T.meta, color: MUTED, marginTop: -SP.s }}>{impactBasis}</span> : null}
-      {ask || seeData || footer ? (
+      {/* No "Brief Schbang" CTA on moves (client feedback, round 8): `ask` and `nextStep` are accepted for older callers and ignored. */}
+      {seeData || footer ? (
         <div style={{ marginTop: "auto", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: `${SP.s}px ${SP.m}px`, paddingTop: SP.xs }}>
-          {ask ? <AskLink href={ask} note={nextStep && !/\[NEED/i.test(nextStep) ? nextStep : undefined} /> : null}
           {seeData ? (
             <button type="button" className="si-textlink" onClick={seeData.onClick} aria-label={seeData.ariaLabel}>
               {seeData.label}

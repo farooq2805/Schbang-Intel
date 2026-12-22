@@ -49,7 +49,7 @@ interface Spec {
   source: SourceTag;
   screen: DeepLink;
   /** brand name -> [raw value, display] ; missing = no data. */
-  vals: Map<string, { v: number; label: string }>;
+  vals: Map<string, { v: number; label: string; note?: string }>;
   note?: string;
 }
 
@@ -116,12 +116,21 @@ function listShort(xs: string[]): string {
 // ---------------------------------------------------------------------------
 
 function instagramSpec(p: VersusInputs): Spec {
-  const vals = new Map<string, { v: number; label: string }>();
+  const vals: Spec["vals"] = new Map();
   const w = p.week;
   if (w && !w.empty && w.brands.length) {
     for (const b of w.brands) {
       const v = b.thisWeek.engClean ?? b.thisWeek.eng;
-      vals.set(b.brand, { v, label: `${compact(v)} likes + comments` });
+      // Same window and posts as the Social screen (week.ts): say what was left out, so a 0 is never a mystery.
+      const mine = w.posts.filter((x) => x.brand === b.brand && x.thisWeek);
+      const odd = mine.filter((x) => x.unusual);
+      const collabs = mine.filter((x) => x.collab);
+      const bits: string[] = [];
+      if (odd.length) bits.push(`${plural(odd.length, "unusual own post")} left out (${odd.map((x) => `${compact(x.likes ?? 0)} likes, ${commas(x.comments ?? 0)} comments`).join("; ")})`);
+      if (collabs.length) bits.push(`${plural(collabs.length, "collab post")} not counted (${compact(collabs.reduce((a, x) => a + x.eng, 0))} likes + comments)`);
+      // Only flag a value the reader would question: an unusual post left out, or a 0 while collabs ran.
+      const flag = odd.length > 0 || (v === 0 && collabs.length > 0);
+      vals.set(b.brand, { v, label: `${compact(v)} likes + comments`, note: flag && bits.length ? `${bits.join("; ")}.` : undefined });
     }
     const odd = w.brands.filter((b) => (b.thisWeek.unusual ?? 0) > 0).map((b) => b.short);
     return {
@@ -236,7 +245,7 @@ function attentionSpec(p: VersusInputs): Spec {
 
 function channelOf(spec: Spec, ser: Ser[]): VersusChannel {
   const raw = ser.map((s) => spec.vals.get(s.brand) ?? null);
-  const nums = raw.filter((x): x is { v: number; label: string } => !!x).map((x) => x.v);
+  const nums = raw.filter((x): x is { v: number; label: string; note?: string } => !!x).map((x) => x.v);
   const max = nums.length ? Math.max(...nums) : 0;
   const empty = !(max > 0);
   const cells: VersusCell[] = ser.map((s, i) => {
@@ -246,6 +255,7 @@ function channelOf(spec: Spec, ser: Ser[]): VersusChannel {
       ...s,
       v: x ? x.v : null,
       label: x ? x.label : "n/a",
+      ...(x?.note ? { note: x.note } : {}),
       rank,
       winner: rank === 1,
       w: x && max > 0 ? `${Math.round((x.v / max) * 100)}%` : "0%",
@@ -543,6 +553,25 @@ function buildHero(p: VersusInputs, ser: Ser[]): VersusHero | null {
 
 // ---------------------------------------------------------------------------
 
+/** Share of the leader's value at or above which the client counts as close. */
+export const CLOSE_SHARE = 0.75;
+
+/** Adds who leads and where the client stands (lead / tied / close / behind) to a channel. */
+function withStanding(c: VersusChannel, clientBrand: string): VersusChannel {
+  if (c.empty) return { ...c, leaders: [], clientStatus: "none" };
+  const leaders = c.cells.filter((x) => x.winner).map((x) => x.short);
+  const me = c.cells.find((x) => x.brand === clientBrand);
+  const top = c.cells.find((x) => x.winner);
+  let clientStatus: NonNullable<VersusChannel["clientStatus"]> = "none";
+  if (me && me.v != null && me.rank != null) {
+    const st = winState(c, clientBrand);
+    if (st === "win") clientStatus = "lead";
+    else if (st === "tie") clientStatus = "tied";
+    else clientStatus = top?.v != null && top.v > 0 && me.v >= top.v * CLOSE_SHARE ? "close" : "behind";
+  }
+  return { ...c, leaders, clientStatus };
+}
+
 export function buildVersus(ds: Dataset, parts: VersusInputs): VersusView {
   const ser = seriesOf(ds);
   const specs = [
@@ -555,7 +584,7 @@ export function buildVersus(ds: Dataset, parts: VersusInputs): VersusView {
     speedSpec(parts),
     attentionSpec(parts),
   ];
-  const channels = specs.map((s) => channelOf(s, ser));
+  const channels = specs.map((s) => channelOf(s, ser)).map((c) => withStanding(c, ser.find((s) => s.me)?.brand ?? ""));
   const counted = channels.filter((c) => !c.empty && !RECORD_EXCLUDES.includes(c.k));
   if (!counted.length) {
     return {

@@ -14,6 +14,7 @@ import type { ScreenProps } from "../types";
 import { DarkPanel, HERO, HERO_CLASS, InsightGrid, MUTED, SP, StatGrid, StatTile, T } from "../ui";
 import { Actions, FormatMix, Gaps, HookAnalysis, LaunchTimeline, Longevity, PlatformMatrix } from "./charts";
 import { Gallery, GadModal, SearchCopy } from "./creatives";
+import AdIntel, { PickRule } from "../screens/ads/AdIntel";
 
 export interface GoogleAdsSectionProps {
   d: ScreenProps["d"];
@@ -59,6 +60,10 @@ export default function GoogleAdsSection({ d, legacy }: GoogleAdsSectionProps) {
       {d.tabs?.ads?.moves?.length ? null : <Actions items={v.actions} />}
 
       <HookAnalysis v={v} />
+
+      <AdIntel ch={d.adIntel?.google} matrix={false} />
+
+      {d.adIntel?.google.pickRule ? <PickRule text={d.adIntel.google.pickRule} /> : null}
 
       <SearchCopy v={v} onOpen={setSel} />
 

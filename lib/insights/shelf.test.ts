@@ -141,3 +141,48 @@ test("shelf: demo reads the captured shelf", () => {
   ds.brands.find((b) => b.is_client)!.short = "Zed";
   assert.match(buildShelf(ds).headline.title, /^Zed /);
 });
+
+test("shelf: product cards and your listing vs #1", () => {
+  const rows = [
+    row({ platform: "BlinkIt", query: "bar", rank: 1, brand_id: "R", rating_count: 9000, price: 80, grams: 50, image_path: "/demo/x/shelf/blinkit-1.jpg" }),
+    row({ platform: "BlinkIt", query: "bar", rank: 2, brand_id: null, brand_raw: "Acme", image_path: "https://cdn.example.com/p.jpg" }),
+    row({ platform: "BlinkIt", query: "bar", rank: 3, brand_id: "C", rating_count: 300, price: 100, grams: 50, available: false }),
+    row({ platform: "Amazon", query: "bar", rank: 1, brand_id: "C", rating_count: 500 }),
+    row({ platform: "Amazon", query: "bar", rank: 2, brand_id: "R", rating_count: 5000 }),
+    row({ platform: "Amazon", query: "jam", rank: 1, brand_id: null, brand_raw: "Acme", rating_count: 50, price: 200, grams: 400 }),
+  ];
+  const s = buildShelf(mini(rows));
+  // see first: per query, per platform, ranks 1-3 with local images only
+  const bar = s.seeFirst!.find((r) => r.query === "bar")!;
+  const bl = bar.cells.find((c) => c.label === "Blinkit")!;
+  assert.deepEqual(bl.cards.map((c) => c.rank), [1, 2, 3]);
+  assert.equal(bl.cards[0].image, "/demo/x/shelf/blinkit-1.jpg");
+  assert.equal(bl.cards[1].image, ""); // remote CDN URL never shown
+  assert.equal(bl.cards[2].me, true);
+  assert.equal(bl.cards[2].available, false);
+  assert.equal(bl.cards[0].mrpLabel, "₹125");
+  assert.equal(bl.cards[0].discountLabel, "20% off");
+  assert.equal(bl.cards[0].per100gLabel, "₹160/100 g");
+  assert.equal(bl.clientBest, 3);
+  // versus: Blinkit, rival #1 beats an out-of-stock client listing with 30x the ratings
+  const vb = s.versus!.find((v) => v.query === "bar" && v.label === "Blinkit")!;
+  assert.equal(vb.clientIsFirst, false);
+  assert.equal(vb.us!.rank, 3);
+  assert.equal(vb.metrics.find((m) => m.k === "Ratings")!.edge, "them");
+  assert.equal(vb.metrics.find((m) => m.k === "Price per 100 g")!.edge, "them");
+  assert.match(vb.soWhat, /out of stock/);
+  assert.match(vb.soWhat, /30x your ratings/);
+  // Amazon: client holds #1, compared with the next listing
+  const va = s.versus!.find((v) => v.query === "bar" && v.label === "Amazon")!;
+  assert.equal(va.clientIsFirst, true);
+  assert.equal(va.them.rank, 2);
+  assert.equal(va.tone, "good");
+  assert.match(va.soWhat, /You hold #1/);
+  // jam: client absent
+  const vj = s.versus!.find((v) => v.query === "jam")!;
+  assert.equal(vj.us, null);
+  assert.match(vj.soWhat, /Not in the top/);
+  assert.equal(vj.tone, "bad");
+  // no rupee outcomes in so-whats beyond prices per 100 g, no revenue claims
+  for (const v of s.versus!) assert.doesNotMatch(v.soWhat, /revenue|crore|sales lost/i);
+});

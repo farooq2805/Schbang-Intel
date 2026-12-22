@@ -449,6 +449,7 @@ export function SegTabs<K extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKey}
+      className="si-segtabs"
       style={{
         display: "inline-flex",
         alignSelf: "flex-start",

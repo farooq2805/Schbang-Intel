@@ -6,7 +6,7 @@
  * against the client, and that competitor's best creatives.
  */
 import { useMemo, useState, type CSSProperties } from "react";
-import type { Comp, Item } from "@/lib/model/dashboard";
+import type { Comp, Dashboard, H2HRow, Item } from "@/lib/model/dashboard";
 import CreativeCard from "../CreativeCard";
 import type { ScreenProps } from "../types";
 import {
@@ -43,6 +43,7 @@ import {
   brandHue,
 } from "../ui";
 import { metaFootnote } from "./Ads";
+import { IconTitle } from "./ads/AdIntel";
 import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
 
 const TH: CSSProperties = { ...TH0, verticalAlign: "bottom" };
@@ -109,6 +110,28 @@ function HBar({ w, color }: { w: string; color: string }) {
   );
 }
 
+/**
+ * Google numbers from the latest Transparency Center pull (`d.gads`), so this screen
+ * shows the same counts as Overview and the Ads tab. `d.comp` / `d.h2h` keep the
+ * earlier pull (golden values) and are the fallback when there is no gads view.
+ */
+function latestGoogle(d: Dashboard): Map<string, { n: number; display: string; med: number | null }> {
+  const m = new Map<string, { n: number; display: string; med: number | null }>();
+  if (d.gads && !d.gads.empty) for (const b of d.gads.brands) m.set(b.brand, { n: b.n, display: b.display, med: b.medDays });
+  return m;
+}
+
+function withLatestGoogle(rows: H2HRow[], g: ReturnType<typeof latestGoogle>, me: string, meShort: string, rival: string, rivalShort: string): H2HRow[] {
+  const a = g.get(me);
+  const b = g.get(rival);
+  if (!a || !b) return rows;
+  const max = Math.max(a.n, b.n);
+  const w = (n: number) => (max > 0 ? `${Math.max(2, Math.round((n / max) * 100))}%` : "0%");
+  const lead = a.n === b.n ? "Level" : a.n > b.n ? `${meShort} leads` : `${rivalShort} leads`;
+  const ls = a.n === b.n ? "color: #6B6B6B" : a.n > b.n ? "color: #006C10" : "color: #DC3C3D";
+  return rows.map((r) => (r.l === "Google ads" ? { ...r, yv: a.display, cv: b.display, yw: w(a.n), cw: w(b.n), lead, ls } : r));
+}
+
 export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
   const theme = useTheme();
   const me: Comp | undefined = d.comp.find((c) => c.me);
@@ -120,7 +143,8 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
     return want && rivals.some((r) => r.b === want) ? want : (rivals[0]?.b ?? "");
   });
   const cp = d.comp.find((c) => c.brand === compBrand);
-  const h2h = d.h2h[compBrand] ?? [];
+  const gLatest = latestGoogle(d);
+  const h2h = withLatestGoogle(d.h2h[compBrand] ?? [], gLatest, clientBrand, clientShort, compBrand, cp?.short ?? compBrand);
   const cpHue = brandHue(d, compBrand);
   const list = useMemo(() => competitorCreatives(d.items, compBrand), [d.items, compBrand]);
   const foot = d.comp.some((c) => c.meta.trim().endsWith("*")) ? metaFootnote(d) : "";
@@ -129,6 +153,7 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
     <div className={SCREEN_CLASS} style={SCREEN}>
       <TabVerdict d={d} tab="comp" />
       <section style={SECTION}>
+        <H2 title={<IconTitle icon="chart">{`All ${d.comp.length} brands side by side`}</IconTitle>} sub="Instagram, ads and AI answers, one row per brand. Your row is highlighted." />
         <div style={sx(CARD, { padding: SP.s, overflow: "hidden" })}>
           <ScrollTable label="Competitor comparison" minWidth={980}>
             <table
@@ -149,7 +174,7 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
                   <th style={THR}>Reels share</th>
                   <th style={THR}>Meta ads live</th>
                   <th style={THR}>Google ads</th>
-                  <th style={THR}>Google ad life</th>
+                  <th style={THR}>{gLatest.size ? "Google ad life (median)" : "Google ad life"}</th>
                   <th style={THR}>AI answers</th>
                 </tr>
               </thead>
@@ -185,8 +210,8 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
                     <td style={TDR}>{k.ppw}</td>
                     <td style={TDR}>{k.reels}</td>
                     <td style={TDR}>{k.meta}</td>
-                    <td style={TDR}>{k.google}</td>
-                    <td style={TDR}>{k.gdays}</td>
+                    <td style={TDR}>{gLatest.get(k.brand)?.display ?? k.google}</td>
+                    <td style={TDR}>{gLatest.has(k.brand) ? (gLatest.get(k.brand)!.med == null ? "–" : `${gLatest.get(k.brand)!.med} days`) : k.gdays}</td>
                     <td style={TDR}>{k.ai}</td>
                   </tr>
                 ))}
@@ -197,14 +222,14 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
         {foot ? <span style={{ ...T.meta, color: MUTED }}>{foot}</span> : null}
         {d.gads && !d.gads.empty ? (
           <span style={{ ...T.meta, color: MUTED }}>
-            Google ads and ad life come from an earlier Transparency Center pull that did not reach every advertiser (&quot;0 found&quot; = none in that pull). Overview and the Ads tab use the latest pull, sampled per platform, so their Google numbers differ from these.
+            Google ads = creatives in the latest Google Ads Transparency Center sample, the same pull as Overview and the Ads tab. The sample stops at 30 per platform, so &quot;+&quot; means a brand hit the cap. Ad life = median days each creative has been served.
           </span>
         ) : null}
       </section>
 
       <section style={SECTION}>
         <div style={SECTION}>
-          <H2 title="Competitor deep dive" sub="Pick a brand: what they do better, what to borrow, and where they are weak" />
+          <H2 title={<IconTitle icon="attack">Competitor deep dive</IconTitle>} sub="Pick a brand: what they do better, what to borrow, and where they are weak" />
           <div
             style={{
               display: "flex",
@@ -389,7 +414,7 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
 
       {cp ? (
         <section style={SECTION}>
-          <H2 title={`${cp.short}’s best creatives`} sub="Their top posts and longest-running ads. Click to see why they work." />
+          <H2 title={<IconTitle icon="content">{`${cp.short}’s best creatives`}</IconTitle>} sub="Their top posts and longest-running ads. Click to see why they work." />
           {list.length ? (
             <div style={GRID4} className={GRID4_CLASS}>
               {list.map((it) => (

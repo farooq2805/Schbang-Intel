@@ -8,8 +8,9 @@
  */
 import { useMemo, useState } from "react";
 import type { BrandInterestView, TrendQueryView, TrendTermView } from "@/lib/model/dashboard";
-import { Bar, BrandLogo, Chips, H2, H3, INK, MUTED, NUM, R, SERIES, SP, T, useTheme } from "../ui";
+import { Bar, BrandLogo, Chips, H3, INK, MUTED, NUM, R, SERIES, SP, T, useTheme } from "../ui";
 import { LABEL, LinkButton, Momentum, PANEL, QCHIP, SMALL, Spark } from "./parts";
+import { IconHead } from "./WhoRanks";
 
 /** Trend lines for search terms (not brands) use the first categorical series hue. */
 const TREND = SERIES[0];
@@ -35,7 +36,7 @@ export function BreakoutPanel({ rows, clientShort }: { rows: TrendQueryView[]; c
   const nBrand = rows.filter((r) => r.brandShort).length;
   return (
     <section style={PANEL} aria-label="Breakout and rising searches">
-      <H2 title="Breakout & rising searches" sub="Queries growing fastest alongside each term over the past 12 months, Google Trends" />
+      <IconHead icon="up" title="Breakout & rising searches" sub="Queries growing fastest alongside each term over the past 12 months, Google Trends" />
       <Chips<BFilter>
         label="Filter rising searches"
         value={f}
@@ -114,7 +115,7 @@ export function StatesPanel({ trends }: { trends: TrendTermView[] }) {
   if (!t) return null;
   return (
     <section style={PANEL} aria-label="Where search is hottest">
-      <H2 title="Where search is hottest" sub="Top states by interest for each term (100 = the state with the most interest). Google withholds city detail for these terms." />
+      <IconHead icon="discover" title="Where search is hottest" sub="Top states by interest for each term (100 = the state with the most interest). Google withholds city detail for these terms." />
       <Chips<string> label="Choose a search term" value={t.term} onChange={setTerm} options={withStates.map((x) => ({ key: x.term, label: x.term }))} />
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: SP.l, alignItems: "end" }}>
         <span style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
@@ -175,7 +176,7 @@ export function BrandInterestPanel({ bi }: { bi: BrandInterestView }) {
 
   return (
     <section style={PANEL} aria-label="Brand search interest">
-      <H2 title="Brand search interest" sub={bi.note} />
+      <IconHead icon="attention" title="Brand search interest" sub={bi.note} />
       <div style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
         <span style={LABEL}>Share of average interest</span>
         <div role="img" aria-label={ser.map((s) => `${s.short} ${s.share}`).join(", ")} style={{ display: "flex", height: 28, borderRadius: 8, overflow: "hidden", background: "#F2F2F2" }}>

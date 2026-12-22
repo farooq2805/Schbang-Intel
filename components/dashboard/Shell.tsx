@@ -4,6 +4,7 @@
  * The client dashboard shell (prototype sidebar + topbar + footer + screen
  * switch + detail modal). Screens live in ./screens and receive ScreenProps.
  */
+import { BrandRosterProvider } from "./icons";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react";
 import type { Dashboard, Item } from "@/lib/model/dashboard";
 import DetailModal from "./DetailModal";
@@ -254,6 +255,7 @@ export default function Shell({ d }: { d: Dashboard }) {
 
   return (
     <ThemeContext.Provider value={theme}>
+    <BrandRosterProvider roster={d.client.roster ?? []}>
       <div
         id="top"
         className="si-root"
@@ -447,6 +449,7 @@ export default function Shell({ d }: { d: Dashboard }) {
       </div>
 
       <DetailModal item={sel} items={d.items} open={open} onClose={close} />
+    </BrandRosterProvider>
     </ThemeContext.Provider>
   );
 }

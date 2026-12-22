@@ -6,6 +6,7 @@
  * in a scrollable viewer. Brands that refused automated capture get an
  * explicit blocked tile, never an empty box.
  */
+import { SectionIcon } from "../icons";
 import { useCallback, useMemo, useState } from "react";
 import type { SitePageKey, SiteScorecard, SiteShotView, SiteView } from "@/lib/model/dashboard";
 import { BORDER, BrandLogo, CARD, INK, MUTED, NUM, PANEL_PAD, R, SP, SegTabs, SectionHead, T, sx, useTheme } from "../ui";
@@ -35,7 +36,7 @@ export default function ShotWall({ site }: { site: SiteView }) {
   const colMin = dev === "desk" ? 300 : 160;
   return (
     <section style={sx(CARD, { padding: PANEL_PAD, display: "flex", flexDirection: "column", gap: SP.l, minWidth: 0 })}>
-      <SectionHead title="Side by side: what shoppers see first" sub="First screen of each site. Click a screenshot for the full page.">
+      <SectionHead title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><SectionIcon name="attention" size={24} />Side by side: what shoppers see first</span>} sub="First screen of each site. Click a screenshot for the full page.">
         <SegTabs
           label="Device"
           value={dev}

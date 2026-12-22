@@ -8,8 +8,9 @@
  */
 import { Fragment, useMemo, useState } from "react";
 import type { SeoKeywordRow, SeoView } from "@/lib/model/dashboard";
-import { BG, BrandLogo, Chips, INK, MUTED, NUM, Pill, R, SERIES, SP, ScrollTable, SectionHead, T, useTheme } from "../ui";
-import { KIND_LABEL, KindDot, KindLegend, LABEL, Momentum, OppPill, PANEL, QCHIP, RankChip, SMALL, Spark } from "./parts";
+import { BG, BrandLogo, Chips, INK, MUTED, NUM, Pill, R, SERIES, SP, ScrollTable, T, useTheme } from "../ui";
+import { KIND_LABEL, KindDot, LABEL, Momentum, OppPill, PANEL, QCHIP, SMALL, Spark } from "./parts";
+import { IconHead, PresenceChip, PresenceLegend } from "./WhoRanks";
 
 type SortKey = "opp" | "mom" | "rank" | "az";
 
@@ -162,14 +163,16 @@ export default function KeywordMatrix({ s, clientShort }: { s: SeoView; clientSh
   const rows = useMemo(() => sortKeywords(s.keywords, sort), [s.keywords, sort]);
   const brands = s.keywords[0]?.ranks ?? [];
   const cols = brands.length + 5;
+  const presence = useMemo(() => new Map(s.ranking.matrix.map((m) => [m.keyword, m.cells])), [s.ranking]);
   // An opened row is a selection, not "you": neutral tint (client colours mark only the client column).
   const selBg = BG;
 
   return (
     <section style={PANEL} aria-label="Keyword rankings">
-      <SectionHead
-        title="Who ranks for each category search"
-        sub={`Google page one on ${s.asOfLabel}. Click a keyword for the full page, questions and trend.`}
+      <IconHead
+        icon="target"
+        title="Where each brand shows up, and the opportunity"
+        sub={`Google page one on ${s.asOfLabel}. Own site, a marketplace listing that names the brand, or another page that names it. Click a keyword for questions, trend and score.`}
       >
         <Chips<SortKey>
           label="Sort keywords"
@@ -183,7 +186,7 @@ export default function KeywordMatrix({ s, clientShort }: { s: SeoView; clientSh
             { key: "az", label: "A–Z" },
           ]}
         />
-      </SectionHead>
+      </IconHead>
       <ScrollTable label="Keyword rankings by brand" minWidth={860} style={{ position: "relative" }}>
         <table style={{ borderCollapse: "collapse", width: "100%" }}>
           <thead>
@@ -247,17 +250,9 @@ export default function KeywordMatrix({ s, clientShort }: { s: SeoView; clientSh
                         <Pill style={{ background: "#F2F2F2", color: "#4A4A4A", marginLeft: 18, marginTop: 4, display: "inline-block" }}>Off-topic page one</Pill>
                       ) : null}
                     </th>
-                    {k.ranks.map((r) => (
+                    {k.ranks.map((r, bi) => (
                       <td key={r.brand} style={{ ...TD, padding: `${SP.m}px ${SP.xs}px`, textAlign: "center", background: r.me ? `color-mix(in srgb, ${theme.primary} 10%, ${bg})` : undefined }}>
-                        {r.url ? (
-                          <a href={r.url} target="_blank" rel="noopener noreferrer" aria-label={`${r.short} ranks ${r.label} for ${k.keyword}`}
-                            style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", minHeight: 44 }}
-                          >
-                            <RankChip rank={r.rank} me={r.me} title={r.url} />
-                          </a>
-                        ) : (
-                          <RankChip rank={null} me={r.me} />
-                        )}
+                        <PresenceChip cell={presence.get(k.keyword)?.[bi]} me={r.me} url={r.url} />
                       </td>
                     ))}
                     <td style={{ ...TD, maxWidth: 170 }}>
@@ -302,8 +297,8 @@ export default function KeywordMatrix({ s, clientShort }: { s: SeoView; clientSh
         </table>
       </ScrollTable>
       <div style={{ display: "flex", flexWrap: "wrap", gap: SP.l, alignItems: "center", justifyContent: "space-between" }}>
-        <KindLegend kinds={["client", "competitor", "marketplace", "publisher", "other"]} clientLabel={clientShort} />
-        <span style={SMALL}>— = not on page one. Momentum: last 8 complete weeks vs the 8 before (Google Trends).</span>
+        <PresenceLegend />
+        <span style={SMALL}>Momentum: last 8 complete weeks vs the 8 before (Google Trends).</span>
       </div>
     </section>
   );

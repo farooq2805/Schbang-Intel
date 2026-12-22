@@ -10,6 +10,7 @@ import { useState } from "react";
 import type { Dashboard, Item, Leg, Seg } from "@/lib/model/dashboard";
 import CreativeCard from "../CreativeCard";
 import GoogleAdsSection from "../google-ads/GoogleAdsSection";
+import AdIntel, { IconTitle, PickRule } from "./ads/AdIntel";
 import type { ScreenProps } from "../types";
 import {
   Card,
@@ -55,6 +56,7 @@ const COLS = "170px minmax(0, 1fr) minmax(0, 1fr) 100px 100px 90px 80px";
 const NOTE = { ...T.meta, color: MUTED } as const;
 const COL = { display: "flex", flexDirection: "column", gap: SP.xxl } as const;
 const FILTER_LABEL = { ...LABEL, color: INK, width: 64, flex: "none" } as const;
+
 
 /** Below this many sampled ads a brand's mix is drawn faded and tagged "small sample". */
 const SMALL_SAMPLE = 5;
@@ -191,11 +193,11 @@ function MetaTab({ d, open, brand, setBrand }: { d: Dashboard; open: ScreenProps
       </div>
       {foot ? <span style={NOTE}>{foot}</span> : null}
       <section style={SECTION}>
-        <H2 title="What the ad data says" sub="From every active ad we could read in the Meta Ad Library" />
+        <H2 title={<IconTitle icon="idea">What the ad data says</IconTitle>} sub="From every active ad we could read in the Meta Ad Library" />
         <InsightGrid items={d.adsIns} />
       </section>
       <Card style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
-        <H2 title="How each brand advertises on Meta" sub="Ad formats, where the click lands, and how long ads keep running" />
+        <H2 title={<IconTitle icon="chart">How each brand advertises on Meta</IconTitle>} sub="Ad formats, where the click lands, and how long ads keep running. These are the ads we could read on each brand's own page, so counts are smaller than the active-ad totals in the headline, which for some rivals come from Meta's keyword search and include retailer ads that name the brand." />
         <ScrollTable label="Meta ads by brand" minWidth={900}>
           <div role="table" aria-label="Meta ads by brand" style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
             <div role="row" style={{ display: "grid", gridTemplateColumns: COLS, gap: SP.l, ...T.meta, color: MUTED, padding: `0 ${SP.m}px`, alignItems: "end" }}>
@@ -270,13 +272,23 @@ function MetaTab({ d, open, brand, setBrand }: { d: Dashboard; open: ScreenProps
           Catalogue and dynamic ads are product-feed ads built automatically. A brand with many new ads and few old ones is testing or starting a push.
         </span>
       </Card>
+      <AdIntel ch={d.adIntel?.meta} />
       <section style={SECTION}>
+        <H2 title={<IconTitle icon="win">Top Meta ads</IconTitle>} sub="Pick a brand to see its ads, oldest first" />
+        <PickRule text={d.adIntel?.meta.pickRule ?? "Sorted by days live, longest first. “Top performer” = live 90 days or more."} />
         <div style={{ display: "flex", flexWrap: "wrap", gap: SP.m, alignItems: "center" }}>
           <span style={FILTER_LABEL}>Brand</span>
           <Chips label="Filter ads by brand" options={brandChipOptions(d.brands, { all: true })} value={brand} onChange={setBrand} />
         </div>
         <span style={{ ...T.small, color: MUTED }} aria-live="polite">
-          {al.length} ads shown, sorted by how long they have been running
+          {(() => {
+            const ib = d.adIntel?.meta.brands ?? [];
+            const read = brand === "all" ? ib.reduce((a, b) => a + b.n, 0) : (ib.find((b) => b.brand === brand)?.n ?? 0);
+            const shown = `${al.length} ${al.length === 1 ? "ad" : "ads"} shown, longest running first`;
+            return read > al.length
+              ? `${shown}. Only ads whose creative we saved are shown here: ${al.length} of ${read} active ads read. The rest, mostly catalogue templates, are counted in the tables above.`
+              : shown;
+          })()}
         </span>
         <div style={GRID4} className={GRID4_CLASS}>
           {al.map((it) => (

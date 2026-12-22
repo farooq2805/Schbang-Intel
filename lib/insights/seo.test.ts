@@ -200,6 +200,12 @@ test("seo: generic over brand names (no hard-coded brands)", () => {
     b.meta_page_name = null;
     b.logo_path = `/logos/${nn}.png`;
     b.domain = newDomain;
+    // ids are opaque; rename them too so an id that spells the old name cannot pass for a leak
+    const oldId = b.id;
+    b.id = `id-${i}`;
+    for (const a of ds.siteDeepAudits ?? []) if (a.brand_id === oldId) a.brand_id = b.id;
+    for (const s of ds.trendSeries) s.brand_ids = s.brand_ids.map((x) => (x === oldId ? b.id : x));
+    for (const k of ds.keywordVolumes ?? []) if (k.brand_id === oldId) k.brand_id = b.id;
     for (const r of ds.serpResults) {
       if (oldDomain && (r.domain === oldDomain || r.domain.endsWith(`.${oldDomain}`))) {
         r.domain = newDomain;

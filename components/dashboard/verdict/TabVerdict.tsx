@@ -4,12 +4,12 @@
  * The consulting frame on every tab: a dark verdict card at the top (one
  * headline, where you stand, an optional KPI strip from the tab) and a
  * "Moves" section at the bottom, drawn with the shared MoveCard (gap -> do ->
- * outcome, impact / effort, the Schbang team, and one "Brief Schbang on this
- * move" mail link, the same mailto mechanism as the sidebar CTA). Reads
- * d.tabs[tab] only.
+ * outcome, impact / effort and the Schbang team that owns it; no CTA button,
+ * the sidebar keeps "Talk to your Schbang team"). Reads d.tabs[tab] only.
  */
 import type { ReactNode } from "react";
 import type { Dashboard, TabKey, TabVerdict as TabVerdictView } from "@/lib/model/dashboard";
+import { IconTile } from "../icons";
 import { MoveCard, askHref } from "../kit";
 import { INK, MUTED_ON_DARK, R, SECTION, SP, SectionHead, T } from "../ui";
 
@@ -110,14 +110,13 @@ export function TabVerdict({ d, tab, children }: { d: Pick<Dashboard, "tabs">; t
 export function TabMoves({ d, tab }: { d: Pick<Dashboard, "tabs" | "client">; tab: TabKey }) {
   const v = d.tabs?.[tab];
   if (!v || !v.moves.length) return null;
-  const client = d.client?.name ?? "";
   // A proof shared by several moves is the tab's headline number, not each move's own evidence: show it only where it is distinct.
   const proofKey = (p: { them: string; us: string; label: string }) => `${p.label}|${p.them}|${p.us}`;
   const seen = new Map<string, number>();
   for (const m of v.moves) seen.set(proofKey(m.proof), (seen.get(proofKey(m.proof)) ?? 0) + 1);
   return (
     <section id={`moves-${tab}`} style={{ ...SECTION, scrollMarginTop: 80 }} aria-labelledby={`moves-${tab}-h`}>
-      <SectionHead title={<span id={`moves-${tab}-h`}>Moves</span>} sub="The gap, the step, the number it should move. Impact and effort are Schbang's judgement; each brief opens an email to your Schbang team with the move filled in." />
+      <SectionHead title={<span style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}><IconTile name="move" size={28} /><span id={`moves-${tab}-h`}>Moves</span></span>} sub="The gap, the step, and the number it should move. Impact and effort are Schbang's judgement; the team named on each card owns it." />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))", gap: SP.l }}>
         {v.moves.map((m, i) => (
           <MoveCard
@@ -132,8 +131,6 @@ export function TabMoves({ d, tab }: { d: Pick<Dashboard, "tabs" | "client">; ta
             outcome={m.outcome}
             impact={m.impact}
             effort={m.effort}
-            ask={askHref(client, m)}
-            nextStep={m.nextStep}
             impactBasis={m.impactBasis}
           />
         ))}

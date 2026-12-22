@@ -5,6 +5,7 @@
  * on Google's zones across brands (lab or real users), and each brand's
  * biggest PageSpeed opportunities.
  */
+import { SectionIcon } from "../icons";
 import { useState, type ReactNode } from "react";
 import type { CwvMetric, SiteScorecard, SiteView } from "@/lib/model/dashboard";
 import { BORDER, BrandLogo, CARD, GRID_GAP, INK, MUTED, NUM, PANEL_PAD, R, SP, SegTabs, SectionHead, T, sx, useTheme } from "../ui";
@@ -224,7 +225,7 @@ export default function SpeedPanel({ site }: { site: SiteView }) {
   const keys = mode === "lab" ? LAB_KEYS : FIELD_KEYS;
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: GRID_GAP }}>
-      <SectionHead title="Loading speed" sub="Google Lighthouse scores, home page. 90+ good, 50-89 needs work, under 50 poor.">
+      <SectionHead title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><SectionIcon name="speed" size={24} />Loading speed</span>} sub="Google Lighthouse scores, home page. 90+ good, 50-89 needs work, under 50 poor.">
         <SegTabs
           label="Device"
           value={dev}
@@ -250,7 +251,7 @@ export default function SpeedPanel({ site }: { site: SiteView }) {
         })}
       >
         <SectionHead
-          title="Core Web Vitals, mobile home"
+          title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><SectionIcon name="time" size={24} />Core Web Vitals, mobile home</span>}
           sub={mode === "lab" ? "Lab test: simulated mid-range phone on 4G" : "Real users, 75th percentile, last 28 days (Chrome UX Report)"}
         >
           <SegTabs

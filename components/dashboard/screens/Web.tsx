@@ -11,6 +11,7 @@
 import { DEST_PALETTE, paletteFor, recolourLeg, recolourSegs } from "./Ads";
 import type { StatTile as StatTileView } from "@/lib/model/dashboard";
 import SiteAudit, { SiteStats } from "../site/SiteAudit";
+import { SectionIcon } from "../icons";
 import type { ScreenProps } from "../types";
 import {
   BAD,
@@ -65,7 +66,7 @@ export default function WebScreen({ d, open }: ScreenProps) {
       <SiteAudit d={d} open={open} />
       {web.catalog.length ? (
         <section style={SECTION}>
-          {siteReady ? <H2 title="Catalogue" sub="Range on the brand's own store" /> : null}
+          {siteReady ? <H2 title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><SectionIcon name="store" size={24} />Catalogue</span>} sub="Range on the brand's own store" /> : null}
           <Tiles tiles={web.catalog} />
           {web.domain ? (
             <span style={{ ...T.meta, color: MUTED }}>
@@ -86,7 +87,7 @@ export default function WebScreen({ d, open }: ScreenProps) {
       ) : null}
       {web.martech.length ? (
         <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
-          <H3>Martech stack detected on {domain}</H3>
+          <H3 style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><SectionIcon name="layers" size={20} />Martech stack detected on {domain}</H3>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(170px, calc(50% - 8px)), 1fr))", gap: SP.m }}>
             {web.martech.map((m) => (
               <div key={m.name} style={{ background: BG, borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
@@ -99,12 +100,12 @@ export default function WebScreen({ d, open }: ScreenProps) {
       ) : null}
       {d.webIns.length ? (
         <section style={SECTION}>
-          <H2 title="What the website data says" sub="Joining the website, its tools and where ad money sends people" />
+          <H2 title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><SectionIcon name="idea" size={24} />What the website data says</span>} sub="Joining the website, its tools and where ad money sends people" />
           <InsightGrid items={d.webIns} />
         </section>
       ) : null}
       <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
-        <H2 title="Where Meta ads send people" sub="Share of sampled ads by destination, vs competitors" />
+        <H2 title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><SectionIcon name="ads" size={24} />Where Meta ads send people</span>} sub="Share of sampled ads by destination, vs competitors" />
         <Legend items={recolourLeg(d.legD, destMap)} />
         {d.metaRows.map((r) => (
           <div key={r.short} style={{ display: "flex", alignItems: "center", gap: SP.m, ...T.small }}>

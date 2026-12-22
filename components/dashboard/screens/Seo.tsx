@@ -9,64 +9,22 @@
 import { useState } from "react";
 import type { SeoView } from "@/lib/model/dashboard";
 import type { ScreenProps } from "../types";
-import { BG, Bar, BrandLogo, Card, DarkPanel, H2, H3, HERO, HERO_CLASS, INK, InsightGrid, MUTED, NUM, R, SCREEN, SCREEN_CLASS, SECTION, SP, StatGrid, StatTile, T, useTheme } from "../ui";
+import { BG, Card, DarkPanel, H2, H3, HERO, HERO_CLASS, InsightGrid, MUTED, R, SCREEN, SCREEN_CLASS, SECTION, SP, StatGrid, StatTile, T } from "../ui";
 import KeywordMatrix from "../seo/KeywordMatrix";
 import KeywordVolume from "../keywords/KeywordVolume";
 import { BrandInterestPanel, BreakoutPanel, StatesPanel } from "../seo/TrendPanels";
-import { KIND_LABEL, KindDot, LinkButton, PANEL, SMALL, TWO_COL, kindColor } from "../seo/parts";
+import { LinkButton, PANEL, SMALL, TWO_COL } from "../seo/parts";
+import { BreakIn, IconHead, Leaderboard, SitesPanel, WhoRanks } from "../seo/WhoRanks";
+import { SectionIcon } from "../icons";
 import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
-
-function PageOneOwners({ s, clientShort }: { s: SeoView; clientShort: string }) {
-  const theme = useTheme();
-  return (
-    <div style={TWO_COL}>
-      <section style={PANEL} aria-label="Page-one presence by brand">
-        <H2 title="Page-one presence by brand" sub={`Keywords (of ${s.keywords.length}) where each brand has a page-one result`} />
-        <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: SP.m }}>
-          {s.sov.map((b) => (
-            <li key={b.brand} style={{ display: "grid", gridTemplateColumns: "24px minmax(80px, 112px) minmax(0, 1fr) auto", gap: SP.m, alignItems: "center", ...T.small }}>
-              {b.logo ? <BrandLogo src={b.logo} size={24} /> : <span />}
-              <span style={{ fontWeight: b.me ? 700 : 500, color: b.me ? INK : "#4A4A4A", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.short}</span>
-              <Bar w={b.w} fill={b.me ? theme.primary : "#BDBDBD"} h={14} />
-              <span style={{ ...NUM, whiteSpace: "nowrap" }}>
-                <b>{b.page1}</b>
-                <span style={{ color: MUTED }}>, {b.first} at #1</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <span style={SMALL}>A brand counts once per keyword, at its best position. {clientShort} is highlighted.</span>
-      </section>
-      <section style={PANEL} aria-label="Sites that hold page one">
-        <H2 title="Sites that hold page one" sub="Page-one results per site across all keywords" />
-        <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: SP.s }}>
-          {s.domains.map((d) => (
-            <li key={d.domain} style={{ display: "grid", gridTemplateColumns: "minmax(0, 170px) minmax(0, 1fr) auto", gap: SP.m, alignItems: "center", ...T.small }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: SP.s, minWidth: 0 }}>
-                <KindDot kind={d.kind} />
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={`${d.domain}, ${d.brandShort ?? KIND_LABEL[d.kind]}`}>
-                  {d.domain}
-                </span>
-              </span>
-              <Bar w={d.w} fill={kindColor(d.kind, theme)} h={10} />
-              <span style={{ ...NUM, whiteSpace: "nowrap" }}>
-                <b>{d.n}</b>
-                <span style={{ color: MUTED }}>, {d.top3} top 3</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </div>
-  );
-}
 
 function ContentIdeas({ paa }: { paa: SeoView["paa"] }) {
   const [more, setMore] = useState(false);
   const shown = more ? paa : paa.slice(0, 12);
   return (
     <section style={PANEL} aria-label="Content ideas from People also ask">
-      <H2
+      <IconHead
+        icon="help"
         title="Content ideas: questions Google shows"
         sub={`${paa.length} distinct “People also ask” questions across the keywords. Each is a page, FAQ block or reel that can answer it.`}
       />
@@ -143,9 +101,18 @@ export default function SeoScreen({ d, go }: ScreenProps) {
 
       {s.insights.length ? <InsightGrid items={s.insights} /> : null}
 
+      {s.ranking.queries.length ? <WhoRanks rk={s.ranking} keywords={s.keywords} clientShort={clientShort} /> : null}
+
+      {s.ranking.queries.length ? (
+        <>
+          <Leaderboard rk={s.ranking} />
+          <SitesPanel rk={s.ranking} />
+        </>
+      ) : null}
+
       {s.keywords.length ? <KeywordMatrix s={s} clientShort={clientShort} /> : null}
 
-      {s.keywords.length ? <PageOneOwners s={s} clientShort={clientShort} /> : null}
+      {s.ranking.clusters.length ? <BreakIn rk={s.ranking} /> : null}
 
       {s.breakouts.length || s.trends.length ? (
         <div style={TWO_COL}>
@@ -160,7 +127,10 @@ export default function SeoScreen({ d, go }: ScreenProps) {
 
       <section style={SECTION} aria-label="How these numbers are made">
         <Card style={{ display: "flex", flexDirection: "column", gap: SP.s, background: "transparent" }}>
-          <H3>How to read this screen</H3>
+          <H3 style={{ display: "flex", alignItems: "center", gap: SP.s }}>
+            <SectionIcon name="info" size={20} />
+            How to read this screen
+          </H3>
           <span style={{ ...T.small, color: "#4A4A4A", maxWidth: "80ch" }}>
             <b>Opportunity.</b> {s.method.opportunity}
           </span>
@@ -169,6 +139,9 @@ export default function SeoScreen({ d, go }: ScreenProps) {
           </span>
           <span style={{ ...T.small, color: "#4A4A4A", maxWidth: "80ch" }}>
             <b>Who owns a result.</b> {s.method.kinds}
+          </span>
+          <span style={{ ...T.small, color: "#4A4A4A", maxWidth: "80ch" }}>
+            <b>Site and page types, and why a result may rank.</b> {s.ranking.method} The signals are what we can see on each result, not Google&apos;s stated reasons.
           </span>
           <span style={{ ...T.small, color: MUTED, maxWidth: "80ch" }}>
             <b>Source.</b> {s.sources} Rankings are one snapshot, not an average, and can differ by location and device. Google does not give search volumes here.

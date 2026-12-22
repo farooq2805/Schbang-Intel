@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test \"lib/**/*.test.ts\" \"tests/**/*.test.mjs\""
+    "test": "tsx --test \"lib/**/*.test.ts\" \"tests/**/*.test.mjs\"",
+    "icons": "node scripts/gen-platform-icons.mjs",
+    "demo:round8": "tsx scripts/build-demo-round8.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.103.3",
@@ -25,6 +27,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "simple-icons": "^16.41.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5"

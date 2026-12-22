@@ -29,6 +29,7 @@ import type {
 import type { BrandRow, Dataset, SerpResultRow, TrendQueryRow, TrendSeriesRow } from "@/lib/model/rows";
 import { dayMonYear, mean, pyFixed } from "./format";
 import { escapeRegExp } from "@/lib/scoring";
+import { buildRanking } from "./seoRanking";
 
 // ---------------------------------------------------------------------------
 // constants
@@ -790,5 +791,16 @@ export function buildSeo(ds: Dataset): SeoView {
     },
     sources,
     asOfLabel,
+    ranking: buildRanking({
+      ds,
+      brands,
+      classify,
+      keywords: qs.map((q) => ({
+        keyword: q.keyword,
+        offTopic: keywords.find((k) => k.keyword === q.keyword)?.offTopic ?? false,
+        paa: uniq(q.people_also_ask),
+        aiOverview: q.ai_overview ?? null,
+      })),
+    }),
   };
 }

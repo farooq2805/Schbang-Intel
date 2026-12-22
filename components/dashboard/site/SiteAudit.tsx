@@ -34,6 +34,8 @@ import {
   sx,
   useTheme,
 } from "../ui";
+import { SectionIcon, type SectionIconName } from "../icons";
+import AuditTabs from "./AuditTabs";
 import { SchemaGrid, TechMatrix } from "./Matrices";
 import ShotWall from "./ShotWall";
 import SpeedPanel from "./SpeedPanel";
@@ -43,6 +45,8 @@ export interface SiteAuditProps {
   d: ScreenProps["d"];
   open?: ScreenProps["open"];
 }
+
+const DIM_ICON: Record<SiteH2H["k"], SectionIconName> = { speed: "speed", search: "search", plp: "product", ux: "layers", tech: "technical", schema: "schema" };
 
 const VERDICT: Record<SiteH2H["verdict"], { t: string; tone: "good" | "warn" | "bad" | "neutral" }> = {
   ahead: { t: "You lead", tone: "good" },
@@ -62,6 +66,7 @@ function H2HCard({ h }: { h: SiteH2H }) {
   return (
     <article style={sx(CARD, { padding: SP.l, display: "flex", flexDirection: "column", gap: SP.m, minWidth: 0 })}>
       <div style={{ display: "flex", alignItems: "center", gap: SP.s, flexWrap: "wrap" }}>
+        <SectionIcon name={DIM_ICON[h.k]} size={20} />
         <h3 style={{ ...T.title, margin: 0 }}>{h.label}</h3>
         <StatusPill tone={v.tone}>{v.t}</StatusPill>
         <span style={{ flex: 1 }} />
@@ -183,8 +188,13 @@ function Fixes({ fixes, more }: { fixes: Fix[]; more: boolean }) {
   return (
     <section style={SECTION}>
       <SectionHead
-        title={more ? "More fixes, in order" : "Fixes, in order"}
-        sub={`Ranked by impact, then effort.${more ? " The first ones are in Moves at the end of this tab." : ""} Outcomes follow Google's thresholds; no invented uplift numbers.`}
+        title={
+          <span style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}>
+            <SectionIcon name="layers" size={24} />
+            {more ? "More page experience fixes" : "Page experience fixes"}
+          </span>
+        }
+        sub={`From the screenshot review above: site search, product listing and first screen. Ranked by impact, then effort.${more ? " The first ones are in Moves at the end of this tab." : ""} Schbang judgement, labelled as such.`}
       >
         {fixes.length > 6 ? (
           <Button light onClick={() => setAll(!all)} ariaExpanded={all}>
@@ -238,7 +248,10 @@ export default function SiteAudit({ d }: SiteAuditProps) {
   // With a tab verdict the stats sit in it (Web.tsx) and the site headline becomes a plain section heading.
   const merged = !!v;
   const inMoves = new Set((v?.moves ?? []).map((m) => m.title));
-  const fixes = site.fixes.filter((f) => !inMoves.has(f.title));
+  // Speed, technical, on-page and schema fixes live in the four-part audit; this list keeps the screenshot-review ones.
+  const hasDeep = site.deep && !site.deep.empty;
+  const ux = site.fixes.filter((f) => !hasDeep || f.area === "ux");
+  const fixes = ux.filter((f) => !inMoves.has(f.title));
   const sameHead = merged && v?.headline.trim() === site.headline.title.trim();
   return (
     <>
@@ -250,8 +263,13 @@ export default function SiteAudit({ d }: SiteAuditProps) {
       {site.h2h.length ? (
         <section style={SECTION}>
           <SectionHead
-            title="Head to head: who does it better"
-            sub="Score 0-100 per dimension. Measured = from Google and page code; expert estimate = judged from the screenshots below."
+            title={
+              <span style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}>
+                <SectionIcon name="leader" size={24} />
+                Head to head: who does it better
+              </span>
+            }
+            sub="Score 0-100 per dimension. Measured = from Google and page code; expert estimate = judged from the screenshots below. On Technical SEO and Schema your score counts only the checks both you and the leading rival could be read on, as in the audit tabs."
           />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(330px, 100%), 1fr))", gap: GRID_GAP }}>
             {site.h2h.map((h) => (
@@ -260,11 +278,16 @@ export default function SiteAudit({ d }: SiteAuditProps) {
           </div>
         </section>
       ) : null}
-      <Fixes fixes={fixes} more={fixes.length < site.fixes.length} />
+      {hasDeep ? <AuditTabs deep={site.deep} /> : null}
       <ShotWall site={site} />
+      <Fixes fixes={fixes} more={fixes.length < ux.length} />
       <SpeedPanel site={site} />
-      <TechMatrix m={site.checks} />
-      <SchemaGrid m={site.schema} />
+      {hasDeep ? null : (
+        <>
+          <TechMatrix m={site.checks} />
+          <SchemaGrid m={site.schema} />
+        </>
+      )}
       {site.notes.length || site.source ? (
         <section style={{ display: "flex", flexDirection: "column", gap: SP.xs, ...T.meta, color: MUTED }}>
           {site.notes.map((n, i) => (

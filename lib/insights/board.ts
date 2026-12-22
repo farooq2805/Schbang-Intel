@@ -702,24 +702,24 @@ function strengthsOf(p: BoardInputs, ai: ShareProxy): BoardFact[] {
   const kwSrc = kw ? `Google Keyword Planner, captured ${kw.capturedLabel}` : "";
   if (kw) {
     const grow = kw.brandDemand.filter((b) => b.yoy != null && b.volume > 0).sort((a, b) => (b.yoy ?? 0) - (a.yoy ?? 0));
-    if (grow[0]?.me && grow.length > 1) out.push({ h: `Your brand search grew ${grow[0].yoyLabel} a year, the fastest of the ${grow.length} brands`, source: kwSrc, screen: "seo" });
+    if (grow[0]?.me && grow.length > 1) out.push({ h: `Your brand search grew ${grow[0].yoyLabel} a year, the fastest of the ${grow.length} brands`, source: kwSrc, screen: "seo", v: grow[0].yoyLabel, label: "Brand search growth, a year", t: `The fastest of the ${grow.length} tracked brands: more people look for you by name.`, icon: "search" });
     const ones = kw.rows.filter((r) => r.group !== "brand" && r.serpTracked && r.clientRank === 1).sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0));
-    if (ones[0]) out.push({ h: `#1 on Google for "${ones[0].keyword}" (${ones[0].volumeLabel} searches a month)`, source: `Google page one, ${kw.capturedLabel}`, screen: "seo" });
+    if (ones[0]) out.push({ h: `#1 on Google for "${ones[0].keyword}" (${ones[0].volumeLabel} searches a month)`, source: `Google page one, ${kw.capturedLabel}`, screen: "seo", v: "#1", label: "Google rank, organic", t: `For "${ones[0].keyword}", a search made ${ones[0].volumeLabel} times a month.`, icon: "rank" });
   }
   const sh = p.shelf && !p.shelf.empty ? p.shelf : null;
   if (sh) {
     const sp = sh.socialProof[0];
-    if (sp?.me && sh.socialProof.length > 1) out.push({ h: `${sp.reviewsLabel} ratings on the shelf, the most of any tracked brand`, source: shelfSource(sh.capturedLabel), screen: "shelf" });
+    if (sp?.me && sh.socialProof.length > 1) out.push({ h: `${sp.reviewsLabel} ratings on the shelf, the most of any tracked brand`, source: shelfSource(sh.capturedLabel), screen: "shelf", v: sp.reviewsLabel, label: "Shopper ratings on the shelf", t: "The most of any tracked brand across the platforms captured.", icon: "rating" });
     const best = [...sh.first3].sort((a, b) => b.clientSlots - a.clientSlots)[0];
     const q = best ? sh.byQuery.find((x) => x.k === best.query) : undefined;
-    if (best && best.clientSlots > 0) out.push({ h: `"${best.query}" shelf: ${q ? `${q.clientShare}% share and ` : ""}${best.clientSlots} of ${best.slots} top-3 slots`, source: shelfSource(sh.capturedLabel), screen: "shelf" });
+    if (best && best.clientSlots > 0) out.push({ h: `"${best.query}" shelf: ${q ? `${q.clientShare}% share and ` : ""}${best.clientSlots} of ${best.slots} top-3 slots`, source: shelfSource(sh.capturedLabel), screen: "shelf", v: `${best.clientSlots} of ${best.slots}`, label: "Top-3 shelf slots", t: `Of the top-3 slots for "${best.query}" across the apps: the first products a shopper sees.${q ? ` You hold ${q.clientShare}% of all results shown for it.` : ""}`, icon: "shelf" });
   }
   const me = ai.cells.find((c) => c.me);
   if (!ai.empty && me && me.rank === 1) {
     const ch = p.attention && !p.attention.empty ? p.attention.channels.find((c) => c.k === "ai") : undefined;
     const mine = ch?.shares.find((s) => s.me);
     const of = ch?.basis.match(/of (\d+) answers/)?.[1];
-    out.push({ h: `Named in ${mine ? mine.n : me.label}${of ? ` of ${of}` : ""} AI answers, more than any rival`, source: "ChatGPT, Perplexity and Gemini answers to shopper questions", screen: "ai" });
+    out.push({ h: `Named in ${mine ? mine.n : me.label}${of ? ` of ${of}` : ""} AI answers, more than any rival`, source: "ChatGPT, Perplexity and Gemini answers to shopper questions", screen: "ai", v: `${mine ? mine.n : me.label}${of ? ` of ${of}` : ""}`, label: "AI answers that name you", t: "More than any rival when shoppers ask AI what to buy.", icon: "ai" });
   }
   return out.slice(0, 5);
 }
@@ -727,15 +727,15 @@ function strengthsOf(p: BoardInputs, ai: ShareProxy): BoardFact[] {
 function inactionOf(p: BoardInputs, trend: ShareTrend): BoardFact[] {
   const out: BoardFact[] = [];
   if (trend.peak != null && trend.latest != null && trend.peakMonth && trend.peak - trend.latest >= 3) {
-    out.push({ h: `Your search share slipped from ${trend.peak}% (${monthLabel(trend.peakMonth)}) to ${trend.latest}% (${monthLabel(trend.months[trend.months.length - 1])})`, source: "Google Keyword Planner, brand terms", screen: "seo" });
+    out.push({ h: `Your search share slipped from ${trend.peak}% (${monthLabel(trend.peakMonth)}) to ${trend.latest}% (${monthLabel(trend.months[trend.months.length - 1])})`, source: "Google Keyword Planner, brand terms", screen: "seo", v: `${trend.latest}%`, label: `Your share of search, ${monthLabel(trend.months[trend.months.length - 1])}`, t: `Down from ${trend.peak}% in ${monthLabel(trend.peakMonth)}.`, icon: "search" });
   }
   const re = p.gads && !p.gads.empty ? p.gads.actions.find((x) => x.topic === "gads:reenable") : undefined;
-  if (re?.proof) out.push({ h: `${re.proof.us} Google ads live vs ${re.proof.them} for ${re.proof.leader}; ${re.why.split(";")[0].replace(/\.$/, "")}`, source: "Google Ads Transparency Center sample", screen: "ads" });
+  if (re?.proof) out.push({ h: `${re.proof.us} Google ads live vs ${re.proof.them} for ${re.proof.leader}; ${re.why.split(";")[0].replace(/\.$/, "")}`, source: "Google Ads Transparency Center sample", screen: "ads", v: `${re.proof.us}`, label: "Your Google ads live, last 7 days", t: `Against ${re.proof.them} for ${re.proof.leader}.`, icon: "ads" });
   const sh = p.shelf && !p.shelf.empty ? p.shelf : null;
   const mine = sh ? sh.stock.filter((s) => s.me) : [];
   if (sh && mine.length) {
     const top = [...mine].sort((a, b) => a.rank - b.rank)[0];
-    out.push({ h: `${mine.length} ranked ${mine.length === 1 ? "listing" : "listings"} out of stock at capture, including #${top.rank} for "${top.query}" on ${top.platform}`, source: shelfSource(sh.capturedLabel), screen: "shelf" });
+    out.push({ h: `${mine.length} ranked ${mine.length === 1 ? "listing" : "listings"} out of stock at capture, including #${top.rank} for "${top.query}" on ${top.platform}`, source: shelfSource(sh.capturedLabel), screen: "shelf", v: `${mine.length}`, label: `Ranked ${mine.length === 1 ? "listing" : "listings"} out of stock`, t: `Including #${top.rank} for "${top.query}" on ${top.platform}, at capture.`, icon: "stock" });
   }
   return out;
 }

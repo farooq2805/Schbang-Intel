@@ -63,7 +63,8 @@ test("plan matches the prototype's growth plan", () => {
 });
 
 test("client view", () => {
-  assert.deepStrictEqual(buildClient(ds), {
+  const { roster, ...head } = buildClient(ds);
+  assert.deepStrictEqual(head, {
     slug: "yogabar",
     name: "Yoga Bar",
     short: "Yoga Bar",
@@ -75,4 +76,11 @@ test("client view", () => {
     sources: (ds.notes.sources ?? "").replace(/\s*\(via [^)]*\)/gi, ""),
   });
   assert.doesNotMatch(buildClient(ds).sources, /Apify/);
+  // roster: every brand, client first, then competitors by sort
+  assert.equal(roster.length, ds.brands.length);
+  assert.equal(roster[0].isClient, true);
+  assert.deepStrictEqual(
+    roster.slice(1).map((b) => b.id),
+    ds.brands.filter((b) => !b.is_client).sort((a, b) => a.sort - b.sort).map((b) => b.id),
+  );
 });

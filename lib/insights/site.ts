@@ -19,6 +19,7 @@ import type {
 } from "@/lib/model/dashboard";
 import type { BrandRow, Dataset, FieldMetric, PageSpeedRow, SiteAuditRow } from "@/lib/model/rows";
 import { dayMonYear, mean } from "./format";
+import { EMPTY_DEEP, buildSiteDeep } from "./site-deep";
 
 /**
  * Website speed, screenshots and technical SEO (Web screen) from
@@ -395,6 +396,7 @@ const EMPTY: SiteView = {
   notes: [],
   method: { scores: "", cwv: "", checks: "", estimate: "" },
   source: "",
+  deep: EMPTY_DEEP,
 };
 
 export function buildSite(ds: Dataset): SiteView {
@@ -782,6 +784,8 @@ export function buildSite(ds: Dataset): SiteView {
       page: clsWorst.page as SitePageKey,
     });
   }
+  for (const f of fixes) f.area = "speed";
+  const speedFixes = fixes.map((f) => ({ ...f }));
   // 6. technical SEO failures
   const mineChecks = checkRows.find((r) => r.id === client.id);
   if (mineChecks && !mineChecks.blocked) {
@@ -852,6 +856,7 @@ export function buildSite(ds: Dataset): SiteView {
       });
     });
   }
+  for (const f of fixes) f.area ??= "tech";
   // 7. schema gaps
   {
     const mine = schemaRows.find((r) => r.id === client.id);
@@ -878,6 +883,7 @@ export function buildSite(ds: Dataset): SiteView {
       }
     }
   }
+  for (const f of fixes) f.area ??= "schema";
   // 8. expert-review gaps (estimate)
   if (review) {
     for (const dim of ["ux", "plp", "search"] as ReviewDimKey[]) {
@@ -902,12 +908,63 @@ export function buildSite(ds: Dataset): SiteView {
       }
     }
   }
+  for (const f of fixes) f.area ??= "ux";
   fixes.sort(
     (a, b) =>
       LEVEL_RANK[b.impact] - LEVEL_RANK[a.impact] ||
       LEVEL_RANK[a.effort] - LEVEL_RANK[b.effort] ||
       Number(a.source === "estimate") - Number(b.source === "estimate"),
   );
+
+  // --- four-part audit: when present, Technical SEO and Schema head-to-head use its like-for-like checks
+  const deep = buildSiteDeep(
+    d,
+    all.map((s) => ({ ...bs(s), id: s.id, website: s.row.website ?? null })),
+    speedFixes,
+  );
+  const deepArea = (k: "technical" | "schema") => (deep.empty ? undefined : deep.areas.find((a) => a.k === k));
+  // The schema move quotes the same like-for-like score as the Schema markup tab, not the older type count.
+  {
+    const sv = deepArea("schema")?.verdict;
+    if (sv && sv.best !== null && sv.you !== null)
+      for (const f of fixes)
+        if (f.proof?.label.startsWith("Schema types found")) f.proof = { label: "Schema score, like for like (0-100)", them: String(sv.best), us: String(sv.you), leader: sv.bestShort };
+  }
+  for (const [hk, ak] of [
+    ["tech", "technical"],
+    ["schema", "schema"],
+  ] as const) {
+    const a = deepArea(ak);
+    const i = h2h.findIndex((h) => h.k === hk);
+    if (!a || i < 0) continue;
+    const you = a.rows.find((r) => r.me);
+    if (!you) continue;
+    const theyBetter: SiteH2H["theyBetter"] = [];
+    const weBetter: SiteH2H["weBetter"] = [];
+    a.checks.forEach((c, j) => {
+      const mine = you.cells[j];
+      const read = a.rows.filter((r) => !r.me && r.cells[j].state !== "na");
+      if (mine.state === "fail" || mine.state === "warn") {
+        const who = read.find((r) => r.cells[j].state === "pass");
+        if (who) theyBetter.push({ short: who.short, t: `${c.label}: ${who.cells[j].v}; yours: ${mine.v}` });
+      } else if (mine.state === "pass" && read.length >= 2 && read.filter((r) => r.cells[j].state !== "pass").length * 2 >= read.length) {
+        weBetter.push({ t: `${c.label}: ${mine.v} (${read.filter((r) => r.cells[j].state !== "pass").length} of ${read.length} rivals fall short)` });
+      }
+    });
+    h2h[i] = {
+      ...h2h[i],
+      clientScore: a.verdict.you,
+      // Your row uses the like-for-like score from the audit tab (checks both you and the
+      // leading rival could be read on), so the card and the tab show the same number.
+      rows: a.rows.map((r) => {
+        const sc = r.me && a.verdict.you !== null ? a.verdict.you : r.score;
+        return { ...bs(r), score: sc, label: sc === null ? (r.blocked ? "blocked" : "n/a") : `${sc}`, w: sc === null ? "0%" : pctW(sc) };
+      }),
+      verdict: a.verdict.state,
+      theyBetter: theyBetter.slice(0, 4),
+      weBetter: weBetter.slice(0, 3),
+    };
+  }
 
   // --- stats, headline, insights ---------------------------------------------
   const mHome = card.get(client.id);
@@ -931,7 +988,23 @@ export function buildSite(ds: Dataset): SiteView {
       tone: mHome.fieldOverall === "FAST" ? "good" : mHome.fieldOverall === "SLOW" ? "bad" : "neutral",
     });
   }
-  if (mineChecks && !mineChecks.blocked) {
+  const dTech = deepArea("technical")?.rows.find((r) => r.me);
+  const dSchema = deepArea("schema");
+  const dSchemaMine = dSchema?.rows.find((r) => r.me);
+  if (dTech && dSchemaMine && dSchema) {
+    stats.push({
+      l: "Technical checks passed",
+      v: `${dTech.pass}/${dTech.of}`,
+      s: `${dTech.cells.filter((c) => c.state === "fail").length} failing`,
+      tone: dTech.cells.some((c) => c.state === "fail") ? "bad" : "good",
+    });
+    stats.push({
+      l: "Schema checks passed",
+      v: `${dSchemaMine.pass}/${dSchemaMine.of}`,
+      s: dSchema.verdict.bestShort ? `${dSchema.verdict.bestShort} leads like for like` : "",
+      tone: dSchema.verdict.state === "behind" ? "bad" : "good",
+    });
+  } else if (mineChecks && !mineChecks.blocked) {
     stats.push({
       l: "Technical SEO checks",
       v: `${mineChecks.pass}/${mineChecks.of}`,
@@ -940,7 +1013,7 @@ export function buildSite(ds: Dataset): SiteView {
     });
   }
   const mineSchema = schemaRows.find((r) => r.id === client.id);
-  if (mineSchema && !mineSchema.blocked) {
+  if (!(dTech && dSchemaMine) && mineSchema && !mineSchema.blocked) {
     const top = [...schemaRows].filter((r) => !r.blocked && r.id !== client.id).sort((a, b) => b.n - a.n)[0];
     stats.push({
       l: "Schema types",
@@ -1032,6 +1105,7 @@ export function buildSite(ds: Dataset): SiteView {
         "Technical SEO = share of checks passed on home + product listing (warn counts half). Schema = share of the listed JSON-LD types present.",
       estimate: review ? `Site search, listing and UI/UX = share of review criteria met. ${review.basis}` : "No expert review recorded.",
     },
+    deep,
     source: `Google PageSpeed Insights API, page HTML and screenshots captured ${capturedAt ? dayMonYear(capturedAt.slice(0, 10)) : ""}`.trim(),
   };
 }

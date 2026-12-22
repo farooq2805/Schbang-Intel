@@ -522,6 +522,108 @@ export interface SiteAuditRow {
   captured_at: string;
 }
 
+/** Which properties a page's Product JSON-LD carries (first Product node with the most properties). */
+export interface ProductSchemaProps {
+  name: boolean;
+  image: boolean;
+  description: boolean;
+  sku: boolean;
+  brand: boolean;
+  offers_price: boolean;
+  offers_price_currency: boolean;
+  offers_availability: boolean;
+  aggregate_rating: boolean;
+  review: boolean;
+  gtin: boolean; // gtin, gtin8, gtin12, gtin13 or gtin14 (mpn not counted)
+}
+
+/**
+ * Deep technical / on-page / off-page read of one brand page from its raw HTML
+ * (scripts/build-demo-round8.ts). Everything here is parsed from the captured
+ * HTML, robots.txt and sitemap.xml; nothing is estimated. When the site refused
+ * the request (`blocked`), every measured field is null and `http_status` says why.
+ */
+export interface SiteDeepAuditRow {
+  brand_id: string;
+  page: "home" | "plp" | "pdp";
+  url: string;
+  http_status: number | null; // null = reused capture whose status was not recorded (body was a full page)
+  blocked: boolean; // the site refused automated access (e.g. 403 bot challenge)
+  block_reason: string | null; // e.g. "HTTP 403 bot challenge (Cloudflare 'Just a moment')"
+  source: string; // which capture the HTML came from, e.g. "capture 22 Dec 2026 19:10 UTC"
+  // structured data (schema.org JSON-LD)
+  jsonld_blocks: number | null; // <script type="application/ld+json"> count
+  jsonld_types: string[]; // distinct @type values, sorted
+  jsonld_errors: number | null; // blocks that failed to parse as JSON
+  product: ProductSchemaProps | null; // null = no Product node
+  breadcrumb: boolean | null;
+  faq: boolean | null;
+  organization: boolean | null;
+  organization_logo: boolean | null;
+  organization_same_as: number | null; // sameAs profile links on Organization
+  website_search_action: boolean | null; // WebSite with potentialAction SearchAction (sitelinks search box)
+  microdata_itemtypes: string[]; // schema.org itemtype values found as microdata, sorted
+  // on-page
+  title: string | null;
+  title_len: number | null;
+  meta_desc_len: number | null; // 0 = missing
+  h1_count: number | null;
+  h1_text: string[]; // up to 3, trimmed to 120 chars (scraped copy)
+  h2_count: number | null;
+  word_count: number | null; // visible text words outside script/style/nav/header/footer
+  img_count: number | null;
+  img_alt_pct: number | null; // % of <img> with non-empty alt
+  internal_links: number | null; // <a href> to the same registrable host
+  external_links: number | null;
+  canonical: string | null;
+  canonical_self: boolean | null; // canonical equals the fetched URL (ignoring query and trailing slash)
+  hreflang: number | null;
+  og_tags: number | null;
+  og_image: boolean | null;
+  twitter_tags: number | null;
+  robots_meta: string | null; // content of <meta name="robots">, as found
+  noindex: boolean | null;
+  // technical
+  html_kb: number | null;
+  script_count: number | null; // <script> tags (inline + external)
+  external_scripts: number | null; // <script src>
+  third_party_script_hosts: string[]; // distinct hosts of <script src> outside the site's own domain, sorted
+  render_blocking_css: number | null; // <link rel=stylesheet> in <head> without media=print / preload
+  render_blocking_js: number | null; // <script src> in <head> without async / defer / type=module
+  preconnect_hints: number | null; // <link rel=preconnect|dns-prefetch>
+  viewport_ok: boolean | null;
+  https: boolean;
+  lang: string | null; // <html lang>
+  // site-level (same on every page of a brand)
+  robots_txt_status: number | null;
+  robots_disallow_count: number | null; // Disallow lines for User-agent: *
+  robots_sitemaps: number | null; // Sitemap: lines
+  robots_blocks_ai_bots: string[]; // AI crawler user-agents (GPTBot, ClaudeBot, PerplexityBot, Google-Extended, CCBot...) given Disallow: /
+  sitemap_status: number | null;
+  sitemap_kind: "index" | "urlset" | null;
+  sitemap_children: number | null; // child sitemaps in an index
+  sitemap_url_count: number | null; // URLs counted; null = children not fetched
+  sitemap_url_count_note: string | null; // how the count was made, e.g. "sum of 6 child sitemaps"
+  captured_at: string; // ISO
+}
+
+/**
+ * AI chatbot market share for one country and month, from StatCounter Global
+ * Stats (scripts/build-demo-round8.ts). StatCounter measures referral visits
+ * from chatbots to the websites in its tracking network, not chatbot usage or
+ * users; label it that way.
+ */
+export interface AiPlatformShareRow {
+  platform: string; // as StatCounter names it ("ChatGPT", "Google Gemini", "Perplexity", ...)
+  share_pct: number; // 0-100, as published
+  month: string; // YYYY-MM
+  partial: boolean; // true = the month was still running at capture
+  region: string; // e.g. "India"
+  source: string; // "StatCounter Global Stats, AI chatbot market share"
+  source_url: string;
+  captured_at: string; // ISO
+}
+
 // ---------------------------------------------------------------------------
 // Keyword search volume (Google Keyword Planner) and this week on Instagram
 // (supabase/migrations/004_week_keywords.sql; demo rows: scripts/build-demo-week.ts)
@@ -559,6 +661,10 @@ export interface KeywordVolumeRow {
   group: KeywordGroup;
   brand_id: string | null; // set when the keyword names a tracked brand (group "brand")
   captured_at: string; // ISO
+  /** Keyword Planner's range when the account has no active spend ("1K – 10K"); `volume` is then null. Optional (scripts/import-keyword-planner.ts). */
+  volume_range?: string | null;
+  /** Where the row came from, e.g. "Keyword Planner export, 22 Dec 2026". Optional. */
+  source?: string | null;
 }
 
 /** Instagram feed format: Reel (clips), carousel (Sidecar) or single image. */
@@ -649,6 +755,8 @@ export interface ShelfRow {
   url: string;
   location: string; // human label, e.g. "HSR Layout, Bengaluru 560102"
   captured_at: string; // ISO
+  /** Local product image (/demo/... or Storage URL), downloaded at build time; null = not downloaded. Never a platform CDN URL. */
+  image_path?: string | null;
 }
 
 /** Reddit: which kind of item a row is. */
@@ -707,6 +815,10 @@ export interface Dataset {
   pageSpeed: PageSpeedRow[];
   siteShots: SiteShotRow[];
   siteAudits: SiteAuditRow[];
+  /** Deep schema / on-page / technical read per brand page. Stores default this to []. */
+  siteDeepAudits: SiteDeepAuditRow[];
+  /** StatCounter AI chatbot market share by month for the client's country. Stores default this to []. */
+  aiPlatformShare: AiPlatformShareRow[];
   /** Keyword Planner search volumes. Stores default this to []. */
   keywordVolumes: KeywordVolumeRow[];
   /** Instagram posts of the last two weeks (this week + last week) and stories live at capture. Stores default these to []. */
