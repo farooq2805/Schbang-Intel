@@ -1039,7 +1039,7 @@ export interface AttentionView {
 // ---------------------------------------------------------------------------
 
 /** A screen a card can deep-link to (components/dashboard/types.ts ScreenKey minus overview / locked). */
-export type DeepLink = "content" | "ads" | "shelf" | "ai" | "seo" | "comp" | "infl" | "web" | "plan";
+export type DeepLink = "content" | "ads" | "shelf" | "ai" | "seo" | "comp" | "infl" | "web";
 
 export type WeekFormatKey = "reel" | "carousel" | "image";
 
@@ -1159,7 +1159,7 @@ export interface WeekView {
   brands: WeekBrandStat[]; // client first, then BrandRow.sort
   dominant: WeekDominant | null;
   formats: WeekFormatLeader[]; // one per brand
-  formatTotals: { k: WeekFormatKey; label: string; posts: number; avgEng: number | null; avgLabel: string }[]; // all brands, this week
+  formatTotals: { k: WeekFormatKey; label: string; posts: number; avgEng: number | null; avgLabel: string; medPosts?: number; medEng?: number | null; medLabel?: string }[]; // all brands, this week (median: every own post of the format)
   outliers: WeekPostView[]; // this week, >= 2x the brand's median or top by engagement per follower, biggest first
   posts: WeekPostView[]; // every post this week (own + collab), newest first
   stories: WeekStoriesPanel;
@@ -1914,6 +1914,8 @@ export interface Dashboard {
   tabs: Partial<Record<TabKey, TabVerdict>>; // verdict strip per screen (not in GOLDEN_KEYS)
   adIntel?: import("./social-intel").AdIntelView; // Ad intelligence per brand, Meta + Google (Ads screen; not in GOLDEN_KEYS)
   niches?: import("./social-intel").NicheFinder; // Creator niches to tap (Influencers screen; not in GOLDEN_KEYS)
+  screens: Partial<Record<ScreenId, ScreenView>>; // one view per stage screen: answer, KPIs, actions, evidence (lib/insights/screens.ts; not in GOLDEN_KEYS)
+  system: SystemView; // Overview: journey map, the leak and the top 3 actions (lib/insights/screens.ts; not in GOLDEN_KEYS)
 }
 
 export const GOLDEN_KEYS = [
@@ -2021,3 +2023,129 @@ export interface AiDeepView {
   countNote: string; // how brand counts were made
 }
 
+
+// ---------------------------------------------------------------------------
+// The system view (Dashboard.screens / .system; NOT in GOLDEN_KEYS). Built by
+// lib/insights/screens.ts from the other views only: no new numbers. Every
+// screen sits in one stage of the shopper's journey (discover, search,
+// consider, buy) and opens with its answer, a KPI row and at most 3 actions
+// next to the evidence they rest on. See docs/redesign/system-spec.md.
+// ---------------------------------------------------------------------------
+
+/** The 8 stage screens. */
+export type ScreenId = DeepLink;
+
+/** Sidebar label of each stage screen (Shell's NAV reads these, so a screen has one name everywhere). */
+export const SCREEN_TITLES: Record<ScreenId, string> = {
+  content: "Social content",
+  ads: "Ads: Meta & Google",
+  shelf: "E-com & quick commerce",
+  ai: "AI visibility",
+  seo: "SEO & search",
+  comp: "Competitors",
+  infl: "Influencers",
+  web: "Website",
+};
+
+/** Shopper journey stage; one per screen. */
+export type StageKey = "discover" | "search" | "consider" | "buy";
+
+/** Where the client stands on a measure. */
+export type StandState = "lead" | "close" | "behind" | "none";
+
+/** Leverage level used to rank actions (12 weakest, 5 strongest here). */
+export type LeverageLevel = 5 | 6 | 7 | 10 | 11 | 12;
+
+export interface KpiView {
+  id: string; // stable: "ads.meta", "shelf.share"
+  label: string; // at most 5 words: "Active Meta ads"
+  gloss?: string; // plain meaning of a term
+  you: string; // display value: "103"
+  them: string | null; // benchmark display value; null = rivals not measured
+  themName: string | null; // short name of the benchmark brand
+  themLabel: "Leader" | "Next best" | "Level with" | "Best rival" | null;
+  state: StandState;
+  higherIsBetter: boolean;
+  source: SourceTag;
+  note?: string; // sampling caveat shown on the tile: "counts, not spend"
+  youN?: number | null;
+  themN?: number | null;
+}
+
+export interface ActionView {
+  id: string; // Move.id
+  topic?: string; // Move.topic
+  stage: StageKey;
+  screen: ScreenId; // its one home screen
+  title: string; // verb first (Move.title)
+  finding: string; // first sentence of Move.gap
+  proof: { label: string; you: string; them: string; themName: string; youLabel?: string };
+  why: string; // mechanism, no numbers; "" hides the line
+  how: string; // Move.do
+  channel: string; // where it happens
+  measure: string; // the metric that should move and today's value
+  effort: Level;
+  impact: Level;
+  timeToImpact: string;
+  leverage: LeverageLevel;
+  leverageLabel: "Rule" | "Information" | "Loop" | "Structure" | "Buffer" | "More of the same";
+  evidenceId?: string; // EvidenceView.id it rests on
+  overviewRank?: 1 | 2 | 3; // set when it is one of the Overview top 3
+}
+
+export interface EvidenceView {
+  id: string; // stable: "shelf.stock"; also the DOM id for scrolling
+  claim: string; // the claim title, a sentence with its number
+  source: string; // one line
+}
+
+export interface ScreenView {
+  key: ScreenId;
+  stage: StageKey;
+  title: string; // sidebar label
+  answer: string; // the verdict line
+  tone: "good" | "warn" | "bad" | "neutral";
+  kpis: KpiView[]; // 3-4; kpis[0] is the screen's primary KPI
+  actions: ActionView[]; // 0-3, sorted
+  evidence: EvidenceView[]; // 0-4, in display order
+  more: string[]; // names of what sits in More detail
+  source: string;
+  empty: boolean;
+}
+
+export interface StageView {
+  key: StageKey;
+  label: string; // "Discover"
+  question: string; // "Have I seen this brand?"
+  screens: ScreenId[];
+  kpi: KpiView; // the stage KPI
+  score: number;
+  state: StandState;
+  blocker: string | null; // "6 ranked listings out of stock"
+  leak: boolean;
+  line: string; // at most 14 words
+}
+
+export interface ScoreboardRow {
+  k: string;
+  label: string;
+  stage: StageKey;
+  screen: ScreenId;
+  you: string;
+  them: string;
+  themName: string;
+  themLabel: KpiView["themLabel"];
+  state: StandState;
+  source: SourceTag;
+}
+
+export interface SystemView {
+  empty: boolean;
+  answer: string;
+  stages: StageView[]; // journey order
+  leak: StageKey | null;
+  leakLine: string;
+  top: ActionView[]; // at most 3, one per stage
+  scoreboard: ScoreboardRow[];
+  source: string;
+}

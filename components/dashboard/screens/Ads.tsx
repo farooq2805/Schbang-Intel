@@ -1,49 +1,52 @@
 "use client";
 
 /**
- * Ads screen: Meta ads and Google ads tabs (prototype adsS in gen/app.py and
- * its client logic: adTabs, adBrandChips, adList, gList). Everything shown is
- * read from the Dashboard view model; the client brand is `d.client` (or the
- * `me` row of `d.comp`), never a hard-coded name.
+ * Ads: Meta & Google (Discover). One template: the answer, the scorecard, up
+ * to 3 actions, the evidence each action rests on, then everything else in
+ * one closed "More detail" (Meta and Google, each with its own tab). The view
+ * (d.screens.ads) decides the answer, KPIs, actions, evidence order and the
+ * More detail list; this file decides how each evidence id is drawn. The
+ * client brand is `d.client` (or the `me` row of `d.comp`), never a name.
  */
-import { useState } from "react";
-import type { Dashboard, Item, Leg, Seg } from "@/lib/model/dashboard";
+import { useCallback, useEffect, useState } from "react";
+import { SCREEN_TITLES, type Dashboard, type GadCreativeView, type Item, type Leg, type Seg } from "@/lib/model/dashboard";
 import CreativeCard from "../CreativeCard";
-import GoogleAdsSection from "../google-ads/GoogleAdsSection";
+import { FormatMix, HookAnalysis, LaunchTimeline, Longevity, PlatformMatrix } from "../google-ads/charts";
+import { Gallery, GadModal, SearchCopy } from "../google-ads/creatives";
 import AdIntel, { IconTitle, PickRule } from "./ads/AdIntel";
+import { AdsEvidence } from "./ads/AdsEvidence";
+import { ScreenFrame } from "../kit/ScreenFrame";
+import { KpiRow } from "../kit/KpiRow";
+import { WhatToDo } from "../kit/ActionCard";
+import { EvidenceList } from "../kit/Evidence";
+import { MoreDetail } from "../kit/MoreDetail";
+import { EmptyScreen } from "../kit/EmptyScreen";
 import type { ScreenProps } from "../types";
 import {
   Card,
   Chips,
-  GOOD,
   GRID4,
   GRID4_CLASS,
-  GRID_GAP,
   H2,
   H3,
   INK,
-  InsightGrid,
   LABEL,
   Legend,
   MUTED,
   NUM,
   R,
-  SCREEN,
-  SCREEN_CLASS,
   SECTION,
   SERIES,
   SP,
   ScrollTable,
   SegTabs,
   StackBar,
-  StatTile,
   T,
   brandChipOptions,
   css,
   sx,
   useTheme,
 } from "../ui";
-import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
 
 type AdTab = "meta" | "google";
 
@@ -56,7 +59,6 @@ const COLS = "170px minmax(0, 1fr) minmax(0, 1fr) 100px 100px 90px 80px";
 const NOTE = { ...T.meta, color: MUTED } as const;
 const COL = { display: "flex", flexDirection: "column", gap: SP.xxl } as const;
 const FILTER_LABEL = { ...LABEL, color: INK, width: 64, flex: "none" } as const;
-
 
 /** Below this many sampled ads a brand's mix is drawn faded and tagged "small sample". */
 const SMALL_SAMPLE = 5;
@@ -172,30 +174,14 @@ export function googleFootnote(d: Pick<Dashboard, "gstat">): string {
   return parts.join(" ");
 }
 
-function MetaTab({ d, open, brand, setBrand }: { d: Dashboard; open: ScreenProps["open"]; brand: string; setBrand: (b: string) => void }) {
-  const st = metaStats(d);
+/** More detail, Meta: how each brand advertises, what each runs, every ad (with the pick rule) and where the click lands. */
+function MetaMore({ d, open, brand, setBrand }: { d: Dashboard; open: ScreenProps["open"]; brand: string; setBrand: (b: string) => void }) {
   const al = metaAdList(d.items, brand);
-  const clientShort = d.client?.short ?? clientBrand(d);
-  const foot = st.live.trim().endsWith("*") ? metaFootnote(d) : "";
+  const foot = d.comp.some((c) => c.meta.trim().endsWith("*")) ? metaFootnote(d) : "";
   const fmtMap = paletteFor(d.legF, FORMAT_PALETTE);
   const destMap = paletteFor(d.legD, DEST_PALETTE);
   return (
     <div style={COL}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))", gap: GRID_GAP }}>
-        <StatTile label={`${clientShort} ads live on Meta`} value={st.live} sub="India, all placements" />
-        <StatTile
-          label={<span title="Product-feed ads built automatically from a catalogue">Catalogue + dynamic ads</span>}
-          value={st.feedPct}
-          sub={st.feedSub}
-        />
-        <StatTile label="Ads that lead with protein grams" value={st.grams} sub={st.gramsSub.replace(/ · /g, ", ")} />
-        <StatTile label="Longest-running ad" value={st.longest} sub={st.longestSub} subColor={GOOD} />
-      </div>
-      {foot ? <span style={NOTE}>{foot}</span> : null}
-      <section style={SECTION}>
-        <H2 title={<IconTitle icon="idea">What the ad data says</IconTitle>} sub="From every active ad we could read in the Meta Ad Library" />
-        <InsightGrid items={d.adsIns} />
-      </section>
       <Card style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
         <H2 title={<IconTitle icon="chart">How each brand advertises on Meta</IconTitle>} sub="Ad formats, where the click lands, and how long ads keep running. These are the ads we could read on each brand's own page, so counts are smaller than the active-ad totals in the headline, which for some rivals come from Meta's keyword search and include retailer ads that name the brand." />
         <ScrollTable label="Meta ads by brand" minWidth={900}>
@@ -272,9 +258,10 @@ function MetaTab({ d, open, brand, setBrand }: { d: Dashboard; open: ScreenProps
           Catalogue and dynamic ads are product-feed ads built automatically. A brand with many new ads and few old ones is testing or starting a push.
         </span>
       </Card>
+      {foot ? <span style={NOTE}>{foot}</span> : null}
       <AdIntel ch={d.adIntel?.meta} />
-      <section style={SECTION}>
-        <H2 title={<IconTitle icon="win">Top Meta ads</IconTitle>} sub="Pick a brand to see its ads, oldest first" />
+      <section style={SECTION} id="ads-every-meta">
+        <H2 title={<IconTitle icon="win">Every Meta ad, longest running first</IconTitle>} sub="Pick a brand to see its ads. Your own longest-running ads are your proven ones." />
         <PickRule text={d.adIntel?.meta.pickRule ?? "Sorted by days live, longest first. “Top performer” = live 90 days or more."} />
         <div style={{ display: "flex", flexWrap: "wrap", gap: SP.m, alignItems: "center" }}>
           <span style={FILTER_LABEL}>Brand</span>
@@ -296,6 +283,56 @@ function MetaTab({ d, open, brand, setBrand }: { d: Dashboard; open: ScreenProps
           ))}
         </div>
       </section>
+      {d.metaRows.length ? (
+        <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+          <H2 title={<IconTitle icon="web">Where Meta ads send people</IconTitle>} sub="Share of sampled ads by click destination, vs competitors" />
+          <Legend items={recolourLeg(d.legD, destMap)} />
+          {d.metaRows.map((r) => (
+            <div key={r.short} style={{ display: "flex", alignItems: "center", gap: SP.m, ...T.small }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={r.logo} alt="" width={28} height={28} style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover", flex: "none" }} />
+              <span style={{ width: 112, flex: "none", fontWeight: 600 }}>{r.short}</span>
+              <StackBar segs={recolourSegs(r.dest, destMap)} h={16} />
+            </div>
+          ))}
+        </Card>
+      ) : null}
+    </div>
+  );
+}
+
+/** More detail, Google: platforms, formats and age, launches, hooks, what each brand runs, every creative. */
+function GoogleMore({ d, open }: { d: Dashboard; open: ScreenProps["open"] }) {
+  const v = d.gads;
+  const [sel, setSel] = useState<GadCreativeView | null>(null);
+  const close = useCallback(() => setSel(null), []);
+  if (!v || v.empty) return <GoogleTab d={d} open={open} />;
+  return (
+    <div style={COL}>
+      <PlatformMatrix v={v} />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(440px, 100%), 1fr))", gap: SP.l }}>
+        <FormatMix v={v} />
+        <Longevity v={v} />
+      </div>
+      <LaunchTimeline v={v} />
+      <HookAnalysis v={v} />
+      <AdIntel ch={d.adIntel?.google} matrix={false} />
+      {d.adIntel?.google.pickRule ? <PickRule text={d.adIntel.google.pickRule} /> : null}
+      <SearchCopy v={v} onOpen={setSel} />
+      <Gallery v={v} onOpen={setSel} />
+      <aside aria-label="About this data" style={{ display: "flex", flexDirection: "column", gap: SP.xs, padding: `${SP.m}px ${SP.l}px`, borderRadius: R.m, background: "#EDEBE6" }}>
+        <span style={{ ...T.meta, fontWeight: 700 }}>About this data</span>
+        {v.notes.map((n, i) => (
+          <span key={i} style={{ ...T.meta, color: MUTED }}>
+            {n}
+          </span>
+        ))}
+        <span style={{ ...T.meta, color: MUTED }}>
+          {v.method.alwaysOn} {v.method.burst} {v.method.themes}
+        </span>
+        <span style={{ ...T.meta, color: MUTED }}>Source: {v.source}</span>
+      </aside>
+      <GadModal c={sel} onClose={close} />
     </div>
   );
 }
@@ -334,7 +371,6 @@ function GoogleTab({ d, open }: { d: Dashboard; open: ScreenProps["open"] }) {
         })}
         {foot ? <span style={NOTE}>{foot}</span> : null}
       </Card>
-      <InsightGrid items={d.gIns} />
       <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
         <H2 title="Google ad format mix" sub="Text search ads vs image and video (display and YouTube)" />
         <Legend items={recolourLeg(d.legG, gMap)} />
@@ -372,18 +408,29 @@ function GoogleTab({ d, open }: { d: Dashboard; open: ScreenProps["open"] }) {
 export default function AdsScreen({ d, open, initial }: ScreenProps) {
   const [tab, setTab] = useState<AdTab>("meta");
   const [brand, setBrand] = useState<string>(initial?.brand ?? clientBrand(d));
+  // Arriving with a brand to show (an older deep link): open More detail on that brand's ads.
+  useEffect(() => {
+    if (!initial?.brand) return;
+    const el = document.getElementById("ads-more") as HTMLDetailsElement | null;
+    if (el && !el.open) el.open = true;
+  }, [initial?.brand]);
+  const v = d.screens?.ads;
+  if (!v || v.empty) return <EmptyScreen stage="discover" title={SCREEN_TITLES.ads} />;
   return (
-    <div style={SCREEN} className={SCREEN_CLASS}>
-      <TabVerdict d={d} tab="ads" />
-      <SegTabs label="Ad platform" idPrefix="ads" options={TABS} value={tab} onChange={setTab} />
-      <div role="tabpanel" id="ads-panel" aria-labelledby={`ads-${tab}`}>
-        {tab === "meta" ? (
-          <MetaTab d={d} open={open} brand={brand} setBrand={setBrand} />
-        ) : (
-          <GoogleAdsSection d={d} open={open} legacy={<GoogleTab d={d} open={open} />} />
-        )}
-      </div>
-      <TabMoves d={d} tab="ads" />
-    </div>
+    <ScreenFrame stage={v.stage} title={v.title} answer={v.answer} source={v.source}>
+      <KpiRow kpis={v.kpis} clientShort={d.client.short} />
+      <WhatToDo actions={v.actions} />
+      <EvidenceList>
+        {v.evidence.map((e) => (
+          <AdsEvidence key={e.id} e={e} d={d} open={open} />
+        ))}
+        <MoreDetail id="ads-more" items={v.more}>
+          <SegTabs label="Ad platform" idPrefix="ads" options={TABS} value={tab} onChange={setTab} />
+          <div role="tabpanel" id="ads-panel" aria-labelledby={`ads-${tab}`}>
+            {tab === "meta" ? <MetaMore d={d} open={open} brand={brand} setBrand={setBrand} /> : <GoogleMore d={d} open={open} />}
+          </div>
+        </MoreDetail>
+      </EvidenceList>
+    </ScreenFrame>
   );
 }

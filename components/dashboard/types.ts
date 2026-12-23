@@ -1,11 +1,12 @@
 import type { Dashboard, Item } from "@/lib/model/dashboard";
 
-export type ScreenKey = "overview" | "content" | "ads" | "shelf" | "ai" | "seo" | "comp" | "infl" | "web" | "plan" | "locked";
+export type ScreenKey = "overview" | "content" | "ads" | "shelf" | "ai" | "seo" | "comp" | "infl" | "web" | "locked";
 
 /** Options a screen can pass to `go()` to land on another screen with a filter preselected. */
 export interface GoOpts {
   brand?: string; // brand name (Item.brand / BrandRef.b) to preselect
   compBrand?: string; // competitor brand name to preselect on the Competitors screen
+  anchor?: string; // DOM id of an evidence block to scroll to (and focus) once the screen mounts
 }
 
 /** Copy for a "Connect to unlock" screen. */

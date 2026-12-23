@@ -3,7 +3,7 @@
 /**
  * Good-fit influencers: creators the client has not worked with, surfaced by
  * the client's discovery hashtags (Dashboard.goodFit, lib/insights/prospects.ts).
- * Rendered as its own section at the end of the Influencers screen.
+ * The Influencers screen shows it in More detail (the evidence block shows the first six).
  *
  * Filters (niche, tier, no competitor ties) and sort, a grid of creator cards,
  * a detail drawer, a collapsed "Also seen" list and a shortlist kept in
@@ -51,7 +51,8 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-export default function GoodFit({ d }: { d: Dashboard }) {
+/** `bare`: no section head or divider, for use inside a titled block (Influencers, More detail). */
+export default function GoodFit({ d, bare }: { d: Dashboard; bare?: boolean }) {
   const g = d.goodFit;
   const [f, setF] = useState<GfFilter>(NO_FILTER);
   const [sel, setSel] = useState<string | null>(null);
@@ -117,7 +118,7 @@ export default function GoodFit({ d }: { d: Dashboard }) {
         <span id="gf-title" hidden>
           Good fit, not yet working with you
         </span>
-        {head}
+        {bare ? null : head}
         <div style={sx(CARD, { padding: PANEL_PAD, display: "flex", flexDirection: "column", gap: SP.s })}>
           <H3>No creator prospects yet</H3>
           <span style={{ ...T.small, color: MUTED, maxWidth: "70ch" }}>
@@ -136,13 +137,13 @@ export default function GoodFit({ d }: { d: Dashboard }) {
     <section
       id={GOOD_FIT_ID}
       aria-labelledby="gf-title"
-      style={{ display: "flex", flexDirection: "column", gap: SP.l, scrollMarginTop: 72, paddingTop: SP.xl, borderTop: "1px solid #E4E2DC" }}
+      style={{ display: "flex", flexDirection: "column", gap: SP.l, scrollMarginTop: 72, ...(bare ? {} : { paddingTop: SP.xl, borderTop: "1px solid #E4E2DC" }) }}
     >
       <style>{GF_CSS}</style>
       <span id="gf-title" hidden>
         Good fit, not yet working with you
       </span>
-      {head}
+      {bare ? null : head}
 
       <StatGrid>
         {g.stats.map((s) => (

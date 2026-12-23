@@ -343,7 +343,10 @@ export function buildWeek(ds: Dataset): WeekView {
   const formatTotals = FORMATS.map((k) => {
     const fp = ownThis.filter((p) => p.format === k && !unusualCodes.has(p.shortcode));
     const avg = fmtAvg(fp);
-    return { k, label: FORMAT_LABEL[k], posts: fp.length, avgEng: avg, avgLabel: avg === null ? "–" : kfmt(avg) };
+    // Median over every own post of the format: the same basis as the format move's finding.
+    const all = ownThis.filter((p) => p.format === k);
+    const med = all.length ? median(all.map(postEng)) : null;
+    return { k, label: FORMAT_LABEL[k], posts: fp.length, avgEng: avg, avgLabel: avg === null ? "–" : kfmt(avg), medPosts: all.length, medEng: med, medLabel: med === null ? "–" : kfmt(med) };
   });
 
   // ---- outliers: >= 2x the brand's own median, topped up by engagement per follower ----

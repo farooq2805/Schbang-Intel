@@ -10,14 +10,19 @@ import { useState } from "react";
 import type { ShelfProductCard, ShelfSeeFirst, ShelfStockFlag, ShelfVersus, ShelfVersusMetric } from "@/lib/model/dashboard";
 import { PlatformLogo, SectionIcon } from "../icons";
 import { YouTag } from "../kit";
-import { BAD, BAD_BG, BORDER, Card, GOOD, GOOD_BG, INK, LABEL, MUTED, NUM, R, SP, SegTabs, T, useTheme } from "../ui";
-import { ChannelTag, Mark } from "./charts";
+import { BAD, BAD_BG, BORDER, GOOD, GOOD_BG, INK, LABEL, MUTED, NUM, R, SP, SegTabs } from "../ui";
+import { ChannelTag, Mark, Plain } from "./charts";
+import { T } from "./type";
 
 export const CARDS_CSS = `
 .si-sf-row{display:grid;grid-template-columns:168px minmax(0,1fr);gap:16px;align-items:stretch;padding:12px 0;border-top:1px solid #ECECEC}
 .si-sf-row:first-of-type{border-top:0;padding-top:0}
 .si-sf-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .si-vs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.si-vt{display:flex;flex-direction:column}
+.si-vt-row{display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center;padding:8px 0;border-top:1px solid #ECECEC}
+.si-vt-head{border-top:0;padding-top:0}
+@media (max-width:760px){.si-vt-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:8px}.si-vt-row>[role=rowheader]{grid-column:1 / -1}.si-vt-head{display:none}.si-vt-cell{flex-direction:column;align-items:flex-start !important}.si-vt-name{white-space:normal !important}}
 .si-oos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .si-pc-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media (max-width:1100px){.si-sf-row{grid-template-columns:minmax(0,1fr);gap:8px}.si-vs-grid{grid-template-columns:minmax(0,1fr)}}
@@ -56,7 +61,7 @@ function Photo({ c, size }: { c: ShelfProductCard; size: number }) {
         #{c.rank}
       </span>
       {!c.available ? (
-        <span style={{ position: "absolute", left: 4, right: 4, bottom: 4, borderRadius: 4, background: BAD, color: "#FFFFFF", fontSize: 11, lineHeight: "16px", fontWeight: 700, textAlign: "center" }}>Out of stock</span>
+        <span style={{ position: "absolute", left: 4, right: 4, bottom: 4, borderRadius: 4, background: BAD, color: "#FFFFFF", fontSize: 12, lineHeight: "16px", fontWeight: 700, textAlign: "center" }}>Out of stock</span>
       ) : null}
     </span>
   );
@@ -83,7 +88,6 @@ function Stars({ c }: { c: ShelfProductCard }) {
 
 /** Horizontal product card: photo left, brand, title, price, pack and rating right. */
 export function ProductCard({ c }: { c: ShelfProductCard }) {
-  const theme = useTheme();
   const meta = [c.pack, c.per100gLabel !== "n/a" ? c.per100gLabel : ""].filter(Boolean).join(" · ");
   return (
     <a
@@ -98,7 +102,6 @@ export function ProductCard({ c }: { c: ShelfProductCard }) {
         borderRadius: R.s + 2,
         border: c.me ? `2px solid ${INK}` : `1px solid ${BORDER}`,
         background: c.me ? "#FFFBD6" : "#FFFFFF",
-        boxShadow: c.me ? `inset 4px 0 0 ${theme.primary}` : undefined,
         color: INK,
         textDecoration: "none",
         minWidth: 0,
@@ -132,7 +135,7 @@ export function SeeFirst({ rows, topN }: { rows: ShelfSeeFirst[]; topN: number }
   if (!r) return null;
   const mineTop3 = r.cells.filter((c) => c.clientBest != null && c.clientBest <= 3).length;
   return (
-    <Card style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
+    <Plain style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: SP.m }}>
         <SegTabs label="Search" value={r.query} onChange={setQ} options={rows.map((x) => ({ key: x.query, label: `“${x.query}”` }))} />
         <span style={{ ...T.small, fontWeight: 600, color: mineTop3 ? INK : BAD, ...NUM }}>
@@ -165,7 +168,7 @@ export function SeeFirst({ rows, topN }: { rows: ShelfSeeFirst[]; topN: number }
       <span style={{ ...T.meta, color: MUTED }}>
         The first three results for the search, as listed on each app. Your listings carry an ink outline. Prices, MRP, ratings and stock as shown at capture; sponsored slots are not flagged by the apps&apos; pages we read.
       </span>
-    </Card>
+    </Plain>
   );
 }
 
@@ -251,7 +254,7 @@ function VersusCard({ v, topN }: { v: ShelfVersus; topN: number }) {
   const usLabel = v.us ? `Your best, #${v.us.rank}` : "Your best";
   const status = !v.us ? `Not in top ${topN}` : v.clientIsFirst ? (v.us.available ? "You hold #1" : "#1, out of stock") : `You are #${v.us.rank}`;
   return (
-    <Card as="article" pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.m, minWidth: 0 }}>
+    <article style={{ display: "flex", flexDirection: "column", gap: SP.m, minWidth: 0, padding: SP.l, borderRadius: R.s, border: `1px solid ${BORDER}`, background: "#FFFFFF" }}>
       <div style={{ display: "flex", alignItems: "center", gap: SP.s, flexWrap: "wrap" }}>
         <PlatformLogo id={v.k} size={24} title="" />
         <h3 style={{ ...T.title, margin: 0 }}>{v.label}</h3>
@@ -277,10 +280,11 @@ function VersusCard({ v, topN }: { v: ShelfVersus; topN: number }) {
           {v.soWhat}
         </span>
       </p>
-    </Card>
+    </article>
   );
 }
 
+/** Your best listing on each app against the #1 listing, one search at a time, every measure. */
 export function VersusBoard({ rows, queries, topN }: { rows: ShelfVersus[]; queries: string[]; topN: number }) {
   const qs = queries.filter((q) => rows.some((r) => r.query === q));
   const [q, setQ] = useState(qs[0] ?? "");
@@ -302,7 +306,7 @@ export function VersusBoard({ rows, queries, topN }: { rows: ShelfVersus[]; quer
         ))}
       </div>
       <span style={{ ...T.meta, color: MUTED }}>
-        Green marks where your listing is ahead, red where the other listing is ahead, judged as a shopper would (lower price per 100 g, deeper discount, higher rating, more ratings, in stock) (lower price per 100 g, deeper discount, higher rating, more ratings, in stock). Small gaps (under 5% on price, 3 points of discount, 0.1 stars, 10% of ratings) count as level. Price per 100 g uses the pack size in the listing; a few multipacks list one bar&apos;s weight.
+        Green marks where your listing is ahead, red where the other listing is ahead, judged as a shopper would (lower price per 100 g, deeper discount, higher rating, more ratings, in stock). Small gaps (under 5% on price, 3 points of discount, 0.1 stars, 10% of ratings) count as level. Price per 100 g uses the pack size in the listing; a few multipacks list one bar&apos;s weight.
       </span>
     </div>
   );
@@ -313,11 +317,11 @@ export function VersusBoard({ rows, queries, topN }: { rows: ShelfVersus[]; quer
 // ---------------------------------------------------------------------------
 
 export function StockGallery({ rows }: { rows: ShelfStockFlag[] }) {
-  if (!rows.length) return <Card style={{ ...T.small, color: MUTED }}>Every tracked listing in the top results was in stock at capture.</Card>;
+  if (!rows.length) return <Plain style={{ ...T.small, color: MUTED }}>Every tracked listing in the top results was in stock at capture.</Plain>;
   const mine = rows.filter((r) => r.me).length;
   const sorted = [...rows.filter((r) => r.me), ...rows.filter((r) => !r.me)];
   return (
-    <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+    <Plain style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
       <span style={{ ...T.small, color: INK }}>
         <b style={{ fontWeight: 700, color: mine ? BAD : INK }}>{mine} of yours</b>
         <span style={{ color: MUTED }}>
@@ -333,7 +337,7 @@ export function StockGallery({ rows }: { rows: ShelfStockFlag[] }) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={r.image} alt="" width={64} height={64} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "contain", filter: "grayscale(1)", opacity: 0.6 }} />
               ) : null}
-              <span style={{ position: "absolute", top: 2, left: 2, padding: "0 5px", borderRadius: R.pill, background: INK, color: "#FFFFFF", fontSize: 11, fontWeight: 700, ...NUM }}>#{r.rank}</span>
+              <span style={{ position: "absolute", top: 2, left: 2, padding: "0 5px", borderRadius: R.pill, background: INK, color: "#FFFFFF", fontSize: 12, fontWeight: 700, ...NUM }}>#{r.rank}</span>
             </span>
             <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
               <span style={{ display: "flex", alignItems: "center", gap: 6, ...T.small, fontWeight: 600, minWidth: 0 }}>
@@ -352,6 +356,84 @@ export function StockGallery({ rows }: { rows: ShelfStockFlag[] }) {
           </li>
         ))}
       </ul>
-    </Card>
+    </Plain>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Compact: where a rival listing sits above yours, its ratings against yours
+// ---------------------------------------------------------------------------
+
+function ListingCell({ c, lead }: { c: ShelfProductCard; lead: boolean }) {
+  return (
+    <span className="si-vt-cell" style={{ display: "flex", alignItems: "center", gap: SP.s, minWidth: 0 }}>
+      <Photo c={c} size={56} />
+      <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 6, ...T.body, fontWeight: 600, minWidth: 0 }}>
+          <Mark logo={c.logo} name={c.short} size={18} />
+          <span className="si-vt-name" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.short}</span>
+          {c.me ? <YouTag /> : null}
+        </span>
+        <span style={{ ...T.meta, color: MUTED, ...NUM }}>
+          {c.ratingLabel ? (
+            <>
+              {c.ratingLabel},{" "}
+              <b style={{ fontWeight: 700, color: lead ? BAD : INK }}>{c.ratingCountLabel || "no count"}</b>
+            </>
+          ) : (
+            "No ratings shown"
+          )}
+        </span>
+      </span>
+    </span>
+  );
+}
+
+/**
+ * One row per app where a rival listing holds #1 above your best listing:
+ * the two product photos, rank, star rating and ratings count. Red marks the
+ * side with more ratings when it is the rival's.
+ */
+export function VersusTable({ rows: all, queries }: { rows: ShelfVersus[]; queries: string[] }) {
+  const rows = all.filter((r) => r.us && !r.clientIsFirst);
+  const qs = queries.filter((q) => rows.some((r) => r.query === q));
+  const [q, setQ] = useState(qs[0] ?? "");
+  const cur = rows.filter((r) => r.query === q);
+  if (!qs.length) return null;
+  const edge = (v: ShelfVersus) => v.metrics.find((m) => m.k === "Ratings")?.edge;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: SP.m }}>
+        <SegTabs label="Search" value={q} onChange={setQ} options={qs.map((x) => ({ key: x, label: `“${x}”` }))} />
+        <span style={{ ...T.meta, color: MUTED, ...NUM }}>
+          {capFirst(q)}: a rival listing sits above yours on {cur.length} {cur.length === 1 ? "app" : "apps"}
+        </span>
+      </div>
+      <div role="table" aria-label={`${capFirst(q)}: the #1 listing against your best listing, by app`} className="si-vt">
+        <div role="row" className="si-vt-row si-vt-head">
+          <span role="columnheader" style={LABEL}>App</span>
+          <span role="columnheader" style={LABEL}>#1 listing</span>
+          <span role="columnheader" style={LABEL}>Your best listing</span>
+        </div>
+        {cur.map((v) => (
+          <div role="row" key={`${v.query}-${v.k}`} className="si-vt-row">
+            <span role="rowheader" style={{ display: "flex", alignItems: "center", gap: SP.s, ...T.body, fontWeight: 600, minWidth: 0 }}>
+              <PlatformLogo id={v.k} size={20} title="" />
+              {v.label}
+              <span style={{ ...T.meta, fontWeight: 600, color: MUTED, ...NUM }}>you #{v.us!.rank}</span>
+            </span>
+            <span role="cell" style={{ minWidth: 0 }}>
+              <ListingCell c={v.them} lead={edge(v) === "them"} />
+            </span>
+            <span role="cell" style={{ minWidth: 0 }}>
+              <ListingCell c={v.us!} lead={false} />
+            </span>
+          </div>
+        ))}
+      </div>
+      <span style={{ ...T.meta, color: MUTED }}>
+        Red marks a #1 listing with clearly more ratings than yours (10% or more). Ratings as shown on each app at capture.
+      </span>
+    </div>
   );
 }

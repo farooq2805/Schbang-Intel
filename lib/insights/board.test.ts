@@ -197,3 +197,16 @@ test("KPIs name the benchmark honestly and carry a proposed target", () => {
   }
   assert.ok(b.notes.some((n) => /not forecasts/.test(n)));
 });
+
+test("shelf top-3 move counts a listing with no brand field under the brand its title names", () => {
+  const mv = b.moves.find((x) => x.id === "shelf-top3");
+  if (!mv) return;
+  const q = /"([^"]+)"/.exec(mv.title)?.[1];
+  assert.ok(q, mv.title);
+  const holder = mv.proof.leader;
+  const key = (s: string) => s.toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z0-9]/g, "");
+  const nameOf = (r: Dataset["shelf"][number]) => (r.brand_raw ?? "").trim() || r.name.trim().split(/\s+/)[0].replace(/[|,:]+$/, "");
+  const apps = new Set(ds.shelf.filter((r) => r.query === q && r.rank <= 3 && !r.brand_id && key(nameOf(r)) === key(holder)).map((r) => r.platform));
+  const slices = new Set(ds.shelf.map((r) => r.platform)).size;
+  assert.equal(mv.proof.them, `${apps.size} of ${slices}`);
+});

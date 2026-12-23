@@ -6,7 +6,7 @@
  * primary colour. Brand logos for tracked brands, a neutral initial for
  * untracked ones; product photos live in ./cards.tsx (local copies only).
  */
-import { useState } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type {
   BrandSeries,
   ShelfChannelKey,
@@ -26,7 +26,6 @@ import {
   BAD_BG,
   BORDER,
   BrandLogo,
-  Card,
   INK,
   LABEL,
   MUTED,
@@ -35,10 +34,10 @@ import {
   SP,
   SUBTLE,
   SegTabs,
-  T,
   useTheme,
   ScrollTable,
 } from "../ui";
+import { T } from "./type";
 
 export const SHELF_CSS = `
 .si-sh-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px;align-items:start}
@@ -53,6 +52,14 @@ export const SHELF_CSS = `
 @media (max-width:1000px){.si-sh-hero{grid-template-columns:minmax(0,1fr)}.si-sh-two{grid-template-columns:minmax(0,1fr)}.si-sh-moves{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){.si-sh-bar .si-sh-you,.si-sh-price .si-sh-you,.si-sh-mx .si-sh-you{display:none !important}.si-sh-price{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px}.si-sh-prow{grid-column:1 / -1;flex-direction:row !important;gap:8px !important;align-items:center;margin-top:8px}.si-sh-bar{grid-template-columns:96px minmax(0,1fr) 44px;gap:8px}.si-sh-f3{grid-template-columns:84px repeat(var(--cols),minmax(140px,1fr));min-width:calc(84px + var(--cols) * 148px)}.si-sh-mx{grid-template-columns:104px repeat(var(--cols),minmax(64px,1fr)) 48px;min-width:calc(152px + var(--cols) * 70px)}.si-sh-hide-sm{display:none !important}}
 `;
+
+/**
+ * A bare block. These charts sit inside an evidence card or the More detail
+ * panel, so they carry no card of their own (one card, no card in a card).
+ */
+export function Plain({ children, style }: { children?: ReactNode; style?: CSSProperties }) {
+  return <div style={{ minWidth: 0, ...style }}>{children}</div>;
+}
 
 const capFirst = (x: string) => (x ? x[0].toUpperCase() + x.slice(1) : x);
 
@@ -73,7 +80,7 @@ export function Mark({ logo, name, size = 20 }: { logo: string; name: string; si
   return (
     <span
       aria-hidden="true"
-      style={{ width: size, height: size, borderRadius: "50%", background: "#EDEBE6", color: MUTED, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: Math.max(9, size * 0.45), fontWeight: 700, flex: "none", border: `1px solid ${BORDER}` }}
+      style={{ width: size, height: size, borderRadius: "50%", background: "#EDEBE6", color: MUTED, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, flex: "none", border: `1px solid ${BORDER}` }}
     >
       {name.slice(0, 1).toUpperCase()}
     </span>
@@ -104,13 +111,13 @@ function BrandName({ s, bold }: { s: BrandSeries; bold?: boolean }) {
 // Share of shelf: stacked bars per platform or per search
 // ---------------------------------------------------------------------------
 
-export function ShareOfShelf({ s }: { s: ShelfView }) {
-  const [by, setBy] = useState<"platform" | "query">("platform");
+export function ShareOfShelf({ s, initialBy = "platform" }: { s: ShelfView; initialBy?: "platform" | "query" }) {
+  const [by, setBy] = useState<"platform" | "query">(initialBy);
   const fill = useFill();
   const slices: ShelfSlice[] = by === "platform" ? s.byPlatform : s.byQuery;
   const legendBrands = s.brands.filter((b) => b.positions > 0);
   return (
-    <Card style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
+    <Plain style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: SP.m, alignItems: "center", justifyContent: "space-between" }}>
         <SegTabs
           label="Share of shelf by"
@@ -162,7 +169,7 @@ export function ShareOfShelf({ s }: { s: ShelfView }) {
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: 700,
                           overflow: "hidden",
                           whiteSpace: "nowrap",
@@ -175,7 +182,7 @@ export function ShareOfShelf({ s }: { s: ShelfView }) {
                     ))}
                 </span>
                 {sl.topOther ? (
-                  <span style={{ ...T.meta, color: MUTED, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  <span style={{ ...T.meta, color: MUTED, overflowWrap: "anywhere" }}>
                     Top untracked: {sl.topOther.name} {sl.topOther.share}%
                   </span>
                 ) : null}
@@ -187,8 +194,8 @@ export function ShareOfShelf({ s }: { s: ShelfView }) {
           );
         })}
       </div>
-      <span style={{ ...T.meta, color: MUTED }}>Right column: your share of the top {s.topN} results. You are the yellow segment, outlined in ink; grey is brands not tracked here.</span>
-    </Card>
+      <span style={{ ...T.meta, color: MUTED }}>Right column: your share of the top {s.topN} results. You are the segment outlined in ink; grey is brands not tracked here.</span>
+    </Plain>
   );
 }
 
@@ -210,7 +217,6 @@ function SlotChip({ x }: { x: ShelfSlot }) {
         padding: "4px 6px",
         borderRadius: R.s,
         background: bg,
-        borderLeft: x.tracked && !x.me ? `3px solid ${x.color}` : "3px solid transparent",
         ...T.meta,
         color: INK,
         fontWeight: x.me ? 700 : 500,
@@ -227,7 +233,7 @@ function SlotChip({ x }: { x: ShelfSlot }) {
 export function FirstThree({ rows, platforms }: { rows: ShelfFirst3Row[]; platforms: ShelfView["platforms"] }) {
   const cols = platforms.length;
   return (
-    <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+    <Plain style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
       <ScrollTable label="Who owns the top 3 slots, by app and search" minWidth={0}>
         <div className="si-sh-f3" style={{ ["--cols" as string]: cols }}>
           <span />
@@ -242,8 +248,8 @@ export function FirstThree({ rows, platforms }: { rows: ShelfFirst3Row[]; platfo
           ))}
         </div>
       </ScrollTable>
-      <span style={{ ...T.meta, color: MUTED }}>You are yellow. Struck-through slots were out of stock at capture. Untracked brands are named as listed.</span>
-    </Card>
+      <span style={{ ...T.meta, color: MUTED }}>Your slots are filled in your brand colour. Struck-through slots were out of stock at capture. Untracked brands are named as listed.</span>
+    </Plain>
   );
 }
 
@@ -288,7 +294,7 @@ export function PresenceMatrix({ rows, platforms }: { rows: ShelfCoverageRow[]; 
   const max = Math.max(1, ...rows.flatMap((r) => r.cells.map((c) => c.n)));
   const cols = platforms.length;
   return (
-    <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+    <Plain style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
       <ScrollTable label="Brand presence by platform" minWidth={0}>
         <div className="si-sh-mx" style={{ ["--cols" as string]: cols }} role="table" aria-label="Brand presence by platform">
           <span role="columnheader" />
@@ -308,7 +314,7 @@ export function PresenceMatrix({ rows, platforms }: { rows: ShelfCoverageRow[]; 
         </div>
       </ScrollTable>
       <span style={{ ...T.meta, color: MUTED }}>Each cell: best rank, then listings in the top results across the searches. Darker = more listings.</span>
-    </Card>
+    </Plain>
   );
 }
 
@@ -404,8 +410,8 @@ function Dot({ x, color, logo, name, label, me }: { x: number | null; color: str
   );
 }
 
-export function PriceDots({ rows }: { rows: ShelfPriceRow[] }) {
-  const [q, setQ] = useState(rows[0]?.query ?? "");
+export function PriceDots({ rows, initial }: { rows: ShelfPriceRow[]; initial?: string }) {
+  const [q, setQ] = useState((initial && rows.some((x) => x.query === initial) ? initial : rows[0]?.query) ?? "");
   const r = rows.find((x) => x.query === q) ?? rows[0];
   if (!r) return null;
   const lines = [
@@ -413,7 +419,7 @@ export function PriceDots({ rows }: { rows: ShelfPriceRow[] }) {
     { key: "others", s: { brand: "Untracked", short: "Untracked (median)", logo: "", me: false, color: "#9AA5B1" }, p100: r.others.per100g, p100L: r.others.per100gLabel, d: r.others.discount, dL: r.others.discountLabel, n: r.others.listings },
   ];
   return (
-    <Card style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
+    <Plain style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
       <SegTabs label="Search" value={r.query} onChange={setQ} options={rows.map((x) => ({ key: x.query, label: capFirst(x.query) }))} />
       <div className="si-sh-price" role="table" aria-label={`Price per 100 g and discount, ${r.query}`}>
         <span role="columnheader" className="si-sh-hide-sm" style={LABEL}>
@@ -432,7 +438,7 @@ export function PriceDots({ rows }: { rows: ShelfPriceRow[] }) {
         ))}
       </div>
       <span style={{ ...T.meta, color: MUTED }}>Median over listings with a readable pack size. A few multipacks list one bar&apos;s weight, so read prices as a range.</span>
-    </Card>
+    </Plain>
   );
 }
 
@@ -461,7 +467,7 @@ function PriceLine({ l, max, maxD }: { l: { key: string; s: BrandSeries; p100: n
 export function SocialProof({ s }: { s: ShelfView }) {
   const theme = useTheme();
   return (
-    <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+    <Plain style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
       <span style={LABEL}>Most-rated listings in the top results, any brand</span>
       <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: SP.s }}>
         {s.reviewLeaders.map((r, i) => (
@@ -490,7 +496,7 @@ export function SocialProof({ s }: { s: ShelfView }) {
           </li>
         ))}
       </ol>
-    </Card>
+    </Plain>
   );
 }
 
@@ -498,7 +504,7 @@ export function SocialProof({ s }: { s: ShelfView }) {
 export function RatingTotals({ s }: { s: ShelfView }) {
   const fill = useFill();
   return (
-    <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+    <Plain style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
       <span style={LABEL}>Ratings across all listed products, per brand</span>
       <div style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
         {s.socialProof.map((b) => (
@@ -516,7 +522,7 @@ export function RatingTotals({ s }: { s: ShelfView }) {
           </div>
         ))}
       </div>
-    </Card>
+    </Plain>
   );
 }
 
@@ -529,7 +535,7 @@ export function ChannelSplit({ rows }: { rows: ShelfChannelSplit[] }) {
   const max = Math.max(1, ...rows.flatMap((r) => [r.quick, r.ecom]));
   const live = rows.filter((r) => r.quick || r.ecom);
   return (
-    <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+    <Plain style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: SP.l, justifyContent: "space-between" }}>
         <span style={LABEL}>Share of the top results</span>
         <span style={{ display: "flex", gap: SP.m, ...T.meta, color: MUTED }}>
@@ -560,7 +566,7 @@ export function ChannelSplit({ rows }: { rows: ShelfChannelSplit[] }) {
           </span>
         </div>
       ))}
-    </Card>
+    </Plain>
   );
 }
 
@@ -571,11 +577,11 @@ export function ChannelSplit({ rows }: { rows: ShelfChannelSplit[] }) {
 export function StockFlags({ rows }: { rows: ShelfStockFlag[] }) {
   if (!rows.length) {
     return (
-      <Card style={{ ...T.small, color: MUTED }}>Every tracked listing in the top results was in stock at capture.</Card>
+      <Plain style={{ ...T.small, color: MUTED }}>Every tracked listing in the top results was in stock at capture.</Plain>
     );
   }
   return (
-    <Card style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
+    <Plain style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
       <span style={LABEL}>Ranked listings shown out of stock</span>
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: SP.s }}>
         {rows.map((r, i) => (
@@ -598,7 +604,7 @@ export function StockFlags({ rows }: { rows: ShelfStockFlag[] }) {
           </li>
         ))}
       </ul>
-    </Card>
+    </Plain>
   );
 }
 
@@ -609,7 +615,7 @@ export function StockFlags({ rows }: { rows: ShelfStockFlag[] }) {
 export function ShelfRivals({ s }: { s: ShelfView }) {
   const max = Math.max(1, ...s.rivals.map((r) => r.positions));
   return (
-    <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+    <Plain style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
       <span style={LABEL}>Brands you don&apos;t track, by slots held</span>
       {s.rivals.map((r) => (
         <div key={r.name} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 4, alignItems: "center" }}>
@@ -626,6 +632,6 @@ export function ShelfRivals({ s }: { s: ShelfView }) {
           </span>
         </div>
       ))}
-    </Card>
+    </Plain>
   );
 }

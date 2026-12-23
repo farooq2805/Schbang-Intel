@@ -1,43 +1,35 @@
 "use client";
 
 /**
- * Website & business screen (prototype webS): catalogue and homepage tiles
- * (d.web; company financials are deliberately not shown), detected martech, business insights, Meta ad destinations and the
- * Core Web Vitals placeholder (shown only while d.site is empty). The site
- * audit (components/dashboard/site/SiteAudit.tsx, d.site) leads the screen;
- * while it is present the homepage tiles (d.web.site: scripts, images, HTML
- * size) are hidden because the audit covers them with competitor context.
+ * Website (Consider stage), on the screen template: the answer, the
+ * scorecard, what to do (up to 3 actions), the evidence each action rests on,
+ * then everything else closed in More detail. d.screens.web
+ * (lib/insights/screens.ts) decides the answer, KPIs, actions, claim titles,
+ * their order and the More detail list; this file only picks what draws each
+ * block. Company financials are deliberately not shown. Where Meta ads send
+ * people lives on the Ads screen.
  */
-import { DEST_PALETTE, paletteFor, recolourLeg, recolourSegs } from "./Ads";
-import type { StatTile as StatTileView } from "@/lib/model/dashboard";
-import SiteAudit, { SiteStats } from "../site/SiteAudit";
-import { SectionIcon } from "../icons";
+import type { ReactNode } from "react";
+import type { EvidenceView, StatTile as StatTileView } from "@/lib/model/dashboard";
 import type { ScreenProps } from "../types";
-import {
-  BAD,
-  BG,
-  BrandLogo,
-  Card,
-  GOOD,
-  H2,
-  H3,
-  InsightGrid,
-  Legend,
-  MUTED,
-  R,
-  SCREEN,
-  SCREEN_CLASS,
-  SECTION,
-  SP,
-  StackBar,
-  StatGrid,
-  StatTile,
-  T,
-} from "../ui";
-import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
+import { EmptyScreen } from "../kit/EmptyScreen";
+import { Evidence, EvidenceList } from "../kit/Evidence";
+import { KpiRow } from "../kit/KpiRow";
+import { MoreDetail } from "../kit/MoreDetail";
+import { ScreenFrame } from "../kit/ScreenFrame";
+import { WhatToDo } from "../kit/ActionCard";
+import { MoreParts } from "../seo/MorePart";
+import type { SectionIconName } from "../icons";
+import { BAD, BG, GOOD, MUTED, R, SECTION, SP, StatGrid, StatTile, T } from "../ui";
+import AuditTabs from "../site/AuditTabs";
+import { SchemaGrid, TechMatrix } from "../site/Matrices";
+import ShotWall from "../site/ShotWall";
+import { H2HCards, SiteNotes } from "../site/SiteAudit";
+import SpeedPanel from "../site/SpeedPanel";
+import { FixTable, H2HTable, SchemaEvidence, WebEvidenceStyles } from "../site/WebEvidence";
 
 /** Sub-line colours of the light stat tiles (status pair from the shared colour grammar). */
-export function tileSubColor(tone: StatTileView["tone"]): string | undefined {
+function tileSubColor(tone: StatTileView["tone"]): string | undefined {
   if (tone === "good") return GOOD;
   if (tone === "bad") return BAD;
   if (tone === "neutral") return MUTED;
@@ -55,75 +47,92 @@ function Tiles({ tiles }: { tiles: StatTileView[] }) {
   );
 }
 
-export default function WebScreen({ d, open }: ScreenProps) {
+const ICON: Record<string, SectionIconName> = {
+  "web.schema": "schema",
+  "web.first-screen": "attention",
+  "web.h2h": "leader",
+};
+
+export default function WebScreen({ d }: ScreenProps) {
+  const v = d.screens?.web;
+  if (!v || v.empty) return <EmptyScreen stage="consider" title="Website" />;
+  const site = d.site && d.site.empty === false ? d.site : null;
   const web = d.web ?? { catalog: [], site: [], martech: [], domain: "" };
   const domain = web.domain || "the website";
-  const siteReady = d.site?.empty === false;
-  const destMap = paletteFor(d.legD, DEST_PALETTE);
+  const deep = !!site?.deep && !site.deep.empty && site.deep.areas.length > 0;
+
+  const body = (e: EvidenceView): ReactNode => {
+    if (!site) return null;
+    switch (e.id) {
+      case "web.schema":
+        return <SchemaEvidence m={site.schema} />;
+      case "web.first-screen":
+        return site.shots.length ? <ShotWall site={site} bare /> : null;
+      case "web.h2h":
+        return <H2HTable rows={site.h2h} />;
+      default:
+        return null;
+    }
+  };
+
+  // The fixes already on the screen as actions are not repeated in the table.
+  const onScreen = new Set(v.actions.map((a) => a.title));
+  const otherFixes = site ? site.fixes.filter((f) => !onScreen.has(f.title)) : [];
+
+  // More detail: each name screens.ts lists, with the part that renders it; a name with no part is left out.
+  const parts: Record<string, ReactNode> = {
+    "Head to head, front by front": site?.h2h.length ? <H2HCards rows={site.h2h} /> : null,
+    "The other website fixes": otherFixes.length ? <FixTable fixes={otherFixes} /> : null,
+    "SEO audit in four parts: schema, technical, on-page, off-page": deep && site ? <AuditTabs deep={site.deep} /> : null,
+    "Technical SEO checks":
+      !deep && site && (site.checks.rows.length || site.schema.rows.length) ? (
+        <>
+          <TechMatrix m={site.checks} />
+          <SchemaGrid m={site.schema} />
+        </>
+      ) : null,
+    "Loading speed and Core Web Vitals": site?.scorecards.length ? <SpeedPanel site={site} /> : null,
+    Catalogue: web.catalog.length ? (
+      <section style={SECTION} aria-label="Catalogue">
+        <Tiles tiles={web.catalog} />
+        {web.domain ? <span style={{ ...T.meta, color: MUTED }}>Source: {web.domain}, {d.client.asOfLabel}.</span> : null}
+        {!site && web.site.length ? <Tiles tiles={web.site} /> : null}
+      </section>
+    ) : null,
+    "Tools detected on the site": web.martech.length ? (
+      <section style={SECTION} aria-label={`Tools detected on ${domain}`}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(170px, calc(50% - 8px)), 1fr))", gap: SP.m }}>
+          {web.martech.map((m) => (
+            <div key={m.name} style={{ background: BG, borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
+              <span style={T.title}>{m.name}</span>
+              <span style={{ ...T.meta, color: MUTED }}>{m.role}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+    ) : null,
+    "How the scores are made": site ? <SiteNotes site={site} /> : null,
+  };
+  const more = v.more.filter((n) => parts[n]);
+
   return (
-    <div className={SCREEN_CLASS} style={SCREEN}>
-      <TabVerdict d={d} tab="web">{siteReady && d.site && d.tabs?.web ? <SiteStats site={d.site} /> : null}</TabVerdict>
-      <SiteAudit d={d} open={open} />
-      {web.catalog.length ? (
-        <section style={SECTION}>
-          {siteReady ? <H2 title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><SectionIcon name="store" size={24} />Catalogue</span>} sub="Range on the brand's own store" /> : null}
-          <Tiles tiles={web.catalog} />
-          {web.domain ? (
-            <span style={{ ...T.meta, color: MUTED }}>
-              Source: {web.domain}, {d.client.asOfLabel}.
-            </span>
-          ) : null}
-        </section>
-      ) : null}
-      {web.site.length && !siteReady ? (
-        <section style={SECTION}>
-          <Tiles tiles={web.site} />
-          {web.domain ? (
-            <span style={{ ...T.meta, color: MUTED }}>
-              Source: {web.domain} homepage, data as of {d.client.asOfLabel}
-            </span>
-          ) : null}
-        </section>
-      ) : null}
-      {web.martech.length ? (
-        <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
-          <H3 style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><SectionIcon name="layers" size={20} />Martech stack detected on {domain}</H3>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(170px, calc(50% - 8px)), 1fr))", gap: SP.m }}>
-            {web.martech.map((m) => (
-              <div key={m.name} style={{ background: BG, borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
-                <span style={T.title}>{m.name}</span>
-                <span style={{ ...T.meta, color: MUTED }}>{m.role}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      ) : null}
-      {d.webIns.length ? (
-        <section style={SECTION}>
-          <H2 title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><SectionIcon name="idea" size={24} />What the website data says</span>} sub="Joining the website, its tools and where ad money sends people" />
-          <InsightGrid items={d.webIns} />
-        </section>
-      ) : null}
-      <Card style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
-        <H2 title={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><SectionIcon name="ads" size={24} />Where Meta ads send people</span>} sub="Share of sampled ads by destination, vs competitors" />
-        <Legend items={recolourLeg(d.legD, destMap)} />
-        {d.metaRows.map((r) => (
-          <div key={r.short} style={{ display: "flex", alignItems: "center", gap: SP.m, ...T.small }}>
-            <BrandLogo src={r.logo} size={28} style={{ border: "none" }} />
-            <span style={{ width: 112, flex: "none", fontWeight: 600 }}>{r.short}</span>
-            <StackBar segs={recolourSegs(r.dest, destMap)} h={16} />
-          </div>
-        ))}
-      </Card>
-      {siteReady ? null : (
-        <Card style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
-          <H3>Core Web Vitals</H3>
-          <span style={{ ...T.body, color: MUTED }}>
-            Adds Google PageSpeed scores once a Google API key is connected. Keyword positions are on the SEO &amp; search screen.
-          </span>
-        </Card>
-      )}
-      <TabMoves d={d} tab="web" />
-    </div>
+    <ScreenFrame stage={v.stage} title={v.title} answer={v.answer} source={v.source}>
+      <WebEvidenceStyles />
+      <KpiRow kpis={v.kpis} clientShort={d.client?.short || d.client?.name || ""} />
+      <WhatToDo actions={v.actions} />
+      <EvidenceList>
+        {v.evidence.map((e) => {
+          const node = body(e);
+          return node ? (
+            <Evidence key={e.id} ev={e} icon={ICON[e.id] ?? "web"}>
+              {node}
+            </Evidence>
+          ) : null;
+        })}
+        <MoreDetail items={more} id="web-more">
+          <MoreParts names={more} parts={parts} />
+        </MoreDetail>
+      </EvidenceList>
+    </ScreenFrame>
   );
 }

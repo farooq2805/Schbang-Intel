@@ -8,8 +8,9 @@
  */
 import { useId, useState, type CSSProperties } from "react";
 import type { AiAnswerBlock, AiAnswerCard, AiAnswerPart, AiDeepView, Dashboard } from "@/lib/model/dashboard";
-import { BAD, BAD_BG, BG, BORDER, BORDER_STRONG, CARD, Chips, GOOD, GOOD_BG, INK, LABEL, MUTED, R, SP, T, brandHue, sx, useTheme } from "../ui";
-import { BrandMark, IconTile, PlatformLogo, SectionIcon, useBrand } from "../icons";
+import { BAD, BAD_BG, BG, BORDER, BORDER_STRONG, Chips, GOOD, GOOD_BG, INK, LABEL, MUTED, R, SP, brandHue, useTheme } from "../ui";
+import { BrandMark, PlatformLogo, SectionIcon, useBrand } from "../icons";
+import { T } from "./type";
 
 export type QSel = "missing" | "all" | `q${number}`;
 
@@ -126,7 +127,7 @@ function AnswerCard({
   return (
     <article
       aria-label={`${a.engineLabel} answer`}
-      style={sx(CARD, { borderRadius: R.l, display: "flex", flexDirection: "column", minWidth: 0, overflow: "hidden", border: `1px solid ${a.named ? BORDER : "#F3C9C5"}` })}
+      style={{ background: "#FFFFFF", borderRadius: R.s, display: "flex", flexDirection: "column", minWidth: 0, overflow: "hidden", border: `1px solid ${a.named ? BORDER : "#F3C9C5"}` }}
     >
       <header style={{ display: "flex", alignItems: "center", gap: SP.s, padding: `${SP.m}px ${SP.l}px`, borderBottom: `1px solid ${BORDER}`, background: "#FCFCFB", flexWrap: "wrap" }}>
         <PlatformLogo id={a.engine} size={20} title="" />
@@ -213,23 +214,15 @@ export function AnswerTranscripts({
   const total = qs.reduce((n, q) => n + shown(q.i).length, 0);
 
   return (
-    <section id="ai-answers" aria-labelledby="ai-answers-h" style={{ display: "flex", flexDirection: "column", gap: SP.l, scrollMarginTop: 72 }}>
-      <div style={{ display: "flex", gap: SP.m, alignItems: "flex-start" }}>
-        <IconTile name="chat" size={40} />
-        <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
-          <h2 id="ai-answers-h" style={{ margin: 0, ...T.h2 }}>See the answers</h2>
-          <span style={{ ...T.small, color: MUTED }}>
-            What each AI told a shopper, word for word. Captured {deep.captured}.
-          </span>
-        </div>
-      </div>
-
+    <div id="ai-answers" tabIndex={-1} style={{ display: "flex", flexDirection: "column", gap: SP.l, scrollMarginTop: 72 }}>
       <div role="note" style={{ display: "flex", gap: SP.s, alignItems: "center", ...T.meta, color: MUTED }}>
         <SectionIcon name="info" size={14} />
-        <span>Captured answer text, shown in Schbang’s layout (not a screenshot). Links are reduced to their text.</span>
+        <span>
+          What each AI told a shopper, captured {deep.captured}. Rebuilt from captured text, not a screenshot. Links are reduced to their text.
+        </span>
       </div>
 
-      <div style={sx(CARD, { borderRadius: R.l, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.m })}>
+      <div style={{ background: BG, borderRadius: R.s, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.m }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: SP.m, alignItems: "center" }}>
           <label style={{ display: "flex", flexDirection: "column", gap: SP.xs, minWidth: "min(360px, 100%)", flex: "1 1 360px" }}>
             <span style={LABEL}>Question</span>
@@ -279,7 +272,9 @@ export function AnswerTranscripts({
               </span>
             );
           })}
-          <span style={{ color: MUTED }}>· {total} answer{total === 1 ? "" : "s"} shown</span>
+          <span style={{ color: MUTED }}>
+            {total} answer{total === 1 ? "" : "s"} shown
+          </span>
         </div>
       </div>
 
@@ -304,6 +299,6 @@ export function AnswerTranscripts({
         );
       })}
       {!total ? <span style={{ ...T.small, color: MUTED }}>No captured answers match these filters.</span> : null}
-    </section>
+    </div>
   );
 }

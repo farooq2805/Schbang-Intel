@@ -1,213 +1,140 @@
 "use client";
 
 /**
- * E-com & quick commerce screen: the digital shelf (d.shelf). Physical
- * availability online (Ehrenberg-Bass): who holds the first search results on
- * the quick-commerce apps and marketplaces, at what price per 100 g, with how
- * much social proof, and what Schbang would do about it. Read from ShelfView
- * only; the client is the `me` series.
+ * E-com & quick commerce (Buy stage). The screen template from
+ * docs/redesign/system-spec.md section 3: the answer, the scorecard, what to
+ * do (at most 3 actions), the evidence each action rests on, then one closed
+ * "More detail". Words and order come from d.screens.shelf (lib/insights/
+ * screens.ts); the charts read d.shelf. The client is the `me` series.
  */
 import type { ReactNode } from "react";
-import type { ShelfView } from "@/lib/model/dashboard";
-import { MoveCard } from "../kit";
-import { PlatformLogo, SectionIcon, type SectionIconName } from "../icons";
-import { CARDS_CSS, SeeFirst, StockGallery, VersusBoard } from "../shelf/cards";
-import { VerdictPanel } from "../verdict/TabVerdict";
-import {
-  ChannelSplit,
-  FirstThree,
-  PresenceMatrix,
-  PriceDots,
-  RatingTotals,
-  SHELF_CSS,
-  ShareOfShelf,
-  ShelfRivals,
-  SocialProof,
-} from "../shelf/charts";
+import { SCREEN_TITLES, type EvidenceView, type ShelfView } from "@/lib/model/dashboard";
+import type { SectionIconName } from "../icons";
+import { EmptyScreen } from "../kit/EmptyScreen";
+import { Evidence, EvidenceList } from "../kit/Evidence";
+import { KpiRow } from "../kit/KpiRow";
+import { MoreDetail } from "../kit/MoreDetail";
+import { ScreenFrame } from "../kit/ScreenFrame";
+import { WhatToDo } from "../kit/ActionCard";
+import { CARDS_CSS, SeeFirst, StockGallery, VersusBoard, VersusTable } from "../shelf/cards";
+import { ChannelSplit, FirstThree, PresenceMatrix, PriceDots, RatingTotals, SHELF_CSS, ShareOfShelf, ShelfRivals, SocialProof } from "../shelf/charts";
 import type { ScreenProps } from "../types";
-import {
-  Card,
-  InsightGrid,
-  LABEL,
-  MUTED_ON_DARK,
-  MUTED,
-  R,
-  SCREEN,
-  SCREEN_CLASS,
-  SECTION,
-  SP,
-  SectionHead,
-  StatTile,
-  T,
-} from "../ui";
+
+/** The tab buttons in ui.tsx are 13 px; on a stage screen they take the body size (4 sizes per screen). */
+const SCREEN_CSS = `
+.si-scr-shelf .si-seg{font-size:var(--fs-body) !important;line-height:var(--lh-body) !important}
+.si-scr-shelf .si-more-sec{display:flex;flex-direction:column;gap:var(--sp-4)}
+.si-scr-shelf .si-more-sec + .si-more-sec{padding-top:var(--gap-blocks);border-top:1px solid var(--border)}
+.si-scr-shelf .si-more-sec h3{margin:0}
+`;
+
+const ICON: Record<string, SectionIconName> = {
+  "shelf.stock": "alert",
+  "shelf.by-search": "shelf",
+  "shelf.ratings": "rating",
+  "shelf.price": "price",
+};
+
+/** The search the client is strongest on (the price insight is about it). */
+function strongQuery(s: ShelfView): string | undefined {
+  return [...s.byQuery].sort((a, b) => b.clientShare - a.clientShare)[0]?.k;
+}
+
+function body(e: EvidenceView, s: ShelfView): ReactNode {
+  switch (e.id) {
+    case "shelf.stock":
+      return <StockGallery rows={s.stock} />;
+    case "shelf.by-search":
+      return <ShareOfShelf s={s} initialBy="query" />;
+    case "shelf.ratings":
+      return s.versus?.length ? <VersusTable rows={s.versus} queries={s.queries} /> : <SocialProof s={s} />;
+    case "shelf.price":
+      return <PriceDots rows={s.price} initial={strongQuery(s)} />;
+    default:
+      return null;
+  }
+}
+
+function MoreSec({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="si-more-sec" aria-label={title}>
+      <h3 className="si-t-title">{title}</h3>
+      {children}
+    </section>
+  );
+}
 
 export default function ShelfScreen({ d }: ScreenProps) {
+  const v = d.screens?.shelf;
   const s = d.shelf;
-  if (!s || s.empty) {
-    return (
-      <div className={SCREEN_CLASS} style={SCREEN}>
-        <Card style={{ ...T.body, color: MUTED }}>
-          The e-commerce and quick-commerce shelf for this client is being captured by your Schbang team.
-        </Card>
-      </div>
-    );
-  }
-  const seeFirst = s.seeFirst ?? [];
-  const versus = s.versus ?? [];
+  if (!v || v.empty || !s || s.empty) return <EmptyScreen stage="buy" title={SCREEN_TITLES.shelf} />;
+  const has = (name: string) => v.more.includes(name);
+  const clientShort = d.client?.short || d.client?.name || "";
   return (
-    <div className={SCREEN_CLASS} style={SCREEN}>
-      <style>{SHELF_CSS + CARDS_CSS}</style>
-      <Hero s={s} d={d} />
-
-      {seeFirst.length ? (
-        <section style={SECTION} aria-labelledby="sh-see">
-          <SectionHead
-            title={<Title id="sh-see" icon="attention">What shoppers see first</Title>}
-            sub={`The top 3 products when a shopper searches each app from ${s.capturedLabel.split(":")[0]}`}
-          />
-          <SeeFirst rows={seeFirst} topN={s.topN} />
-        </section>
-      ) : null}
-
-      {versus.length ? (
-        <section style={SECTION} aria-labelledby="sh-vs">
-          <SectionHead
-            title={<Title id="sh-vs" icon="target">Your listing vs the #1 listing</Title>}
-            sub="Your best-ranked product on each app against the product that holds #1. Where you hold #1, against the listing chasing you."
-          />
-          <VersusBoard rows={versus} queries={s.queries} topN={s.topN} />
-        </section>
-      ) : null}
-
-      <section style={SECTION} aria-labelledby="sh-share">
-        <SectionHead title={<Title id="sh-share" icon="chart">Share of shelf</Title>} sub={`Who fills the top ${s.topN} results when a shopper searches the category`} />
-        <ShareOfShelf s={s} />
-      </section>
-
-      <section style={SECTION} aria-labelledby="sh-first3">
-        <SectionHead title={<Title id="sh-first3" icon="rank">Who owns the top 3 slots</Title>} sub="All three searches at a glance, per app" />
-        <FirstThree rows={s.first3} platforms={s.platforms} />
-      </section>
-
-      <section style={SECTION} aria-labelledby="sh-mx">
-        <SectionHead title={<Title id="sh-mx" icon="store">Presence by platform</Title>} sub="Best rank and listings per brand, all searches. Not seen means not in the results captured, not that the brand is absent from the app." />
-        <PresenceMatrix rows={s.coverage} platforms={s.platforms} />
-      </section>
-
-      <div className="si-sh-two">
-        <section style={SECTION} aria-labelledby="sh-split">
-          <SectionHead title={<Title id="sh-split" icon="delivery">Quick commerce vs e-commerce</Title>} sub="10-minute apps against next-day marketplaces" />
-          <ChannelSplit rows={s.split} />
-        </section>
-        <section style={SECTION} aria-labelledby="sh-rivals">
-          <SectionHead title={<Title id="sh-rivals" icon="attack">The shelf rivals you don&apos;t track</Title>} sub="Category incumbents holding the slots" />
-          <ShelfRivals s={s} />
-        </section>
-      </div>
-
-      <section style={SECTION} aria-labelledby="sh-price">
-        <SectionHead title={<Title id="sh-price" icon="price">Price per 100 g and discount depth</Title>} sub="What a shopper pays for the same grams, and how much is discount" />
-        <PriceDots rows={s.price} />
-      </section>
-
-      <section style={SECTION} aria-labelledby="sh-proof">
-        <SectionHead title={<Title id="sh-proof" icon="rating">Social proof</Title>} sub="Ratings count is what a shopper reads next to rank" />
-        <div className="si-sh-two">
-          <SocialProof s={s} />
-          <RatingTotals s={s} />
-        </div>
-      </section>
-
-      <section style={SECTION} aria-labelledby="sh-stock">
-        <SectionHead title={<Title id="sh-stock" icon="alert">Ranked but out of stock</Title>} sub="A ranked listing nobody can buy sends the order to the next slot" />
-        <StockGallery rows={s.stock} />
-      </section>
-
-      {s.insights.length ? (
-        <section style={SECTION} aria-labelledby="sh-ins">
-          <SectionHead title={<Title id="sh-ins" icon="idea">What the shelf says</Title>} />
-          <InsightGrid items={s.insights} />
-        </section>
-      ) : null}
-
-      {s.moves.length ? (
-        <section id="sh-moves-wrap" style={{ ...SECTION, scrollMarginTop: 80 }} aria-labelledby="sh-moves">
-          <SectionHead title={<Title id="sh-moves" icon="move">Moves</Title>} sub="The gap, the step, the number it should move. Impact and effort are Schbang's judgement." />
-          <div className="si-sh-moves">
-            {s.moves.map((m, i) => (
-              <MoveCard
-                key={m.id}
-                n={i + 1}
-                title={m.title}
-                team={[m.team, ...(m.alsoTeams ?? [])].join(" + ")}
-                time={m.timeToImpact}
-                proof={m.proof}
-                gap={m.gap}
-                do={m.do}
-                outcome={m.outcome}
-                impact={m.impact}
-                effort={m.effort}
-                impactBasis={m.impactBasis}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      <Card pad={16} style={{ display: "flex", flexDirection: "column", gap: SP.xs, background: "#FAFAF8" }}>
-        <span style={{ ...LABEL, display: "flex", alignItems: "center", gap: 6 }}>
-          <SectionIcon name="info" size={14} />
-          How to read this
-        </span>
-        <ul style={{ margin: 0, paddingLeft: 18, ...T.meta, color: MUTED, display: "flex", flexDirection: "column", gap: 2 }}>
-          {s.notes.map((n, i) => (
-            <li key={i}>{n}</li>
+    <div className="si-scr-shelf">
+      <style>{SHELF_CSS + CARDS_CSS + SCREEN_CSS}</style>
+      <ScreenFrame stage={v.stage} title={v.title} answer={v.answer} source={v.source}>
+        <KpiRow kpis={v.kpis} clientShort={clientShort} />
+        <WhatToDo actions={v.actions} />
+        <EvidenceList>
+          {v.evidence.map((e) => (
+            <Evidence key={e.id} ev={e} icon={ICON[e.id] ?? "chart"}>
+              {body(e, s)}
+            </Evidence>
           ))}
-          <li>Product photos are copies saved at capture from each listing, shown at small size for reference.</li>
-        </ul>
-        {s.source ? <span style={{ ...T.meta, color: MUTED }}>Source: {s.source}</span> : null}
-      </Card>
+          <MoreDetail items={v.more}>
+          {has("What shoppers see first") && s.seeFirst?.length ? (
+            <MoreSec title="What shoppers see first">
+              <SeeFirst rows={s.seeFirst} topN={s.topN} />
+            </MoreSec>
+          ) : null}
+          {has("Who owns the top 3 slots") && s.first3.length ? (
+            <MoreSec title="Who owns the top 3 slots">
+              <FirstThree rows={s.first3} platforms={s.platforms} />
+            </MoreSec>
+          ) : null}
+          {has("Most-rated listings and ratings by brand") ? (
+            <MoreSec title="Most-rated listings and ratings by brand">
+              <div className="si-sh-two">
+                <SocialProof s={s} />
+                <RatingTotals s={s} />
+              </div>
+            </MoreSec>
+          ) : null}
+          {has("Your listing vs the #1 listing, every app") && s.versus?.length ? (
+            <MoreSec title="Your listing vs the #1 listing, every app">
+              <VersusBoard rows={s.versus} queries={s.queries} topN={s.topN} />
+            </MoreSec>
+          ) : null}
+          {has("Presence by platform") ? (
+            <MoreSec title="Presence by platform">
+              <span className="si-t-meta si-muted">Best rank and listings per brand, all searches. Not seen means not in the results captured, not absent from the app.</span>
+              <PresenceMatrix rows={s.coverage} platforms={s.platforms} />
+            </MoreSec>
+          ) : null}
+          {has("Quick commerce vs e-commerce") ? (
+            <MoreSec title="Quick commerce vs e-commerce">
+              <ChannelSplit rows={s.split} />
+            </MoreSec>
+          ) : null}
+          {has("The shelf rivals you don't track") ? (
+            <MoreSec title="The shelf rivals you don't track">
+              <ShelfRivals s={s} />
+            </MoreSec>
+          ) : null}
+          {has("How to read the shelf data") ? (
+            <MoreSec title="How to read the shelf data">
+              <ul className="si-t-meta si-muted" style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 4 }}>
+                {s.notes.map((n, i) => (
+                  <li key={i}>{n}</li>
+                ))}
+                <li>Product photos are copies saved at capture from each listing, shown at small size for reference.</li>
+              </ul>
+            </MoreSec>
+          ) : null}
+          </MoreDetail>
+        </EvidenceList>
+      </ScreenFrame>
     </div>
-  );
-}
-
-function Title({ id, icon, children }: { id: string; icon: SectionIconName; children: ReactNode }) {
-  return (
-    <span id={id} style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}>
-      <SectionIcon name={icon} size={20} />
-      {children}
-    </span>
-  );
-}
-
-function Hero({ s, d }: { s: ShelfView; d: ScreenProps["d"] }) {
-  const tv = d.tabs?.shelf;
-  return (
-    <VerdictPanel
-      headline={tv?.headline || s.headline.title}
-      sub={tv ? tv.sub : s.headline.body}
-      tone={tv?.tone}
-      meta={s.capturedLabel}
-      moves={s.moves.length}
-      movesHref="#sh-moves"
-    >
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${SP.s}px ${SP.m}px` }}>
-        <span style={{ ...T.meta, color: MUTED_ON_DARK }}>Apps checked</span>
-        {s.platforms.map((p) => (
-          <span key={p.k} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px 4px 4px", borderRadius: R.pill, background: "rgba(255,255,255,0.08)", color: "#FFFFFF", ...T.meta, fontWeight: 600 }}>
-            <PlatformLogo id={p.k} size={20} title="" />
-            {p.label}
-            <span style={{ color: MUTED_ON_DARK, fontWeight: 500 }}>{p.channel === "quick" ? "quick" : "e-com"}</span>
-          </span>
-        ))}
-      </div>
-      {s.tiles.length ? (
-        <div className="si-tiles" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, calc(50% - 8px)), 1fr))", gap: SP.m }}>
-          {s.tiles.map((t) => (
-            <StatTile key={t.label} dark label={t.label} value={t.value} sub={t.sub} tone={t.tone === "neutral" ? undefined : t.tone} />
-          ))}
-        </div>
-      ) : null}
-    </VerdictPanel>
   );
 }

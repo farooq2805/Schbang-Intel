@@ -1,15 +1,14 @@
 "use client";
 
 /**
- * Keyword search volume (top of the SEO screen): Google Keyword Planner
- * monthly searches per keyword, demand by cluster, branded search demand per
- * brand, opportunities, and a labelled AI-assistant scenario. Reads
- * Dashboard.kw (lib/insights/keywords.ts).
+ * Keyword search volume for the SEO screen's More detail: Google Keyword
+ * Planner monthly searches per keyword, demand by cluster and branded search
+ * demand per brand. Reads Dashboard.kw (lib/insights/keywords.ts).
  */
 import { useMemo, useState } from "react";
 import type { KeywordRowView, KeywordView } from "@/lib/model/dashboard";
 import type { ScreenProps } from "../types";
-import { ActionCard, YouTag } from "../kit";
+import { YouTag } from "../kit";
 import {
   BG,
   BORDER,
@@ -17,10 +16,8 @@ import {
   Button,
   Card,
   Chips,
-  GOOD,
   GRID_GAP,
   INK,
-  InsightGrid,
   LABEL,
   Live,
   MUTED,
@@ -40,57 +37,8 @@ type Filter = "seed" | "category" | "trend" | "brand" | "all";
 const TWO: React.CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(420px, 100%), 1fr))", gap: GRID_GAP };
 const PANEL: React.CSSProperties = { display: "flex", flexDirection: "column", gap: SP.l, minWidth: 0 };
 
-function fmt(v: number): string {
-  if (v >= 1e6) return `${(v / 1e6).toFixed(1).replace(/\.0$/, "")}M`;
-  if (v >= 1e5) return `${Math.round(v / 1e3)}K`;
-  if (v >= 1e3) return `${(v / 1e3).toFixed(1).replace(/\.0$/, "")}K`;
-  return String(Math.round(v));
-}
 
 // ---------------------------------------------------------------------------
-
-function Hero({ kw, clientShort }: { kw: KeywordView; clientShort: string }) {
-  const theme = useTheme();
-  const tracked = kw.rows.filter((r) => r.serpTracked && r.group === "seed");
-  const won = tracked.filter((r) => r.clientTop3);
-  const wonVol = won.reduce((a, r) => a + (r.volume ?? 0), 0);
-  const trackedVol = tracked.reduce((a, r) => a + (r.volume ?? 0), 0);
-  const wonPct = trackedVol ? Math.round((wonVol / trackedVol) * 100) : 0;
-  const lostVol = trackedVol - wonVol;
-  return (
-    <Card style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))", gap: SP.xl, alignItems: "center" }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: SP.s, minWidth: 0 }}>
-        <span style={LABEL}>People searching Google every month</span>
-        <span style={{ fontSize: "clamp(48px, 8vw, 72px)", lineHeight: 1, fontWeight: 700, letterSpacing: "-0.03em", ...NUM }}>{kw.total.volumeLabel}</span>
-        <span style={{ ...T.small, color: MUTED }}>
-          across {kw.total.keywords} category keywords; {kw.seedTotal.volumeLabel} on the {kw.seedTotal.keywords} main keywords
-        </span>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: SP.m, minWidth: 0 }}>
-        <span style={{ ...T.title }}>
-          {clientShort} is top 3 on {won.length} of {tracked.length} main keywords
-        </span>
-        <div
-          role="img"
-          aria-label={`${clientShort} holds top 3 on ${wonPct}% of main-keyword searches`}
-          style={{ display: "flex", height: 28, borderRadius: R.s, overflow: "hidden", background: "#F2F2F2" }}
-        >
-          <span style={{ width: `${wonPct}%`, background: theme.primary, minWidth: wonPct ? 4 : 0 }} />
-          <span style={{ flex: 1, background: "#EDEBE6" }} />
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: SP.s, ...T.meta }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}>
-            <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: theme.primary, border: `1px solid ${BORDER}` }} />
-            <b style={NUM}>{fmt(wonVol)}</b> searches where {clientShort} is top 3
-          </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: SP.s, color: "#B42318", fontWeight: 600 }}>
-            <b style={NUM}>{fmt(lostVol)}</b> go to others
-          </span>
-        </div>
-      </div>
-    </Card>
-  );
-}
 
 function Clusters({ kw }: { kw: KeywordView }) {
   const theme = useTheme();
@@ -354,166 +302,44 @@ function Row({ r, max, logos, accent }: { r: KeywordRowView; max: number; logos:
 
 // ---------------------------------------------------------------------------
 
-function Opportunities({ kw, logos }: { kw: KeywordView; logos: Map<string, string> }) {
-  const [open, setOpen] = useState<number | null>(0);
-  const [more, setMore] = useState(false);
-  if (!kw.opportunities.length) return null;
-  const list = more ? kw.opportunities : kw.opportunities.slice(0, 5);
-  const max = Math.max(1, ...kw.opportunities.map((o) => o.volume));
-  return (
-    <Card style={PANEL}>
-      <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
-        <h3 style={{ ...T.title, margin: 0 }}>Big searches you are missing</h3>
-        <span style={{ ...T.meta, color: MUTED }}>High-volume keywords where you are not top 3. Tap one for the move.</span>
-      </div>
-      <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: SP.s }}>
-        {list.map((o, i) => {
-          const isOpen = open === i;
-          const logo = o.leader ? logos.get(o.leader) : undefined;
-          return (
-            <li key={o.keyword} style={{ border: `1px solid ${BORDER}`, borderRadius: R.m, overflow: "hidden" }}>
-              <button
-                type="button"
-                className="si-row"
-                aria-expanded={isOpen}
-                onClick={() => setOpen(isOpen ? null : i)}
-                style={{ all: "unset", cursor: "pointer", display: "flex", flexDirection: "column", gap: 6, padding: SP.m, width: "100%", boxSizing: "border-box" }}
-              >
-                <span style={{ display: "flex", alignItems: "center", gap: SP.s, flexWrap: "wrap" }}>
-                  <span style={{ ...T.small, fontWeight: 700 }}>{o.keyword}</span>
-                  <IntentChip intent={o.intent} />
-                  <span style={{ flex: 1 }} />
-                  <span style={{ ...T.title, ...NUM }}>{o.volumeLabel}</span>
-                </span>
-                <span style={{ display: "block", height: 6, borderRadius: 3, background: "#F2F2F2", overflow: "hidden" }}>
-                  <span style={{ display: "block", height: 6, width: `${Math.round((o.volume / max) * 100)}%`, background: "#B42318", borderRadius: 3 }} />
-                </span>
-                <span style={{ display: "flex", alignItems: "center", gap: SP.s, ...T.meta, color: MUTED, flexWrap: "wrap" }}>
-                  #1: {logo ? <BrandLogo src={logo} size={16} alt="" /> : null}
-                  <b style={{ color: INK }}>{o.leader ?? "n/a"}</b>
-                  <span aria-hidden="true">·</span>
-                  You: <b style={{ color: "#B42318" }}>{o.clientRank ? `#${o.clientRank}` : "not on page 1"}</b>
-                </span>
-              </button>
-              {isOpen ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: SP.xs, padding: `0 ${SP.m}px ${SP.m}px` }}>
-                  <div style={{ background: BG, borderRadius: R.s, padding: `${SP.s}px ${SP.m}px` }}>
-                    <span style={{ ...LABEL, display: "block" }}>Do</span>
-                    <span style={T.small}>{o.do}</span>
-                  </div>
-                  <div style={{ background: "#E8F7EE", borderRadius: R.s, padding: `${SP.s}px ${SP.m}px` }}>
-                    <span style={{ ...LABEL, color: GOOD, display: "block" }}>Outcome</span>
-                    <span style={{ ...T.small, color: "#0B3D19" }}>{o.outcome}</span>
-                  </div>
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ol>
-      {kw.opportunities.length > 5 ? (
-        <div>
-          <Button light onClick={() => setMore(!more)} ariaExpanded={more}>
-            {more ? "Show top 5" : `Show all ${kw.opportunities.length}`}
-          </Button>
-        </div>
-      ) : null}
-    </Card>
-  );
-}
-
-/** A what-if, not a measurement: a plain card, so the page's boldest number is never an assumption. */
-function AiScenario({ kw, go }: { kw: KeywordView; go: ScreenProps["go"] }) {
-  const a = kw.ai;
-  const [pct, setPct] = useState(a.defaultPct);
-  const implied = Math.round((a.basis * pct) / 100);
-  return (
-    <Card as="section" style={{ display: "flex", flexDirection: "column", gap: SP.l, minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: SP.s, flexWrap: "wrap" }}>
-        <h3 style={{ ...T.title, margin: 0 }}>How many could ask an AI instead</h3>
-        <span style={{ padding: "1px 8px", borderRadius: R.pill, border: `1px dashed ${MUTED}`, color: MUTED, ...T.meta, fontWeight: 600 }}>{a.label}</span>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <span style={{ ...T.meta, color: MUTED }}>Implied AI-assistant queries a month, if the share below holds</span>
-        <output htmlFor="kw-ai-pct" style={{ ...T.stat, color: INK }}>
-          ~{fmt(implied)}
-        </output>
-        <span style={{ ...T.small, color: MUTED }}>
-          if <b style={{ color: INK }}>{pct}%</b> of the {a.basisLabel} monthly Google searchers also ask ChatGPT, Gemini or Perplexity
-        </span>
-      </div>
-      <label htmlFor="kw-ai-pct" style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
-        <span style={{ ...T.meta, color: MUTED }}>Assumed share: {pct}%</span>
-        <input
-          id="kw-ai-pct"
-          type="range"
-          min={a.minPct}
-          max={a.maxPct}
-          step={a.stepPct}
-          value={pct}
-          onChange={(e) => setPct(Number(e.target.value))}
-          style={{ width: "100%", accentColor: INK, minHeight: 32 }}
-        />
-        <span style={{ display: "flex", justifyContent: "space-between", ...T.meta, color: MUTED }}>
-          <span>{a.minPct}%</span>
-          <span>{a.maxPct}%</span>
-        </span>
-      </label>
-      <p style={{ ...T.meta, color: MUTED, margin: 0 }}>{a.note}</p>
-      <button type="button" className="si-textlink" onClick={() => go("ai")} style={{ alignSelf: "flex-start" }}>
-        See which brands AI names today
-      </button>
-    </Card>
-  );
-}
-
 // ---------------------------------------------------------------------------
 
+/**
+ * "Search demand, keyword by keyword" in the SEO screen's More detail: demand
+ * by product family, branded demand by brand, and every keyword. The
+ * headline numbers and the missed searches are the screen's KPIs and
+ * evidence, so they are not repeated here.
+ */
 export default function KeywordVolume({ d, go }: Pick<ScreenProps, "d" | "go">) {
   const kw = d.kw;
   const logos = useMemo(() => new Map((kw?.brandDemand ?? []).map((b) => [b.short, b.logo])), [kw]);
   if (!kw || kw.empty) return null;
-  const clientShort = kw.brandDemand.find((b) => b.me)?.short ?? d.client.name;
   return (
     <section id="keyword-volume" aria-labelledby="kw-title" style={{ ...SECTION, gap: SP.l }}>
-      <IconHead icon="search" id="kw-title" title="Search demand: how many people look for this" sub={kw.headline.title}>
+      <IconHead icon="search" id="kw-title" title="Search demand, keyword by keyword" sub={kw.headline.title}>
         <Live>Google Keyword Planner, {kw.capturedLabel}</Live>
       </IconHead>
-
-      <Hero kw={kw} clientShort={clientShort} />
-
-      {kw.insights.length ? <InsightGrid items={kw.insights} /> : null}
-
       <div style={TWO}>
         <Clusters kw={kw} />
         <BrandRace kw={kw} go={go} />
       </div>
-
       <KeywordTable kw={kw} logos={logos} />
-
-      <div style={TWO}>
-        <Opportunities kw={kw} logos={logos} />
-        <AiScenario kw={kw} go={go} />
-      </div>
-
-      {/* One moves list per tab: the SEO tab's Moves section carries these when it has any. */}
-      {kw.actions.length && !d.tabs?.seo?.moves?.length ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))", gap: GRID_GAP }}>
-          {kw.actions.map((x, i) => (
-            <ActionCard key={i} n={i + 1} title={x.title} why={x.why} do={x.do} outcome={x.outcome} impact={x.impact} effort={x.effort} />
-          ))}
-        </div>
-      ) : null}
-
-      <details style={{ ...T.meta, color: MUTED }}>
-        <summary style={{ cursor: "pointer", fontWeight: 600, minHeight: 32, display: "flex", alignItems: "center" }}>How these numbers are measured</summary>
-        <ul style={{ margin: `${SP.s}px 0 0`, paddingLeft: SP.l, display: "flex", flexDirection: "column", gap: 4 }}>
-          {kw.notes.map((n, i) => (
-            <li key={i}>{n}</li>
-          ))}
-        </ul>
-      </details>
-      <span style={{ ...T.meta, color: MUTED }}>Source: {kw.source}</span>
     </section>
+  );
+}
+
+/** The Keyword Planner notes: how the volumes are counted and what they leave out. */
+export function KeywordNotes({ kw }: { kw: KeywordView | undefined }) {
+  if (!kw || kw.empty || !kw.notes.length) return null;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
+      <span style={{ ...T.small, fontWeight: 700 }}>Google Keyword Planner</span>
+      <ul style={{ margin: 0, paddingLeft: SP.l, display: "flex", flexDirection: "column", gap: 4, ...T.meta, color: MUTED }}>
+        {kw.notes.map((n, i) => (
+          <li key={i}>{n}</li>
+        ))}
+      </ul>
+      <span style={{ ...T.meta, color: MUTED }}>Source: {kw.source}</span>
+    </div>
   );
 }

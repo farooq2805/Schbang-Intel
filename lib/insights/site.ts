@@ -43,6 +43,10 @@ import { EMPTY_DEEP, buildSiteDeep } from "./site-deep";
 // analyst review (ds.notes.siteReview)
 // ---------------------------------------------------------------------------
 
+
+/** Plain words for the schema types a shopper-facing title names. */
+const SCHEMA_PLAIN: Record<string, string> = { AggregateRating: "ratings", BreadcrumbList: "breadcrumbs", ItemList: "lists", FAQPage: "FAQs" };
+
 export type ReviewDimKey = "search" | "plp" | "ux";
 export interface ReviewCriterion {
   k: string;
@@ -857,7 +861,7 @@ export function buildSite(ds: Dataset): SiteView {
     });
   }
   for (const f of fixes) f.area ??= "tech";
-  // 7. schema gaps
+  // 7. schema gaps (title in plain words; the evidence names the schema types)
   {
     const mine = schemaRows.find((r) => r.id === client.id);
     if (mine && !mine.blocked) {
@@ -868,7 +872,7 @@ export function buildSite(ds: Dataset): SiteView {
           .map((t) => ({ t, by: schemaRows.filter((r) => r.id !== client.id && !r.blocked && r.has[types.indexOf(t)]).map((r) => r.short) }))
           .filter((x) => x.by.length);
         fixes.push({
-          title: `Add ${list(want)} markup`,
+          title: `Add ${list(want.map((t) => SCHEMA_PLAIN[t] ?? t))} to your page code`,
           evidence: `None of ${list(want)} found on your audited pages${who.length ? `; ${who.map((x) => `${list(x.by)} ${x.by.length > 1 ? "have" : "has"} ${x.t}`).join(", ")}` : ""}.`,
           do: "Emit AggregateRating + Review inside Product JSON-LD from the review app, BreadcrumbList on product and listing pages, ItemList on listings, FAQPage where FAQs show.",
           outcome: "Eligible for star ratings, breadcrumbs and FAQ rich results in Google; re-checked on the next audit.",

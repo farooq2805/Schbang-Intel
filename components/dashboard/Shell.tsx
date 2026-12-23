@@ -5,8 +5,8 @@
  * switch + detail modal). Screens live in ./screens and receive ScreenProps.
  */
 import { BrandRosterProvider } from "./icons";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react";
-import type { Dashboard, Item } from "@/lib/model/dashboard";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react";
+import { SCREEN_TITLES, type Dashboard, type Item } from "@/lib/model/dashboard";
 import DetailModal from "./DetailModal";
 import type { GoOpts, LockedInfo, ScreenKey, ScreenProps } from "./types";
 import { DEFAULT_THEME, INK, Live, MUTED, ORANGE, T, ThemeContext, type Theme } from "./ui";
@@ -19,39 +19,41 @@ import SeoScreen from "./screens/Seo";
 import CompetitorsScreen from "./screens/Competitors";
 import InfluencersScreen from "./screens/Influencers";
 import WebScreen from "./screens/Web";
-import PlanScreen from "./screens/Plan";
 import LockedScreen from "./screens/Locked";
+import { FrameMetaContext } from "./kit/ScreenFrame";
 
 export const SCHBANG_MARK = "/schbang_mark.png";
 
 type NavKey = Exclude<ScreenKey, "locked">;
 
 /**
- * Sidebar order and labels. `dot` is kept for compatibility; the sidebar no
- * longer draws it. The growth plan is out of the client view (the moves on
- * each tab replace it); its screen is not reachable from the client view.
+ * Sidebar order and labels (the stage screens' labels come from
+ * SCREEN_TITLES, so a screen has one name everywhere). `dot` is kept for
+ * compatibility; the sidebar no longer draws it. Each screen carries its own
+ * actions next to its evidence; the Overview carries the first 3.
  */
-export const NAV: { key: NavKey; label: string; dot: string }[] = [
+// Journey order, the same as the Overview's map: each screen sits under its stage.
+export const NAV: { key: NavKey; label: string; dot: string; stage?: string }[] = [
   { key: "overview", label: "Overview", dot: "#F8E800" },
-  { key: "content", label: "Social content", dot: "#F80060" },
-  { key: "ads", label: "Ads: Meta & Google", dot: "#FF6428" },
-  { key: "shelf", label: "E-com & quick commerce", dot: "#00B894" },
-  { key: "ai", label: "AI visibility", dot: "#01D5F2" },
-  { key: "seo", label: "SEO & search", dot: "#0EA5E9" },
-  { key: "comp", label: "Competitors", dot: "#43EF18" },
-  { key: "infl", label: "Influencers", dot: "#7C3AED" },
-  { key: "web", label: "Website", dot: "#EFB9E2" },
+  { key: "content", label: SCREEN_TITLES.content, dot: "#F80060", stage: "Discover" },
+  { key: "ads", label: SCREEN_TITLES.ads, dot: "#FF6428", stage: "Discover" },
+  { key: "infl", label: SCREEN_TITLES.infl, dot: "#7C3AED", stage: "Discover" },
+  { key: "seo", label: SCREEN_TITLES.seo, dot: "#0EA5E9", stage: "Search" },
+  { key: "ai", label: SCREEN_TITLES.ai, dot: "#01D5F2", stage: "Search" },
+  { key: "web", label: SCREEN_TITLES.web, dot: "#EFB9E2", stage: "Consider" },
+  { key: "comp", label: SCREEN_TITLES.comp, dot: "#43EF18", stage: "Consider" },
+  { key: "shelf", label: SCREEN_TITLES.shelf, dot: "#00B894", stage: "Buy" },
 ];
 
-export const TITLES: Record<NavKey, string> = { ...(Object.fromEntries(NAV.map((n) => [n.key, n.label])) as Record<NavKey, string>), plan: "Growth plan" };
+export const TITLES = Object.fromEntries(NAV.map((n) => [n.key, n.label])) as Record<NavKey, string>;
 
 /** "Connect to unlock" features (prototype LOCKED). */
 export const LOCKED: LockedInfo[] = [
   {
     key: "sentiment",
     title: "Sentiment & CSAT",
-    what: "What people say in Instagram comments and marketplace reviews, for you and every rival: positive vs negative share, top complaints, top praise, by product. (Reddit for your brand is already on Social content.)",
-    src: "Apify comment and review scrapers, tagged by Claude",
+    what: "What people say in Instagram comments and marketplace reviews, for you and every rival: positive vs negative share, top complaints, top praise, by product. (Reddit for your brand is already on Competitors.)",
+    src: "Apify comment and review scrapers, tagged by AI",
   },
 ];
 
@@ -65,30 +67,8 @@ const SCREENS: Record<ScreenKey, ComponentType<ScreenProps>> = {
   comp: CompetitorsScreen,
   infl: InfluencersScreen,
   web: WebScreen,
-  plan: PlanScreen,
   locked: LockedScreen,
 };
-
-const BADGE_NOUN: Partial<Record<NavKey, [string, string]>> = {
-  comp: ["competitor", "competitors"],
-  infl: ["creator", "creators"],
-  plan: ["plan row", "plan rows"],
-};
-
-function badges(d: Dashboard): Partial<Record<NavKey, string>> {
-  const n = (x: number) => (x > 0 ? String(x) : "");
-  return {
-    comp: n(d.comp.filter((c) => !c.me).length),
-    infl: n(d.creators.length),
-    plan: n(d.plan?.rows?.length ?? 0),
-  };
-}
-
-function badgeLabel(k: NavKey, v: string): string {
-  const noun = BADGE_NOUN[k];
-  if (!noun) return v;
-  return `${v} ${v === "1" ? noun[0] : noun[1]}`;
-}
 
 function LockIcon() {
   return (
@@ -169,6 +149,8 @@ export default function Shell({ d }: { d: Dashboard }) {
     [d.client?.colors?.primary, d.client?.colors?.accent],
   );
 
+  const frameMeta = useMemo(() => ({ asOf: d.client.asOfLabel }), [d.client.asOfLabel]);
+
   const show = useCallback((k: ScreenKey, lockKey: string | null, opts?: GoOpts) => {
     setScreen(k);
     setLock(k === "locked" ? lockKey : null);
@@ -228,19 +210,29 @@ export default function Shell({ d }: { d: Dashboard }) {
   const close = useCallback(() => setSelId(null), []);
 
   // Scroll to top on every screen switch (not on first render). On phones the
-  // sticky top bar sits at y=0, so the page title lands right under it.
+  // sticky top bar sits at y=0, so the page title lands right under it. With
+  // an anchor (an Overview action's "Open <screen>"), land on that evidence
+  // block instead and move focus to it.
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
     window.scrollTo({ top: 0 });
-  }, [seq]);
+    const anchor = initial?.anchor;
+    if (!anchor) return;
+    const raf = window.requestAnimationFrame(() => {
+      const el = document.getElementById(anchor);
+      if (!el) return;
+      el.scrollIntoView({ block: "start" });
+      el.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [seq, initial?.anchor]);
 
   const lockInfo = LOCKED.find((l) => l.key === lock) ?? LOCKED[0];
   const title = screen === "locked" ? lockInfo.title : TITLES[screen];
   const sel = selId ? (d.items.find((i) => i.id === selId) ?? null) : null;
-  const bdg = badges(d);
   const Screen = SCREENS[screen];
   const client = d.client;
   const asOf = client.asOfLabel;
@@ -255,6 +247,7 @@ export default function Shell({ d }: { d: Dashboard }) {
 
   return (
     <ThemeContext.Provider value={theme}>
+    <FrameMetaContext.Provider value={frameMeta}>
     <BrandRosterProvider roster={d.client.roster ?? []}>
       <div
         id="top"
@@ -265,6 +258,7 @@ export default function Shell({ d }: { d: Dashboard }) {
             color: INK,
             background: "#F6F5F2",
             "--client-primary": theme.primary,
+            "--client": theme.primary,
             "--client-accent": theme.accent,
           } as CSSProperties
         }
@@ -342,12 +336,17 @@ export default function Shell({ d }: { d: Dashboard }) {
             </div>
 
             <nav aria-label="Dashboard" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              {NAV.map((n) => {
+              {NAV.map((n, i) => {
                 const cur = screen === n.key;
-                const b = bdg[n.key] ?? "";
+                const groupHead = n.stage && n.stage !== NAV[i - 1]?.stage ? n.stage : null;
                 return (
+                  <Fragment key={n.key}>
+                  {groupHead ? (
+                    <span aria-hidden="true" style={{ fontSize: 12, lineHeight: "16px", fontWeight: 600, color: "#A3A3A3", padding: "12px 12px 2px" }}>
+                      {groupHead}
+                    </span>
+                  ) : null}
                   <button
-                    key={n.key}
                     type="button"
                     onClick={() => go(n.key)}
                     aria-current={cur ? "page" : undefined}
@@ -358,16 +357,9 @@ export default function Shell({ d }: { d: Dashboard }) {
                     }}
                   >
                     <span style={{ flex: "1 1 auto" }}>{n.label}</span>
-                    {b ? (
-                      <span
-                        aria-label={badgeLabel(n.key, b)}
-                        title={badgeLabel(n.key, b)}
-                        style={{ fontSize: 12, lineHeight: "16px", fontVariantNumeric: "tabular-nums", color: cur ? MUTED : "#A3A3A3" }}
-                      >
-                        {b}
-                      </span>
-                    ) : null}
+                    {n.stage ? <span className="si-sr">, {n.stage} stage</span> : null}
                   </button>
+                  </Fragment>
                 );
               })}
             </nav>
@@ -420,7 +412,7 @@ export default function Shell({ d }: { d: Dashboard }) {
 
         <main className="si-main" id="si-content" tabIndex={-1} style={{ outline: "none" }}>
           <div className="si-main-inner">
-            <header style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+            <header className="si-shell-head" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
               <h1 style={{ margin: 0, flex: "1 1 320px", ...T.h1 }}>{title}</h1>
               <Live>Data as of {asOf}, refreshed weekly</Live>
             </header>
@@ -450,6 +442,7 @@ export default function Shell({ d }: { d: Dashboard }) {
 
       <DetailModal item={sel} items={d.items} open={open} onClose={close} />
     </BrandRosterProvider>
+    </FrameMetaContext.Provider>
     </ThemeContext.Provider>
   );
 }

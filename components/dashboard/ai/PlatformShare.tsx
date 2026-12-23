@@ -7,8 +7,9 @@
  */
 import type { AiPlatformPanel, AiPlatformRow } from "@/lib/model/dashboard";
 import { pyFixed } from "@/lib/insights/format";
-import { BAD, BAD_BG, BG, BORDER, Card, INK, LABEL, MUTED, NUM, R, SP, SUBTLE, T, useTheme } from "../ui";
-import { IconTile, PlatformLogo, SectionIcon } from "../icons";
+import { BAD, BAD_BG, BG, BORDER, INK, LABEL, MUTED, NUM, R, SP, SUBTLE, useTheme } from "../ui";
+import { PlatformLogo, SectionIcon } from "../icons";
+import { T } from "./type";
 
 const CSS = `
 .si-aip-row { display: grid; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr) 72px 120px 92px; gap: 16px; align-items: center; }
@@ -62,32 +63,23 @@ function Row({ r, max, months }: { r: AiPlatformRow; max: number; months: string
 export function PlatformShare({ p, focus }: { p: AiPlatformPanel | null; focus?: string | null }) {
   if (!p) {
     return (
-      <Card style={{ display: "flex", gap: SP.m, alignItems: "center" }}>
-        <IconTile name="ai" />
-        <span style={{ ...T.small, color: MUTED }}>
-          Which AI chatbots people use: <b style={{ color: INK }}>not measured</b> for this client yet.
-        </span>
-      </Card>
+      <span style={{ ...T.body, color: MUTED }}>
+        Which AI chatbots people use: <b style={{ color: INK }}>not measured</b> for this client yet.
+      </span>
     );
   }
   const max = Math.max(...p.rows.map((r) => r.avg), 1);
   return (
-    <Card as="section" style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: SP.l, minWidth: 0 }}>
       <style>{CSS}</style>
-      <div style={{ display: "flex", gap: SP.m, alignItems: "flex-start" }}>
-        <IconTile name="ai" size={40} />
-        <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
-          <h2 id="ai-platforms" style={{ margin: 0, ...T.h2 }}>Which AI chatbots send people to websites in {p.region}</h2>
-          <span style={{ ...T.small, color: MUTED }}>
-            Share of visits that AI chatbots referred to websites, {p.window}. Ranked by the {p.months.length}-month average.
-          </span>
-        </div>
-      </div>
+      <span style={{ ...T.meta, color: MUTED }}>
+        Share of visits that AI chatbots referred to websites, {p.window}. Ranked by the {p.months.length}-month average.
+      </span>
 
-      <div style={{ background: BG, borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs, borderLeft: `4px solid ${INK}` }}>
-        <b style={T.title}>{p.soWhat.h}</b>
-        <span style={{ ...T.small, lineHeight: "20px" }}>{p.soWhat.p}</span>
-        {focus ? <span style={{ ...T.small, lineHeight: "20px", fontWeight: 600 }}>{focus}</span> : null}
+      <div style={{ background: BG, borderRadius: R.s, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
+        <b style={{ ...T.body, fontWeight: 600 }}>{p.soWhat.h}</b>
+        <span style={T.body}>{p.soWhat.p}</span>
+        {focus ? <span style={{ ...T.body, fontWeight: 600 }}>{focus}</span> : null}
       </div>
 
       <div>
@@ -106,13 +98,13 @@ export function PlatformShare({ p, focus }: { p: AiPlatformPanel | null; focus?:
       {p.unstable && p.swing ? (
         <div role="note" style={{ display: "flex", gap: SP.s, alignItems: "flex-start", background: BAD_BG, color: BAD, borderRadius: R.m, padding: `${SP.m}px ${SP.l}px` }}>
           <SectionIcon name="alert" size={16} style={{ marginTop: 1 }} />
-          <span style={{ ...T.small, lineHeight: "20px" }}>
+          <span style={T.body}>
             <b>Treat the latest month with care.</b> {p.swing.label} moved {pyFixed(p.swing.pts, 1)} points in one month ({p.swing.fromMonth} to {p.swing.toMonth}). Read the trend, not a single month.
           </span>
         </div>
       ) : null}
 
-      <span style={{ ...T.meta, color: MUTED, lineHeight: "18px" }}>
+      <span style={{ ...T.meta, color: MUTED }}>
         StatCounter counts visits that chatbots send to the websites carrying its tracker. It is not a count of chatbot users.{" "}
         {p.partialNote ? `${p.partialNote} ` : ""}Source:{" "}
         <a href={p.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ color: INK, textDecoration: "underline" }}>
@@ -120,6 +112,6 @@ export function PlatformShare({ p, focus }: { p: AiPlatformPanel | null; focus?:
         </a>
         , {p.region}, captured {p.captured}. “Tested” marks the engines whose answers we captured.
       </span>
-    </Card>
+    </div>
   );
 }

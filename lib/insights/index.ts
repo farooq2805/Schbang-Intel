@@ -17,6 +17,7 @@ import { buildOverview } from "./overview";
 import { buildPlan } from "./plan";
 import { buildProspects } from "./prospects";
 import { buildReddit } from "./reddit";
+import { buildScreens } from "./screens";
 import { buildSeo } from "./seo";
 import { buildShelf } from "./shelf";
 import { buildSite } from "./site";
@@ -69,5 +70,6 @@ export function buildDashboard(ds: Dataset): Dashboard {
   const versus = buildVersus(ds, base);
   const board = buildBoard(ds, { ...base, versus });
   const tabs = buildTabs(ds, { ...base, versus, board });
-  return { ...base, versus, board, tabs };
+  const { screens, system } = buildScreens(ds, { ...base, versus, board, tabs });
+  return { ...base, versus, board, tabs, screens, system };
 }

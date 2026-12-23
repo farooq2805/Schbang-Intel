@@ -1,12 +1,16 @@
 "use client";
 
 /**
- * Competitors screen (prototype cmpS + compChips / compList / cp / h2h):
- * the comparison table, a per-competitor deep dive with a head-to-head
- * against the client, and that competitor's best creatives.
+ * Competitors (Consider): how a shopper compares you with the rival next to
+ * you. One template: the answer, the scorecard, up to 3 actions, the evidence
+ * they rest on (the proof line rivals use, what Reddit says, the rival to
+ * watch, the rival profile you pick), then one closed "More detail" with the
+ * side-by-side table of every brand, the head to head, the rival's best
+ * creatives and every Reddit thread. The view (d.screens.comp) decides the
+ * words and the order; this file decides how each evidence id is drawn.
  */
-import { useMemo, useState, type CSSProperties } from "react";
-import type { Comp, Dashboard, H2HRow, Item } from "@/lib/model/dashboard";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { SCREEN_TITLES, type Comp, type Dashboard, type H2HRow, type Item } from "@/lib/model/dashboard";
 import CreativeCard from "../CreativeCard";
 import type { ScreenProps } from "../types";
 import {
@@ -14,37 +18,36 @@ import {
   BORDER,
   BrandLogo,
   CARD,
-  Chips,
   GOOD,
   GRID4,
   GRID4_CLASS,
   H2,
   H3,
-  INK,
-  LABEL,
   MUTED,
-  MUTED_ON_DARK,
   NUM,
   PANEL_PAD,
   R,
-  SCREEN,
-  SCREEN_CLASS,
   SECTION,
   SP,
   ScrollTable,
   T,
   TD as TD0,
   TH as TH0,
-  brandChipOptions,
   css,
   sx,
-  toneColor,
   useTheme,
   brandHue,
 } from "../ui";
 import { metaFootnote } from "./Ads";
 import { IconTitle } from "./ads/AdIntel";
-import { TabMoves, TabVerdict } from "../verdict/TabVerdict";
+import { CompEvidence, Profile } from "./comp/CompEvidence";
+import { RedditPulse } from "../reddit/RedditPulse";
+import { ScreenFrame } from "../kit/ScreenFrame";
+import { KpiRow } from "../kit/KpiRow";
+import { WhatToDo } from "../kit/ActionCard";
+import { EvidenceList } from "../kit/Evidence";
+import { MoreDetail } from "../kit/MoreDetail";
+import { EmptyScreen } from "../kit/EmptyScreen";
 
 const TH: CSSProperties = { ...TH0, verticalAlign: "bottom" };
 const THR: CSSProperties = { ...TH, textAlign: "right" };
@@ -66,24 +69,6 @@ export function competitorCreatives(items: Item[], brand: string): Item[] {
     .filter((i) => i.brand === brand && i.src !== "google")
     .slice()
     .sort((a, b) => Number(b.src === "ig") - Number(a.src === "ig") || b.eng - a.eng);
-}
-
-function Tile({ label, color, text }: { label: string; color: string; text?: string }) {
-  return (
-    <div
-      style={{
-        background: "#1A1A1A",
-        borderRadius: R.m,
-        padding: SP.l,
-        display: "flex",
-        flexDirection: "column",
-        gap: SP.xs,
-      }}
-    >
-      <span style={{ ...LABEL, color }}>{label}</span>
-      <span style={T.small}>{text ?? ""}</span>
-    </div>
-  );
 }
 
 function HBar({ w, color }: { w: string; color: string }) {
@@ -132,26 +117,11 @@ function withLatestGoogle(rows: H2HRow[], g: ReturnType<typeof latestGoogle>, me
   return rows.map((r) => (r.l === "Google ads" ? { ...r, yv: a.display, cv: b.display, yw: w(a.n), cw: w(b.n), lead, ls } : r));
 }
 
-export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
-  const theme = useTheme();
-  const me: Comp | undefined = d.comp.find((c) => c.me);
-  const clientBrand = me?.brand ?? d.client.name;
-  const clientShort = me?.short ?? d.client.short;
-  const rivals = d.brands.filter((b) => b.b !== clientBrand);
-  const [compBrand, setCompBrand] = useState<string>(() => {
-    const want = initial?.compBrand ?? initial?.brand;
-    return want && rivals.some((r) => r.b === want) ? want : (rivals[0]?.b ?? "");
-  });
-  const cp = d.comp.find((c) => c.brand === compBrand);
+/** More detail: every brand side by side (the table the client asked to keep). */
+function SideBySide({ d }: { d: Dashboard }) {
   const gLatest = latestGoogle(d);
-  const h2h = withLatestGoogle(d.h2h[compBrand] ?? [], gLatest, clientBrand, clientShort, compBrand, cp?.short ?? compBrand);
-  const cpHue = brandHue(d, compBrand);
-  const list = useMemo(() => competitorCreatives(d.items, compBrand), [d.items, compBrand]);
   const foot = d.comp.some((c) => c.meta.trim().endsWith("*")) ? metaFootnote(d) : "";
-
   return (
-    <div className={SCREEN_CLASS} style={SCREEN}>
-      <TabVerdict d={d} tab="comp" />
       <section style={SECTION}>
         <H2 title={<IconTitle icon="chart">{`All ${d.comp.length} brands side by side`}</IconTitle>} sub="Instagram, ads and AI answers, one row per brand. Your row is highlighted." />
         <div style={sx(CARD, { padding: SP.s, overflow: "hidden" })}>
@@ -227,83 +197,21 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
         ) : null}
       </section>
 
-      <section style={SECTION}>
-        <div style={SECTION}>
-          <H2 title={<IconTitle icon="attack">Competitor deep dive</IconTitle>} sub="Pick a brand: what they do better, what to borrow, and where they are weak" />
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: SP.s,
-              alignItems: "center",
-            }}
-          >
-            <Chips label="Competitor" options={brandChipOptions(d.brands, { exclude: [clientBrand] })} value={compBrand} onChange={setCompBrand} />
-          </div>
-        </div>
+  );
+}
 
-        {cp ? (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))",
-              gap: SP.l,
-              alignItems: "start",
-            }}
-          >
-            <div
-              className="si-panel"
-              style={{
-                background: INK,
-                color: "#FFFFFF",
-                borderRadius: R.l,
-                padding: PANEL_PAD,
-                display: "flex",
-                flexDirection: "column",
-                gap: SP.l,
-              }}
-            >
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: SP.m }}>
-                <BrandLogo src={cp.logo} size={48} style={{ background: "#FFFFFF", border: "none" }} />
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    flex: "1 1 180px",
-                    minWidth: 0,
-                  }}
-                >
-                  <h3 style={{ margin: 0, ...T.h2 }}>{cp.short}</h3>
-                  <span style={{ ...T.meta, color: MUTED_ON_DARK }}>
-                    {cp.handle}, {cp.pos}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "flex-end",
-                    flex: "none",
-                  }}
-                >
-                  <span style={{ ...T.statSm, color: "#FFFFFF" }}>{cp.topPlays}</span>
-                  <span style={{ ...T.meta, color: MUTED_ON_DARK }}>{cp.topLabel}</span>
-                </div>
-              </div>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-                  gap: SP.m,
-                }}
-              >
-                <Tile label="What they do better" color={toneColor("good", true)} text={cp.better} />
-                <Tile label={`What ${clientShort} can borrow`} color={theme.primary} text={cp.borrow} />
-                <Tile label="Their weak spot" color={toneColor("bad", true)} text={cp.weak} />
-                <Tile label="Watch out for" color="#7FC4FF" text={cp.watch} />
-              </div>
-            </div>
-
+/** More detail: you vs the rival picked in the profile, channel by channel. */
+function HeadToHead({ d, rival }: { d: Dashboard; rival: string }) {
+  const theme = useTheme();
+  const me: Comp | undefined = d.comp.find((c) => c.me);
+  const clientBrand = me?.brand ?? d.client.name;
+  const clientShort = me?.short ?? d.client.short;
+  const cp = d.comp.find((c) => c.brand === rival);
+  if (!cp) return null;
+  const h2h = withLatestGoogle(d.h2h[rival] ?? [], latestGoogle(d), clientBrand, clientShort, rival, cp.short);
+  if (!h2h.length) return null;
+  const cpHue = brandHue(d, rival);
+  return (
             <div
               style={sx(CARD, {
                 padding: PANEL_PAD,
@@ -408,10 +316,15 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
                 </div>
               ))}
             </div>
-          </div>
-        ) : null}
-      </section>
+  );
+}
 
+/** More detail: the rival's top posts and longest-running ads. */
+function BestCreatives({ d, rival, open }: { d: Dashboard; rival: string; open: ScreenProps["open"] }) {
+  const cp = d.comp.find((c) => c.brand === rival);
+  const list = useMemo(() => competitorCreatives(d.items, rival), [d.items, rival]);
+  return (
+    <>
       {cp ? (
         <section style={SECTION}>
           <H2 title={<IconTitle icon="content">{`${cp.short}’s best creatives`}</IconTitle>} sub="Their top posts and longest-running ads. Click to see why they work." />
@@ -436,7 +349,45 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
           )}
         </section>
       ) : null}
-      <TabMoves d={d} tab="comp" />
-    </div>
+    </>
+  );
+}
+
+export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
+  const me: Comp | undefined = d.comp.find((c) => c.me);
+  const clientBrand = me?.brand ?? d.client.name;
+  const rivals = d.comp.filter((c) => c.brand !== clientBrand);
+  const [rival, setRival] = useState<string>(() => {
+    const want = initial?.compBrand ?? initial?.brand;
+    return want && rivals.some((r) => r.brand === want) ? want : (d.board?.threat?.brand && rivals.some((r) => r.brand === d.board.threat!.brand) ? d.board.threat.brand : (rivals[0]?.brand ?? ""));
+  });
+  // Arriving for a named rival (an older deep link): open More detail, where its head to head and creatives sit.
+  useEffect(() => {
+    if (!initial?.compBrand) return;
+    const el = document.getElementById("comp-more") as HTMLDetailsElement | null;
+    if (el && !el.open) el.open = true;
+  }, [initial?.compBrand]);
+  const v = d.screens?.comp;
+  if (!v || v.empty) return <EmptyScreen stage="consider" title={SCREEN_TITLES.comp} />;
+  return (
+    <ScreenFrame stage={v.stage} title={v.title} answer={v.answer} source={v.source}>
+      <KpiRow kpis={v.kpis} clientShort={d.client.short} />
+      <WhatToDo actions={v.actions} />
+      <EvidenceList>
+        {v.evidence.map((e) => (
+          <CompEvidence key={e.id} e={e} d={d} />
+        ))}
+        <MoreDetail id="comp-more" items={v.more}>
+          <SideBySide d={d} />
+          <section style={{ display: "flex", flexDirection: "column", gap: "var(--sp-4)" }}>
+            <H2 title={<IconTitle icon="creators">Rival profiles</IconTitle>} sub="Pick a rival: what they do better, what you can borrow, where they are weak. Analyst notes." />
+            <Profile d={d} rival={rival} setRival={setRival} />
+          </section>
+          <HeadToHead d={d} rival={rival} />
+          <BestCreatives d={d} rival={rival} open={open} />
+          <RedditPulse d={d} />
+        </MoreDetail>
+      </EvidenceList>
+    </ScreenFrame>
   );
 }

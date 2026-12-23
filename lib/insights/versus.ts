@@ -301,7 +301,6 @@ const EDGE_SCREEN_LABEL: Record<DeepLink, string> = {
   comp: "See the comparison",
   infl: "See the creators",
   web: "See their site",
-  plan: "See the plan",
 };
 
 const EDGE_LEVEL: Record<VersusChannelKey, { effort: Level; impact: Level }> = {

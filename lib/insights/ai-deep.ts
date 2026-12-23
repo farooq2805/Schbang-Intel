@@ -235,7 +235,7 @@ function buildPlatforms(rows: AiPlatformShareRow[], engines: Engine[]): AiPlatfo
   const p = [`${top.label} averaged ${pyFixed(top.avg, 1)}% of AI chatbot referrals in ${src.region} over these ${n} months.`];
   if (unstable && swing) {
     p.push(
-      `${swing.label === top.label ? "Its share" : swing.label} went from ${pyFixed(swing.from, 1)}% in ${swing.fromMonth} to ${pyFixed(swing.to, 1)}% in ${swing.toMonth}. A one-month move that large usually means a change in how visits are tracked, so plan on the ${n}-month average, not the latest month.`,
+      `${swing.label === top.label ? "Its share" : swing.label} went from ${pyFixed(swing.from, 1)}% in ${swing.fromMonth} to ${pyFixed(swing.to, 1)}% in ${swing.toMonth}. A one-month move that large usually means a change in how visits are tracked, so read the ${n}-month average, not the latest month.`,
     );
   } else if (latestTop.label !== top.label) {
     p.push(`In ${latestLabel}, ${latestTop.label} led with ${pyFixed(latestTop.latest, 1)}%.`);

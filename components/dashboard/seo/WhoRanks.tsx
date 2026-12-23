@@ -12,7 +12,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { PresenceCell, SeoKeywordRow, SeoRankingView, SerpQueryView, SerpResultView, SerpSiteType } from "@/lib/model/dashboard";
 import { BrandMark, IconTile, PlatformLogo, SectionIcon, useBrand, type SectionIconName } from "../icons";
 import { YouTag } from "../kit";
-import { BG, BORDER, GRID_GAP, INK, InsightGrid, MUTED, NUM, R, SERIES, SP, ScrollTable, T, sx, useTheme } from "../ui";
+import { BG, BORDER, GRID_GAP, INK, MUTED, NUM, R, SERIES, SP, ScrollTable, T, sx, useTheme } from "../ui";
 import { LABEL, PANEL, SMALL } from "./parts";
 
 // ---------------------------------------------------------------------------
@@ -405,7 +405,6 @@ export function WhoRanks({ rk, keywords, clientShort }: { rk: SeoRankingView; ke
         title="Who ranks for your category"
         sub={`Every result on Google's page one for ${rk.N} category searches: who owns it, what kind of page it is, and the signals we can see on it.${(() => { const off = rk.queries.filter((x) => x.offTopic).length; return off ? ` ${off === 1 ? "1 search returned" : `${off} searches returned`} mostly off-category results and ${off === 1 ? "is" : "are"} left out of the totals.` : ""; })()}`}
       />
-      {rk.insights.length ? <InsightGrid items={rk.insights} /> : null}
       <div style={PANEL}>
         <div style={{ display: "flex", flexDirection: "column", gap: SP.s }}>
           <span style={LABEL}>Who holds page one ({rk.mixTotal.reduce((a, m) => a + m.n, 0)} results on the on-topic searches)</span>

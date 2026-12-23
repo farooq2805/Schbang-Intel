@@ -1,6 +1,6 @@
 # AGENTS.md
 
-**Schbang Intel** is Schbang's client intelligence dashboard. For each client brand it compares the brand with four competitors on public data: Instagram content, Meta and Google ads, AI-answer visibility (ChatGPT, Perplexity, Gemini), competitors, influencers who tag each brand, website and business signals, and a 90-day growth plan. Each client gets one private link (`/c/<slug>?t=<token>`); Schbang staff manage clients and data refreshes at `/admin`.
+**Schbang Intel** is Schbang's client intelligence dashboard. For each client brand it compares the brand with four competitors on public data: Instagram content, Meta and Google ads, AI-answer visibility (ChatGPT, Perplexity, Gemini), competitors, influencers who tag each brand, website and business signals, and the actions to take, stage by stage. Each client gets one private link (`/c/<slug>?t=<token>`); Schbang staff manage clients and data refreshes at `/admin`.
 
 Built on Next.js 16 (App Router) + React 19 + TypeScript, Supabase (Postgres + Storage) and Apify for scraping. It started from the MIT-licensed [geo-aeo-tracker](https://github.com/danishashko/geo-aeo-tracker) by Daniel Shashko (see `LICENSE` and `NOTICE.md`); its scoring, SSRF and page-audit helpers are kept in `lib/scoring.ts` and `lib/server/`.
 

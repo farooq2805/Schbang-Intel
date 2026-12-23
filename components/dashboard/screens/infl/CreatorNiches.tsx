@@ -3,13 +3,14 @@
 /**
  * Creator niches to tap (Influencers screen): niches found in the creators we
  * hold, ranked by opportunity (fit with the client's category, discounted by
- * how many creators already work with a rival). Top three as full cards with
- * example creators and a content idea, the rest as a ranked list. Reads
- * Dashboard.niches (lib/insights/niches.ts); the formula is shown on screen.
+ * how many creators already work with a rival). NicheTop is the evidence
+ * block (top three, with example creators and a content idea); NicheRest sits
+ * in More detail (the ranked rest and the formula). Reads Dashboard.niches
+ * (lib/insights/niches.ts).
  */
 import type { NicheCreator, NicheFinder, NicheView } from "@/lib/model/social-intel";
-import { IconTile, SectionIcon } from "../../icons";
-import { BG, BORDER, BrandLogo, Card, GOOD, GOOD_BG, H3, INK, LABEL, MUTED, NUM, R, SP, T, useTheme } from "../../ui";
+import { SectionIcon } from "../../icons";
+import { BORDER, BrandLogo, GOOD, GOOD_BG, INK, LABEL, MUTED, NUM, R, SP, T, useTheme } from "../../ui";
 
 const VERDICT: Record<NicheView["verdict"], { label: string; bg: string; fg: string }> = {
   tap: { label: "Tap first", bg: GOOD_BG, fg: GOOD },
@@ -60,9 +61,9 @@ function CreatorRow({ c }: { c: NicheCreator }) {
         </span>
       )}
       <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: "1 1 auto" }}>
-        <b style={{ ...T.small, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{c.t}</b>
+        <b className="si-t-body" style={{ fontWeight: 600, overflowWrap: "anywhere" }}>@{c.t}</b>
         <span style={{ ...T.meta, color: MUTED, ...NUM, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {c.followersLabel} followers · {c.erLabel === "not measured" ? "ER not measured" : `${c.erLabel} ER`}
+          {c.followersLabel} followers
         </span>
       </span>
       {c.rivalTags.length ? (
@@ -80,14 +81,14 @@ function CreatorRow({ c }: { c: NicheCreator }) {
 function Rivals({ n }: { n: NicheView }) {
   if (!n.rivals.length) {
     return (
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, ...T.small, color: GOOD, fontWeight: 600 }}>
-        <SectionIcon name="good" size={16} />
-        No competitor works this niche yet
+      <span className="si-t-meta" style={{ color: GOOD, fontWeight: 600 }}>
+        No rival works this niche yet
       </span>
     );
   }
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: SP.s, alignItems: "center" }}>
+      <span className="si-t-meta si-muted">Rivals already here, {n.saturation}% of its creators:</span>
       {n.rivals.map((r) => (
         <span key={r.brand} title={`${r.short}: ${r.n} tagged posts or mentions by creators in this niche`} style={{ display: "inline-flex", alignItems: "center", gap: 4, ...T.meta, fontWeight: 600 }}>
           <BrandLogo src={r.logo} size={20} />
@@ -98,55 +99,40 @@ function Rivals({ n }: { n: NicheView }) {
   );
 }
 
-function NicheCard({ n, rank, client }: { n: NicheView; rank: number; client: string }) {
-  const theme = useTheme();
+/** One of the top niches, compact: the evidence block shows three side by side. */
+function NicheTile({ n, rank, client }: { n: NicheView; rank: number; client: string }) {
   return (
-    <Card as="article" pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.m, minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", gap: SP.s }}>
-        <span aria-hidden="true" style={{ flex: "none", width: 32, height: 32, borderRadius: 8, background: INK, color: "#FFFFFF", display: "inline-flex", alignItems: "center", justifyContent: "center", ...T.title, ...NUM }}>
+    <article
+      className="si-span-4"
+      aria-labelledby={`si-niche-${n.k}`}
+      style={{ display: "flex", flexDirection: "column", gap: "var(--sp-3)", padding: "var(--sp-4)", borderRadius: "var(--radius-inner)", background: "var(--bg)", minWidth: 0 }}
+    >
+      <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--sp-2)" }}>
+        <b className="si-t-body si-num" aria-hidden="true" style={{ flex: "none", width: 24, height: 24, borderRadius: 6, background: INK, color: "#FFFFFF", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
           {rank}
-        </span>
+        </b>
         <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0, flex: "1 1 auto" }}>
-          <H3>{n.label}</H3>
+          <b id={`si-niche-${n.k}`} className="si-t-body">
+            {n.label}
+          </b>
           <Verdict v={n.verdict} />
         </div>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: SP.s }}>
-        {[
-          { l: "Creators found", v: String(n.creators) },
-          { l: "Median followers", v: n.medianFollowersLabel },
-          { l: "Median ER", v: n.medianErLabel === "not measured" ? "–" : n.medianErLabel },
-        ].map((s) => (
-          <div key={s.l} style={{ background: BG, borderRadius: R.s, padding: `${SP.s}px ${SP.m}px`, display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-            <span style={{ ...LABEL }}>{s.l}</span>
-            <b style={{ ...T.title, ...NUM }}>{s.v}</b>
-          </div>
-        ))}
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: SP.m }}>
-        <Meter label="Fit" v={n.fit} color={theme.primary} hint="See the formula below" />
-        <Meter label="Opportunity" v={n.opportunity} color={INK} hint="Fit, discounted for rivals already there and small samples" />
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <span style={{ ...LABEL }}>
-          Rivals already here: {n.saturation}% of its creators tag one{n.clientN ? ` · ${client} tagged ${n.clientN}×` : ""}
-        </span>
-        <Rivals n={n} />
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <span style={{ ...LABEL }}>Creators to start with</span>
+      <span className="si-t-meta si-num">
+        {n.creators} creators, median {n.medianFollowersLabel} followers{n.medianErLabel === "not measured" ? "" : `, ${n.medianErLabel} engagement`}
+        {n.clientN ? `. ${client} tagged ${n.clientN}×` : ""}
+      </span>
+      <Rivals n={n} />
+      <div style={{ display: "flex", flexDirection: "column" }}>
         {n.examples.map((c) => (
           <CreatorRow key={c.t} c={c} />
         ))}
       </div>
-      <div style={{ marginTop: "auto", display: "flex", gap: SP.s, alignItems: "flex-start", padding: SP.m, borderRadius: R.s, background: "#FFF8E6" }}>
-        <SectionIcon name="idea" size={16} style={{ marginTop: 1 }} />
-        <span style={{ ...T.small }}>
-          <b>Content idea: </b>
-          {n.idea}
-        </span>
-      </div>
-    </Card>
+      <span className="si-t-meta" style={{ marginTop: "auto" }}>
+        <b>Content idea: </b>
+        {n.idea}
+      </span>
+    </article>
   );
 }
 
@@ -155,8 +141,7 @@ function RankList({ niches, start }: { niches: NicheView[]; start: number }) {
   if (!niches.length) return null;
   const cols = "28px minmax(180px, 1.6fr) 70px minmax(110px, 1fr) minmax(110px, 1fr) minmax(140px, 1.2fr)";
   return (
-    <Card pad={SP.l} style={{ display: "flex", flexDirection: "column", gap: SP.s, minWidth: 0 }}>
-      <H3>The other niches</H3>
+    <div style={{ display: "flex", flexDirection: "column", gap: SP.s, minWidth: 0 }}>
       <div className="si-scroll" style={{ overflowX: "auto" }}>
         <div role="table" aria-label="Other creator niches" style={{ display: "flex", flexDirection: "column", minWidth: 720 }}>
           <div role="row" style={{ display: "grid", gridTemplateColumns: cols, gap: SP.m, ...LABEL, padding: `${SP.xs}px 0` }}>
@@ -196,54 +181,46 @@ function RankList({ niches, start }: { niches: NicheView[]; start: number }) {
           ))}
         </div>
       </div>
-    </Card>
+    </div>
   );
 }
 
-export default function CreatorNiches({ v, client }: { v: NicheFinder | undefined; client: string }) {
+/** E: the top three niches by opportunity (Influencers evidence block). */
+export function NicheTop({ v, client }: { v: NicheFinder | undefined; client: string }) {
   if (!v || v.empty) return null;
-  const top = v.niches.slice(0, 3);
-  const rest = v.niches.slice(3);
   return (
-    <section aria-labelledby="si-niches-h" style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
-      <div style={{ display: "flex", alignItems: "center", gap: SP.m }}>
-        <IconTile name="discover" size={40} />
-        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <h2 id="si-niches-h" style={{ margin: 0, ...T.h2 }}>
-            Creator niches to tap
-          </h2>
-          <span style={{ ...T.small, color: MUTED }}>
-            {v.niches.length} niches found in {v.pool} creators, ranked by opportunity: a strong fit with your category and few rivals already there
+    <div className="si-g12" style={{ gap: "var(--gap-cards)" }}>
+      {v.niches.slice(0, 3).map((n, i) => (
+        <NicheTile key={n.k} n={n} rank={i + 1} client={client} />
+      ))}
+    </div>
+  );
+}
+
+/** More detail: the other niches as a ranked list, then how niches are found and scored. */
+export function NicheRest({ v }: { v: NicheFinder | undefined }) {
+  if (!v || v.empty) return null;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-4)" }}>
+      <RankList niches={v.niches.slice(3)} start={4} />
+      <div className="si-t-meta si-muted" style={{ display: "flex", flexDirection: "column", gap: "var(--sp-1)" }}>
+        <span>
+          <b style={{ color: INK }}>Scoring. </b>
+          {v.formula}
+        </span>
+        <span>
+          <b style={{ color: INK }}>Assignment. </b>
+          {v.method}
+        </span>
+        {v.niches.map((n) => (
+          <span key={n.k}>
+            <b style={{ color: INK }}>{n.label}:</b> words such as {n.rule}
           </span>
-        </div>
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: SP.m, alignItems: "stretch" }}>
-        {top.map((n, i) => (
-          <NicheCard key={n.k} n={n} rank={i + 1} client={client} />
+        ))}
+        {v.notes.map((x) => (
+          <span key={x}>{x}</span>
         ))}
       </div>
-      <RankList niches={rest} start={top.length + 1} />
-      <details style={{ padding: `${SP.m}px ${SP.l}px`, borderRadius: R.m, background: "#EDEBE6" }}>
-        <summary style={{ ...T.small, fontWeight: 700, cursor: "pointer" }}>How niches are found and scored</summary>
-        <div style={{ display: "flex", flexDirection: "column", gap: SP.xs, marginTop: SP.s, ...T.meta, color: MUTED }}>
-          <span>
-            <b style={{ color: INK }}>Scoring. </b>
-            {v.formula}
-          </span>
-          <span>
-            <b style={{ color: INK }}>Assignment. </b>
-            {v.method}
-          </span>
-          {v.niches.map((n) => (
-            <span key={n.k}>
-              <b style={{ color: INK }}>{n.label}:</b> words such as {n.rule}
-            </span>
-          ))}
-          {v.notes.map((x) => (
-            <span key={x}>· {x}</span>
-          ))}
-        </div>
-      </details>
-    </section>
+    </div>
   );
 }

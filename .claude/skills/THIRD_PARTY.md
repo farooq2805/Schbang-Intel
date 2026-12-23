@@ -27,3 +27,7 @@ Vetted before install (read in full; evals/ not installed). Each skill folder ho
 | web-design-guidelines | https://github.com/vercel-labs/agent-skills (`skills/web-design-guidelines`) | 18e8440f8e9eebe072fe1617bf19af957e942a97 | MIT (declared in README; no upstream licence file) | Removed the "Updating the Guidelines" network refresh steps; `references/command.md` unchanged (SHA-256 d246b026…0234 matches upstream pin) |
 
 None of these call the network or run scripts.
+
+## Systems and logical thinking (added 23 Dec 2026)
+- systems-thinking-leverage: MIT, Copyright (c) 2025-2026 Kushal D'Souza, github.com/lyndonkl/claude@7fbde7f
+- apply-mece, apply-insight-synthesis, apply-seven-step-problem-solving, design-issue-tree, apply-pyramid-principle: MIT, Copyright (c) 2026 Jeffrey Tse, github.com/jeffreytse/grimoire-core@425df8f

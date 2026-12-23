@@ -1,50 +1,17 @@
 "use client";
 
 /**
- * Website audit on the Web screen, from `d.site` (SiteView): verdict hero,
- * head-to-head scorecard (what rivals do better / what you do better),
- * ranked prescriptive fixes, screenshot wall, Lighthouse + Core Web Vitals,
- * technical SEO and schema matrices. Expert-review dimensions are labelled
- * as estimates everywhere they appear.
+ * Website audit parts for the Website screen's More detail, from `d.site`
+ * (SiteView): the head-to-head cards (what rivals do better / what you do
+ * better) and the notes on how the scores are made. The actions and the
+ * fix table live on the screen itself. Expert-review dimensions are
+ * labelled as estimates everywhere they appear.
  */
 import { useState } from "react";
-import type { Fix, SiteH2H, SiteView } from "@/lib/model/dashboard";
-import type { ScreenProps } from "../types";
-import { ActionCard } from "../kit";
-import {
-  BAD,
-  BORDER,
-  BrandLogo,
-  Button,
-  CARD,
-  DarkPanel,
-  GOOD,
-  GRID_GAP,
-  HERO,
-  HERO_CLASS,
-  INK,
-  MUTED,
-  NUM,
-  SECTION,
-  SP,
-  SectionHead,
-  StatGrid,
-  StatTile,
-  T,
-  sx,
-  useTheme,
-} from "../ui";
+import type { SiteH2H, SiteView } from "@/lib/model/dashboard";
+import { BAD, BORDER, BrandLogo, CARD, GOOD, GRID_GAP, INK, MUTED, NUM, SECTION, SP, T, sx, useTheme } from "../ui";
 import { SectionIcon, type SectionIconName } from "../icons";
-import AuditTabs from "./AuditTabs";
-import { SchemaGrid, TechMatrix } from "./Matrices";
-import ShotWall from "./ShotWall";
-import SpeedPanel from "./SpeedPanel";
 import { SourceBadge, StatusPill } from "./parts";
-
-export interface SiteAuditProps {
-  d: ScreenProps["d"];
-  open?: ScreenProps["open"];
-}
 
 const DIM_ICON: Record<SiteH2H["k"], SectionIconName> = { speed: "speed", search: "search", plp: "product", ux: "layers", tech: "technical", schema: "schema" };
 
@@ -165,140 +132,35 @@ function H2HCard({ h }: { h: SiteH2H }) {
   );
 }
 
-function FixCard({ f, i }: { f: Fix; i: number }) {
+/** "Head to head, front by front" (Website More detail): every brand's score per front, and what each side does better. */
+export function H2HCards({ rows }: { rows: SiteH2H[] }) {
+  if (!rows.length) return null;
   return (
-    <ActionCard
-      n={i + 1}
-      title={f.title}
-      why={f.evidence}
-      proof={f.proof}
-      do={f.do}
-      outcome={f.outcome}
-      impact={f.impact}
-      effort={f.effort}
-      badge={<SourceBadge source={f.source} label={f.source === "estimate" ? "Expert estimate" : "Measured"} />}
-    />
-  );
-}
-
-function Fixes({ fixes, more }: { fixes: Fix[]; more: boolean }) {
-  const [all, setAll] = useState(false);
-  if (!fixes.length) return null;
-  const shown = all ? fixes : fixes.slice(0, 6);
-  return (
-    <section style={SECTION}>
-      <SectionHead
-        title={
-          <span style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}>
-            <SectionIcon name="layers" size={24} />
-            {more ? "More page experience fixes" : "Page experience fixes"}
-          </span>
-        }
-        sub={`From the screenshot review above: site search, product listing and first screen. Ranked by impact, then effort.${more ? " The first ones are in Moves at the end of this tab." : ""} Schbang judgement, labelled as such.`}
-      >
-        {fixes.length > 6 ? (
-          <Button light onClick={() => setAll(!all)} ariaExpanded={all}>
-            {all ? "Show top 6" : `Show all ${fixes.length}`}
-          </Button>
-        ) : null}
-      </SectionHead>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: SP.m }}>
-        {shown.map((f, i) => (
-          <FixCard key={`${f.title}-${i}`} f={f} i={i} />
+    <section style={SECTION} aria-label="Head to head, front by front">
+      <span style={{ ...T.meta, color: MUTED }}>
+        Score 0-100 per front. Measured = from Google and page code; expert estimate = judged from the screenshots. On Technical SEO and Schema your score counts only the checks both you and the leading rival could be read on.
+      </span>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(330px, 100%), 1fr))", gap: GRID_GAP }}>
+        {rows.map((h) => (
+          <H2HCard key={h.k} h={h} />
         ))}
       </div>
     </section>
   );
 }
 
-function Hero({ site }: { site: SiteView }) {
+/** How the scores are made, and the audit's own notes. */
+export function SiteNotes({ site }: { site: SiteView }) {
+  if (!site.notes.length && !site.source) return null;
   return (
-    <DarkPanel>
-      <div style={{ display: "flex", flexDirection: "column", gap: SP.m, maxWidth: 760 }}>
-        <p className={HERO_CLASS} style={HERO}>
-          {site.headline.title}
-        </p>
-        {site.headline.body ? <p style={{ margin: 0, fontSize: 16, lineHeight: "24px", color: "#D4D4D4" }}>{site.headline.body}</p> : null}
-      </div>
-      <StatGrid min={170}>
-        {site.stats.map((s) => (
-          <StatTile key={s.l} label={s.l} value={s.v} sub={s.s} tone={s.tone} dark />
-        ))}
-      </StatGrid>
-    </DarkPanel>
-  );
-}
-
-/** The site's KPI tiles, for the tab's verdict panel (so the tab has one dark answer, not two). */
-export function SiteStats({ site }: { site: SiteView }) {
-  if (!site.stats.length) return null;
-  return (
-    <StatGrid min={170} className="si-tiles">
-      {site.stats.map((s) => (
-        <StatTile key={s.l} label={s.l} value={s.v} sub={s.s} tone={s.tone} dark />
+    <section style={{ display: "flex", flexDirection: "column", gap: SP.xs, ...T.meta, color: MUTED }} aria-label="How the scores are made">
+      {site.notes.map((n, i) => (
+        <span key={i}>{n}</span>
       ))}
-    </StatGrid>
-  );
-}
-
-export default function SiteAudit({ d }: SiteAuditProps) {
-  const site = d.site;
-  if (!site || site.empty !== false) return null;
-  const v = d.tabs?.web;
-  // With a tab verdict the stats sit in it (Web.tsx) and the site headline becomes a plain section heading.
-  const merged = !!v;
-  const inMoves = new Set((v?.moves ?? []).map((m) => m.title));
-  // Speed, technical, on-page and schema fixes live in the four-part audit; this list keeps the screenshot-review ones.
-  const hasDeep = site.deep && !site.deep.empty;
-  const ux = site.fixes.filter((f) => !hasDeep || f.area === "ux");
-  const fixes = ux.filter((f) => !inMoves.has(f.title));
-  const sameHead = merged && v?.headline.trim() === site.headline.title.trim();
-  return (
-    <>
-      {merged ? (
-        sameHead ? null : <SectionHead title={site.headline.title} sub={site.headline.body || undefined} />
-      ) : (
-        <Hero site={site} />
-      )}
-      {site.h2h.length ? (
-        <section style={SECTION}>
-          <SectionHead
-            title={
-              <span style={{ display: "inline-flex", alignItems: "center", gap: SP.s }}>
-                <SectionIcon name="leader" size={24} />
-                Head to head: who does it better
-              </span>
-            }
-            sub="Score 0-100 per dimension. Measured = from Google and page code; expert estimate = judged from the screenshots below. On Technical SEO and Schema your score counts only the checks both you and the leading rival could be read on, as in the audit tabs."
-          />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(330px, 100%), 1fr))", gap: GRID_GAP }}>
-            {site.h2h.map((h) => (
-              <H2HCard key={h.k} h={h} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-      {hasDeep ? <AuditTabs deep={site.deep} /> : null}
-      <ShotWall site={site} />
-      <Fixes fixes={fixes} more={fixes.length < ux.length} />
-      <SpeedPanel site={site} />
-      {hasDeep ? null : (
-        <>
-          <TechMatrix m={site.checks} />
-          <SchemaGrid m={site.schema} />
-        </>
-      )}
-      {site.notes.length || site.source ? (
-        <section style={{ display: "flex", flexDirection: "column", gap: SP.xs, ...T.meta, color: MUTED }}>
-          {site.notes.map((n, i) => (
-            <span key={i}>{n}</span>
-          ))}
-          <span>
-            {site.method.scores} {site.method.checks} {site.method.estimate}
-          </span>
-          {site.source ? <span>Source: {site.source}.</span> : null}
-        </section>
-      ) : null}
-    </>
+      <span>
+        {site.method.scores} {site.method.checks} {site.method.estimate}
+      </span>
+      {site.source ? <span>Source: {site.source}.</span> : null}
+    </section>
   );
 }

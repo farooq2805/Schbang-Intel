@@ -4,6 +4,7 @@ import type {
   DeepLink,
   Fix,
   Level,
+  Lost,
   Move,
   SchbangTeam,
   TabKey,
@@ -50,6 +51,9 @@ export type TabsInputs = Pick<
   Partial<Pick<Dashboard, "reddit">>;
 
 const MAX_MOVES = 3;
+
+/** Every candidate move a tab considered, before the pick (read by lib/insights/screens.ts). */
+type Sink = Partial<Record<DeepLink, Move[]>>;
 
 type Tone = TabVerdict["tone"];
 
@@ -272,7 +276,8 @@ function fromEdge(e: VersusEdge, screen: DeepLink): Move {
  * (topic, else id or title) across the whole dashboard, so a tab never repeats
  * an Overview move under another name. Highest impact, lowest effort first; max 3.
  */
-function pickMoves(parts: TabsInputs, screen: DeepLink, own: Move[]): Move[] {
+function pickMoves(sink: Sink, parts: TabsInputs, screen: DeepLink, own: Move[]): Move[] {
+  sink[screen] = own.map(finish);
   const fromBoard = parts.board.moves.filter((m) => m.screen === screen);
   // An Overview move on another screen with the same topic replaces the tab's
   // version, so one idea keeps one title, one scoring and one proof everywhere.
@@ -292,7 +297,7 @@ function pickMoves(parts: TabsInputs, screen: DeepLink, own: Move[]): Move[] {
 // Per tab
 // ---------------------------------------------------------------------------
 
-function contentTab(parts: TabsInputs): TabVerdict | null {
+function contentTab(parts: TabsInputs, sink: Sink = {}): TabVerdict | null {
   const w = parts.week;
   const c = ch(parts, "instagram");
   if (w.empty && !c) return null;
@@ -319,10 +324,10 @@ function contentTab(parts: TabsInputs): TabVerdict | null {
   // What shoppers say on Reddit: its strongest move competes with the Instagram ones.
   const rep = parts.reddit && !parts.reddit.empty ? parts.reddit.moves[0] : undefined;
   if (rep) own.push(rep);
-  return { headline, sub, tone: toneFor(me?.rank ?? c?.clientRank, n, gapOf(c)), moves: pickMoves(parts, "content", own) };
+  return { headline, sub, tone: toneFor(me?.rank ?? c?.clientRank, n, gapOf(c)), moves: pickMoves(sink, parts, "content", own) };
 }
 
-function adsTab(parts: TabsInputs): TabVerdict | null {
+function adsTab(parts: TabsInputs, sink: Sink = {}): TabVerdict | null {
   const meta = ch(parts, "meta");
   const gads = ch(parts, "gads");
   if (!meta && !gads) return null;
@@ -338,11 +343,11 @@ function adsTab(parts: TabsInputs): TabVerdict | null {
     headline: channelLine(main),
     sub,
     tone: toneFor(worst.length ? Math.max(...worst) : null, ranked(main)),
-    moves: pickMoves(parts, "ads", own),
+    moves: pickMoves(sink, parts, "ads", own),
   };
 }
 
-function aiTab(parts: TabsInputs): TabVerdict | null {
+function aiTab(parts: TabsInputs, sink: Sink = {}): TabVerdict | null {
   const c = ch(parts, "ai");
   if (!c) return null;
   const engines = parts.eng.filter((e) => e.of > 0);
@@ -382,26 +387,29 @@ function aiTab(parts: TabsInputs): TabVerdict | null {
       screen: "ai",
     });
   }
-  parts.lost.slice(0, 2).forEach((l, i) => {
-    own.push({
-      id: `ai-lost-${i + 1}`,
-      topic: `ai:lost:${slug(l.q)}`,
-      title: `Win the answer: “${l.q}”`,
-      gap: `${l.eng} answers this without you (${l.n} ${l.n === "1" ? "answer" : "answers"}).`,
-      proof: { label: "Answers that miss you", them: l.n, us: "0", leader: "" },
-      do: "Publish a page that answers this question directly (nutrition table, comparison, FAQ) and pitch it to the roundups the engine cites.",
-      outcome: "Named in this answer on the next weekly re-check.",
-      timeToImpact: timeForTopic("ai"),
-      effort: "low",
-      impact: "medium",
-      team: "AI search/GEO",
-      screen: "ai",
-    });
-  });
-  return { headline: channelLine(c), sub, tone: toneFor(c.clientRank, ranked(c)), moves: pickMoves(parts, "ai", own) };
+  parts.lost.slice(0, 2).forEach((l, i) => own.push(lostQuestionMove(l, i)));
+  return { headline: channelLine(c), sub, tone: toneFor(c.clientRank, ranked(c)), moves: pickMoves(sink, parts, "ai", own) };
 }
 
-function seoTab(parts: TabsInputs): TabVerdict | null {
+/** The move for one AI question that names rivals and not the client. */
+export function lostQuestionMove(l: Lost, i: number): Move {
+  return {
+    id: `ai-lost-${i + 1}`,
+    topic: `ai:lost:${slug(l.q)}`,
+    title: `Win the answer: “${l.q}”`,
+    gap: `${l.eng} ${l.eng.includes(",") ? "answer" : "answers"} this without you (${l.n} ${l.n === "1" ? "answer" : "answers"}).`,
+    proof: { label: "Answers that miss you", them: l.n, us: "0", leader: "" },
+    do: "Publish a page that answers this question directly (nutrition table, comparison, FAQ) and pitch it to the roundups the engine cites.",
+    outcome: "Named in this answer on the next weekly re-check.",
+    timeToImpact: timeForTopic("ai"),
+    effort: "low",
+    impact: "medium",
+    team: "AI search/GEO",
+    screen: "ai",
+  };
+}
+
+function seoTab(parts: TabsInputs, sink: Sink = {}): TabVerdict | null {
   const kw = parts.kw;
   const branded = ch(parts, "branded");
   const organic = ch(parts, "organic");
@@ -424,10 +432,10 @@ function seoTab(parts: TabsInputs): TabVerdict | null {
     .filter(Boolean)
     .join(" ");
   const own = kw.actions.map((a) => fromAction(a, "seo", "SEO"));
-  return { headline, sub, tone: toneFor(me?.rank ?? branded?.clientRank, bd.length || (branded ? ranked(branded) : 0)), moves: pickMoves(parts, "seo", own) };
+  return { headline, sub, tone: toneFor(me?.rank ?? branded?.clientRank, bd.length || (branded ? ranked(branded) : 0)), moves: pickMoves(sink, parts, "seo", own) };
 }
 
-function compTab(parts: TabsInputs): TabVerdict | null {
+function compTab(parts: TabsInputs, sink: Sink = {}): TabVerdict | null {
   const v = parts.versus;
   if (v.empty) return null;
   const att = ch(parts, "attention");
@@ -459,10 +467,10 @@ function compTab(parts: TabsInputs): TabVerdict | null {
       return cr != null && br != null && br < cr;
     })
     .map((e) => fromEdge(e, "comp"));
-  return { headline, sub, tone: r.lossLabels.length * 2 > r.channels ? "bad" : toneFor(att?.clientRank ?? null, n), moves: pickMoves(parts, "comp", own) };
+  return { headline, sub, tone: r.lossLabels.length * 2 > r.channels ? "bad" : toneFor(att?.clientRank ?? null, n), moves: pickMoves(sink, parts, "comp", own) };
 }
 
-function inflTab(parts: TabsInputs): TabVerdict | null {
+function inflTab(parts: TabsInputs, sink: Sink = {}): TabVerdict | null {
   const rows = parts.inflRows;
   if (!rows.length) return null;
   const byPlays = [...rows].sort((a, b) => b.playsN - a.playsN);
@@ -532,10 +540,10 @@ function inflTab(parts: TabsInputs): TabVerdict | null {
       screen: "infl",
     });
   }
-  return { headline, sub, tone: toneFor(rank, rows.length), moves: pickMoves(parts, "infl", own) };
+  return { headline, sub, tone: toneFor(rank, rows.length), moves: pickMoves(sink, parts, "infl", own) };
 }
 
-function webTab(parts: TabsInputs): TabVerdict | null {
+function webTab(parts: TabsInputs, sink: Sink = {}): TabVerdict | null {
   const site = parts.site;
   const speed = ch(parts, "speed");
   if (site.empty && !speed) return null;
@@ -546,7 +554,24 @@ function webTab(parts: TabsInputs): TabVerdict | null {
   // tone follows the headline: behind on most dimensions reads as behind, whatever the speed rank
   const behind = site.empty ? null : site.stats.find((t) => /^Dimensions behind/i.test(t.l))?.v.match(/^(\d+) of (\d+)$/);
   const tone: Tone = behind && Number(behind[1]) * 2 > Number(behind[2]) ? "bad" : toneFor(speed?.clientRank ?? null, speed ? ranked(speed) : 0);
-  return { headline, sub, tone, moves: pickMoves(parts, "web", own) };
+  return { headline, sub, tone, moves: pickMoves(sink, parts, "web", own) };
+}
+
+/**
+ * Every candidate move each tab considered, before its pick of 3 (finished:
+ * time to impact and next step filled). lib/insights/screens.ts re-homes and
+ * re-picks them per stage screen.
+ */
+export function tabCandidates(parts: TabsInputs): Sink {
+  const sink: Sink = {};
+  contentTab(parts, sink);
+  adsTab(parts, sink);
+  aiTab(parts, sink);
+  seoTab(parts, sink);
+  compTab(parts, sink);
+  inflTab(parts, sink);
+  webTab(parts, sink);
+  return sink;
 }
 
 export function buildTabs(ds: Dataset, parts: TabsInputs): Partial<Record<TabKey, TabVerdict>> {

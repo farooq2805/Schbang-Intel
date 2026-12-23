@@ -5,11 +5,12 @@
  * Off-page. Each tab has a "you vs best rival" verdict, a check x brand
  * matrix (status icon + value text, never colour alone), the part's extras
  * (Product property completeness + paste-ready JSON-LD, scripts and hosts,
- * what Google reads, what is not measured) and the client's fixes, ranked.
+ * what Google reads, what is not measured). The fixes sit in one table on
+ * the Website screen, so this view has no action list of its own.
  */
 import { useState, type ReactNode } from "react";
-import type { AuditArea, AuditAreaKey, AuditCell, Fix, SiteDeepView } from "@/lib/model/dashboard";
-import { LevelDots, YouTag } from "../kit";
+import type { AuditArea, AuditAreaKey, AuditCell, SiteDeepView } from "@/lib/model/dashboard";
+import { YouTag } from "../kit";
 import { IconTile, SectionIcon, type SectionIconName } from "../icons";
 import {
   BAD,
@@ -190,155 +191,6 @@ function Key() {
         </span>
       ))}
     </span>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// fixes: ranked list + impact / effort grid
-// ---------------------------------------------------------------------------
-
-const LV = { low: 0, medium: 1, high: 2 } as const;
-
-function quickWin(f: Fix): boolean {
-  return f.effort === "low" && f.impact !== "low";
-}
-
-function EffortGrid({ fixes }: { fixes: Fix[] }) {
-  const theme = useTheme();
-  const cells: number[][][] = [0, 1, 2].map(() => [0, 1, 2].map(() => []));
-  fixes.forEach((f, i) => cells[2 - LV[f.impact]][LV[f.effort]].push(i + 1));
-  return (
-    <figure style={{ margin: 0, display: "flex", flexDirection: "column", gap: SP.s }} aria-label="Fixes by impact and effort">
-      <div style={{ display: "grid", gridTemplateColumns: "auto repeat(3, 1fr)", gap: 4 }}>
-        {(["high", "medium", "low"] as const).map((imp, r) => (
-          <div key={imp} style={{ display: "contents" }}>
-            <span style={{ ...T.meta, fontSize: 12, color: MUTED, alignSelf: "center", paddingRight: 6, textAlign: "right" }}>{imp}</span>
-            {[0, 1, 2].map((c) => (
-              <span
-                key={c}
-                style={{
-                  minHeight: 44,
-                  borderRadius: R.s,
-                  background: r === 0 && c === 0 ? GOOD_BG : r === 2 && c === 2 ? "#F4F4F4" : BG,
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignContent: "center",
-                  justifyContent: "center",
-                  gap: 4,
-                  padding: 4,
-                }}
-              >
-                {cells[r][c].map((n) => (
-                  <span
-                    key={n}
-                    style={{
-                      width: 24,
-                      height: 24,
-                      borderRadius: "50%",
-                      background: r === 0 && c === 0 ? theme.primary : INK,
-                      color: r === 0 && c === 0 ? INK : "#FFFFFF",
-                      boxShadow: r === 0 && c === 0 ? `inset 0 0 0 1px ${INK}` : undefined,
-                      ...T.meta,
-                      fontSize: 12,
-                      fontWeight: 700,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    {n}
-                  </span>
-                ))}
-              </span>
-            ))}
-          </div>
-        ))}
-        <span />
-        {["low", "medium", "high"].map((e) => (
-          <span key={e} style={{ ...T.meta, fontSize: 12, color: MUTED, textAlign: "center" }}>
-            {e}
-          </span>
-        ))}
-      </div>
-      <figcaption style={{ ...T.meta, fontSize: 12, color: MUTED, display: "flex", justifyContent: "space-between" }}>
-        <span>Impact ↑</span>
-        <span>Effort →</span>
-      </figcaption>
-    </figure>
-  );
-}
-
-function FixRow({ f, n }: { f: Fix; n: number }) {
-  return (
-    <li style={{ display: "grid", gridTemplateColumns: "28px 1fr", gap: SP.m, padding: `${SP.m}px 0`, borderTop: n > 1 ? `1px solid ${BORDER}` : undefined }}>
-      <span
-        aria-hidden="true"
-        style={{ width: 28, height: 28, borderRadius: "50%", background: INK, color: "#FFFFFF", display: "inline-flex", alignItems: "center", justifyContent: "center", ...T.meta, fontWeight: 700 }}
-      >
-        {n}
-      </span>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
-        <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: SP.s }}>
-          <span style={{ ...T.title }}>{f.title}</span>
-          {quickWin(f) ? <StatusPill tone="good">Quick win</StatusPill> : null}
-        </span>
-        <span style={{ ...T.small, color: "#3A3A3A" }}>
-          <b style={{ color: BAD, fontWeight: 600 }}>Gap </b>
-          {f.evidence}
-        </span>
-        <span style={{ ...T.small, color: "#3A3A3A" }}>
-          <b style={{ color: INK, fontWeight: 600 }}>Do </b>
-          {f.do}
-        </span>
-        <span style={{ ...T.small, color: "#3A3A3A" }}>
-          <b style={{ color: GOOD, fontWeight: 600 }}>Result </b>
-          {f.outcome}
-        </span>
-        <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: SP.m }}>
-          <LevelDots label="Impact" level={f.impact} good />
-          <LevelDots label="Effort" level={f.effort} />
-          <SourceBadge source={f.source} label={f.source === "estimate" ? "Schbang judgement" : "Measured"} />
-        </span>
-      </div>
-    </li>
-  );
-}
-
-function Fixes({ fixes, label }: { fixes: Fix[]; label: string }) {
-  const [all, setAll] = useState(false);
-  if (!fixes.length)
-    return (
-      <p style={{ margin: 0, ...T.small, color: MUTED }}>
-        <SectionIcon name="good" size={16} color={GOOD} /> Nothing to fix in {label.toLowerCase()} on the pages read.
-      </p>
-    );
-  const shown = all ? fixes : fixes.slice(0, 5);
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: SP.xl, alignItems: "flex-start" }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: SP.s, flex: "1 1 520px", minWidth: 0 }}>
-        <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
-          {shown.map((f, i) => (
-            <FixRow key={`${f.title}-${i}`} f={f} n={i + 1} />
-          ))}
-        </ol>
-        {fixes.length > 5 ? (
-          <button
-            type="button"
-            onClick={() => setAll(!all)}
-            aria-expanded={all}
-            className="si-tap"
-            style={{ alignSelf: "flex-start", background: "none", border: "none", padding: "6px 0", cursor: "pointer", ...T.small, fontWeight: 600, color: INK, textDecoration: "underline", fontFamily: "inherit" }}
-          >
-            {all ? "Show top 5" : `Show all ${fixes.length}`}
-          </button>
-        ) : null}
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: SP.s, padding: SP.l, borderRadius: R.m, border: `1px solid ${BORDER}`, flex: "0 1 320px", minWidth: 0 }}>
-        <span style={{ ...T.small, fontWeight: 700 }}>Where each fix sits</span>
-        <span style={{ ...T.meta, color: MUTED }}>Numbers match the list. Top-left is high impact, low effort: start there.</span>
-        <EffortGrid fixes={fixes} />
-      </div>
-    </div>
   );
 }
 
@@ -668,7 +520,7 @@ export default function AuditTabs({ deep }: { deep: SiteDeepView | undefined }) 
             SEO audit in four parts
           </span>
         }
-        sub={`${deep.captured}. Each part: who leads, every check by brand, then your fixes in order.`}
+        sub={`${deep.captured}. Each part: who leads, then every check by brand. The fixes are in the website fixes table.`}
       />
       <SegTabs options={options} value={a.k} onChange={setK} label="SEO audit part" idPrefix="site-audit" />
       <div id="site-audit-panel" role="tabpanel" aria-labelledby={`site-audit-${a.k}`} style={{ display: "flex", flexDirection: "column", gap: SP.xl, minWidth: 0 }}>
@@ -690,10 +542,6 @@ export default function AuditTabs({ deep }: { deep: SiteDeepView | undefined }) 
         {a.k === "schema" ? <ProductProps deep={deep} /> : null}
         {a.k === "technical" ? <Scripts deep={deep} /> : null}
         {a.k === "onpage" ? <WhatGoogleReads deep={deep} /> : null}
-        <div style={{ display: "flex", flexDirection: "column", gap: SP.m, paddingTop: SP.l, borderTop: `1px solid ${BORDER}` }}>
-          <SubHead icon="move" title={`Your ${a.label.toLowerCase()} fixes, in order`} sub="Ranked by impact, then effort. Outcomes follow Google's own guidance; no invented uplift numbers." />
-          <Fixes fixes={a.fixes} label={a.label} />
-        </div>
         {a.k === "schema" && deep.snippet ? <Snippet s={deep.snippet} /> : null}
       </div>
     </section>

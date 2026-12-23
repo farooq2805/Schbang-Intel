@@ -7,8 +7,9 @@
  */
 import type { AiEngineCard, AiWeighted, Dashboard } from "@/lib/model/dashboard";
 import { pyFixed } from "@/lib/insights/format";
-import { BG, BORDER, CARD, Card, INK, LABEL, MUTED, NUM, R, SP, T, brandHue, sx, useTheme } from "../ui";
-import { BrandMark, IconTile, PlatformLogo, SectionIcon, useBrand } from "../icons";
+import { BG, BORDER, INK, LABEL, MUTED, NUM, R, SP, brandHue, useTheme } from "../ui";
+import { BrandMark, PlatformLogo, SectionIcon, useBrand } from "../icons";
+import { T } from "./type";
 
 function BrandName({ id }: { id: string }) {
   const b = useBrand(id);
@@ -46,7 +47,7 @@ function EngineColumn({ e, d, clientId, clientName, win }: { e: AiEngineCard; d:
   const tied = e.board.filter((x) => x.n === clientN).length > 1;
   const leadIsClient = e.top.some((t) => t.brandId === clientId);
   return (
-    <article style={sx(CARD, { borderRadius: R.l, padding: SP.xl, display: "flex", flexDirection: "column", gap: SP.l, minWidth: 0 })}>
+    <article style={{ border: `1px solid ${BORDER}`, borderRadius: R.s, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.l, minWidth: 0, background: "#FFFFFF" }}>
       <header style={{ display: "flex", alignItems: "center", gap: SP.m }}>
         <span style={{ width: 40, height: 40, borderRadius: 10, background: BG, display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
           <PlatformLogo id={e.key} size={24} title="" />
@@ -127,59 +128,56 @@ function EngineColumn({ e, d, clientId, clientName, win }: { e: AiEngineCard; d:
   );
 }
 
+/**
+ * One column per engine. It sits inside an evidence block, which carries the
+ * claim title, so it has no heading of its own; `note` is the counting rule.
+ */
 export function EngineScorecard({
   d,
   engines,
-  weighted,
   note,
   win,
 }: {
   d: Pick<Dashboard, "board" | "client">;
   engines: AiEngineCard[];
-  weighted: AiWeighted | null;
   note: string;
   win: number; // months in the referral-share average
 }) {
   const clientId = d.client.roster.find((b) => b.isClient)?.id ?? "";
   const clientName = d.client.short || d.client.name;
   return (
-    <section aria-labelledby="ai-engines" style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
-      <div style={{ display: "flex", gap: SP.m, alignItems: "flex-start" }}>
-        <IconTile name="rank" size={40} />
-        <div style={{ display: "flex", flexDirection: "column", gap: SP.xs }}>
-          <h2 id="ai-engines" style={{ margin: 0, ...T.h2 }}>Engine by engine: who each AI names</h2>
-          <span style={{ ...T.small, color: MUTED }}>{note}</span>
-        </div>
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))", gap: SP.l }}>
         {engines.map((e) => (
           <EngineColumn key={e.key} e={e} d={d} clientId={clientId} clientName={clientName} win={win} />
         ))}
       </div>
-      {weighted ? (
-        <Card style={{ display: "flex", flexDirection: "column", gap: SP.l }}>
-          <div style={{ display: "flex", gap: SP.m, alignItems: "center" }}>
-            <IconTile name="chart" />
-            <h3 style={{ margin: 0, ...T.title }}>{clientName}’s AI visibility, weighted by where AI referrals come from</h3>
+      {note ? <span style={{ ...T.meta, color: MUTED }}>{note}</span> : null}
+    </div>
+  );
+}
+
+/** The client's AI visibility weighted by where AI referrals come from (More detail). */
+export function WeightedView({ weighted, win, clientName }: { weighted: AiWeighted; win: number; clientName: string }) {
+  const rows = [
+    { k: `Weighted by ${win}-month referral share`, v: weighted.pct, strong: true },
+    { k: "Every answer counted equally", v: weighted.plain, strong: false },
+    ...(weighted.alt ? [{ k: weighted.alt.label, v: weighted.alt.pct, strong: false }] : []),
+  ];
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: SP.m }}>
+      <span style={{ ...T.body, fontWeight: 600 }}>{clientName}’s AI visibility, weighted by where AI referrals come from</span>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))", gap: SP.m }}>
+        {rows.map((x) => (
+          <div key={x.k} style={{ background: BG, border: x.strong ? `1px solid ${INK}` : `1px solid transparent`, borderRadius: R.s, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
+            <span style={LABEL}>{x.k}</span>
+            <b style={T.stat}>{x.v}</b>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))", gap: SP.m }}>
-            {[
-              { k: `Weighted by ${win}-month referral share`, v: weighted.pct, strong: true },
-              { k: "Every answer counted equally", v: weighted.plain, strong: false },
-              ...(weighted.alt ? [{ k: weighted.alt.label, v: weighted.alt.pct, strong: false }] : []),
-            ].map((x) => (
-              <div key={x.k} style={{ background: x.strong ? INK : BG, color: x.strong ? "#FFFFFF" : INK, borderRadius: R.m, padding: SP.l, display: "flex", flexDirection: "column", gap: SP.xs }}>
-                <span style={{ ...LABEL, color: x.strong ? "#D4D4D4" : MUTED }}>{x.k}</span>
-                <b style={T.stat}>{x.v}</b>
-              </div>
-            ))}
-          </div>
-          <span style={{ ...T.meta, color: MUTED, lineHeight: "18px" }}>
-            <b style={{ color: INK }}>How it is worked out:</b> {weighted.formula} Shares used: {weighted.basis} The gap between the
-            numbers shows how much the answer depends on which month you trust.
-          </span>
-        </Card>
-      ) : null}
-    </section>
+        ))}
+      </div>
+      <span style={{ ...T.meta, color: MUTED }}>
+        How it is worked out: {weighted.formula} Shares used: {weighted.basis} The gap between the numbers shows how much the answer depends on which month you trust.
+      </span>
+    </div>
   );
 }

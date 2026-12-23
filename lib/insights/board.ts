@@ -21,6 +21,7 @@ import { dayMon, dayMonYear, kfmt } from "./format";
 import { brandColorMap } from "./palette";
 import { byPriority, dedupeMoves, finish, gapImpact, seoImpact } from "./moves";
 import { MARKETPLACES } from "./seo";
+import { untrackedKey, untrackedName } from "./shelf";
 import { compact, times } from "./versus";
 
 /**
@@ -573,7 +574,17 @@ function moveShelf(ds: Dataset, f: ShelfFacts, p: BoardInputs): Draft | null {
   const client = ds.brands.find((b) => b.is_client);
   if (!client) return null;
   const slices = f.platforms.length;
-  const holderOf = (r: ShelfRow) => (r.brand_id ? ds.brands.find((b) => b.id === r.brand_id)?.short ?? null : r.brand_raw?.trim() || null);
+  // Untracked listings are named as the Shelf screen names them (brand field, else the title's first word),
+  // so a listing with no brand field still counts for its brand.
+  const names = new Map<string, string>();
+  const holderOf = (r: ShelfRow): string | null => {
+    if (r.brand_id) return ds.brands.find((b) => b.id === r.brand_id)?.short ?? null;
+    const n = untrackedName(r);
+    const k = untrackedKey(n);
+    if (!k || n === "Other") return null;
+    if (!names.has(k)) names.set(k, n);
+    return names.get(k)!;
+  };
   let pick: { q: string; ours: number; holder: string; holderN: number; present: number } | null = null;
   for (const q of f.queries) {
     const rows = f.rows.filter((r) => r.query === q);
