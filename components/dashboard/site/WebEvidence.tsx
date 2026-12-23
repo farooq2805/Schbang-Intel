@@ -178,44 +178,47 @@ const AREA_LABEL: Record<NonNullable<Fix["area"]>, string> = {
   ux: "Page experience",
 };
 
+const AREA_ORDER: NonNullable<Fix["area"]>[] = ["speed", "tech", "schema", "onpage", "offpage", "ux"];
+const LEVEL_TEXT: Record<string, string> = { high: "high", med: "medium", medium: "medium", low: "low" };
+
 export function FixTable({ fixes }: { fixes: Fix[] }) {
   if (!fixes.length) return null;
+  const groups = AREA_ORDER.map((area) => ({ area, items: fixes.filter((f) => f.area === area) }))
+    .filter((g) => g.items.length);
+  const loose = fixes.filter((f) => !f.area);
+  if (loose.length) groups.push({ area: undefined as unknown as NonNullable<Fix["area"]>, items: loose });
+  const starts = groups.map((_, gi) => groups.slice(0, gi).reduce((t, g) => t + g.items.length, 0));
   return (
-    <section style={{ display: "flex", flexDirection: "column", gap: "var(--sp-3)" }} aria-label="The other website fixes">
-      <span className="si-t-meta si-muted">Ranked by impact, then effort. Impact and effort are Schbang&apos;s judgement.</span>
-      <ScrollTable label="The other website fixes" minWidth={720}>
-        <table className="si-we-table">
-          <thead>
-            <tr>
-              <th scope="col">Fix</th>
-              <th scope="col">Area</th>
-              <th scope="col">Impact</th>
-              <th scope="col">Effort</th>
-              <th scope="col">Basis</th>
-            </tr>
-          </thead>
-          <tbody>
-            {fixes.map((f, i) => (
-              <tr key={`${f.title}-${i}`}>
-                <th scope="row" style={{ fontWeight: 600 }}>
-                  <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                    <span>{f.title}</span>
-                    <span className="si-t-meta si-muted" style={{ fontWeight: 400 }}>
-                      {f.do}
-                    </span>
-                  </span>
-                </th>
-                <td>{f.area ? AREA_LABEL[f.area] : ""}</td>
-                <td>{f.impact}</td>
-                <td>{f.effort}</td>
-                <td className="si-t-meta si-muted" style={{ fontSize: "var(--fs-meta)" }}>
-                  {f.source === "estimate" ? "Expert review, estimate" : "Measured"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </ScrollTable>
+    <section className="si-fx" aria-label="The other website fixes">
+      <span className="si-t-meta si-muted">
+        {fixes.length} fixes, grouped by area and ranked by impact, then effort. Impact and effort are Schbang&apos;s judgement.
+      </span>
+      {groups.map((g, gi) => (
+        <div key={g.area ?? "other"} className="si-fx-group">
+          <h4 className="si-t-meta si-fx-area">
+            {g.area ? AREA_LABEL[g.area] : "Other"} <span className="si-muted">· {g.items.length}</span>
+          </h4>
+          <ol className="si-fx-list">
+            {g.items.map((f, i) => {
+              const n = starts[gi] + i + 1;
+              return (
+                <li key={`${f.title}-${n}`} className="si-fx-row">
+                  <span className="si-fx-n si-t-meta" aria-hidden="true">{n}</span>
+                  <div className="si-fx-body">
+                    <span className="si-t-body si-fx-title">{f.title}</span>
+                    <span className="si-t-meta si-muted">{f.do}</span>
+                  </div>
+                  <p className="si-k-size si-t-meta si-fx-meta">
+                    <span>Impact <b>{LEVEL_TEXT[f.impact] ?? f.impact}</b></span>
+                    <span>Effort <b>{LEVEL_TEXT[f.effort] ?? f.effort}</b></span>
+                    <span>{f.source === "estimate" ? "Expert review, estimate" : "Measured"}</span>
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      ))}
     </section>
   );
 }

@@ -9,6 +9,7 @@
  * block. Company financials are deliberately not shown. Where Meta ads send
  * people lives on the Ads screen.
  */
+import { IconTile } from "../icons";
 import type { ReactNode } from "react";
 import type { EvidenceView, StatTile as StatTileView } from "@/lib/model/dashboard";
 import type { ScreenProps } from "../types";
@@ -82,7 +83,8 @@ export default function WebScreen({ d }: ScreenProps) {
   // More detail: each name screens.ts lists, with the part that renders it; a name with no part is left out.
   const parts: Record<string, ReactNode> = {
     "Head to head, front by front": site?.h2h.length ? <H2HCards rows={site.h2h} /> : null,
-    "The other website fixes": otherFixes.length ? <FixTable fixes={otherFixes} /> : null,
+    // Shown in full on the screen (below What to do), not folded here.
+    "The other website fixes": null,
     "SEO audit in four parts: schema, technical, on-page, off-page": deep && site ? <AuditTabs deep={site.deep} /> : null,
     "Technical SEO checks":
       !deep && site && (site.checks.rows.length || site.schema.rows.length) ? (
@@ -120,6 +122,20 @@ export default function WebScreen({ d }: ScreenProps) {
       <WebEvidenceStyles />
       <KpiRow kpis={v.kpis} clientShort={d.client?.short || d.client?.name || ""} />
       <WhatToDo actions={v.actions} />
+      {otherFixes.length ? (
+        <section id="web-backlog" aria-labelledby="web-backlog-head" className="si-k-card si-section" style={{ gap: "var(--sp-4)" }}>
+          <div className="si-section-head" style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
+            <IconTile name="move" size={28} />
+            <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: "1 1 220px", minWidth: 0 }}>
+              <h2 id="web-backlog-head" className="si-t-title">
+                After these 3: {otherFixes.length} more website fixes
+              </h2>
+              <span className="si-t-meta si-muted">The full backlog from the audit below, so nothing found is left unused.</span>
+            </div>
+          </div>
+          <FixTable fixes={otherFixes} />
+        </section>
+      ) : null}
       <EvidenceList>
         {v.evidence.map((e) => {
           const node = body(e);

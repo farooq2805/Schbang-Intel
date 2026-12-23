@@ -820,3 +820,24 @@ textarea:focus-visible,
   white-space: nowrap;
   border: 0;
 }
+
+/* Website: other fixes, grouped list (no table, nothing clipped) */
+.si-fx { display: flex; flex-direction: column; gap: var(--sp-4); }
+.si-fx-group { display: flex; flex-direction: column; gap: var(--sp-2); }
+.si-fx-area { margin: 0; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.si-fx-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.si-fx-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(220px, auto); gap: var(--sp-1) var(--sp-4); align-items: start; padding: var(--sp-3) 0; border-bottom: 1px solid var(--border); }
+.si-fx-n { color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 2px; }
+.si-fx-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.si-fx-body > span { overflow-wrap: anywhere; }
+.si-fx-title { font-weight: 600; }
+.si-fx-meta { justify-content: flex-end; padding-top: 2px; }
+@media (max-width: 760px) {
+  .si-fx-row { grid-template-columns: 24px minmax(0, 1fr); }
+  .si-fx-meta { grid-column: 2; justify-content: flex-start; }
+}
+@media (min-width: 761px) {
+  .si-fx-row { grid-template-columns: 28px minmax(0, 1fr) 420px; }
+  .si-fx-meta { display: grid; grid-template-columns: 120px 120px 1fr; justify-content: stretch; }
+  .si-fx-meta > span:last-child { text-align: right; }
+}
