@@ -897,6 +897,8 @@ export interface SchemaMatrix {
 export interface SiteH2H {
   k: "speed" | "search" | "plp" | "ux" | "tech" | "schema";
   label: string; // "Speed", "Search", "Product listing", "UI/UX", "Technical SEO", "Schema"
+  /** What the front score measures, when the label alone could be read as another number (speed: a page average, not the mobile home score). */
+  measures?: string;
   source: SourceTag;
   sourceLabel: string; // "Measured" | "Expert review, estimate"
   clientScore: number | null; // 0-100 on this dimension
@@ -1270,6 +1272,63 @@ export interface KeywordView {
   actions: Action[];
   notes: string[];
   source: string; // "Google Keyword Planner, India, English, avg monthly searches; via Apify, 22 Dec 2026"
+}
+
+/** The five SEO keyword tiers (KeywordVolumeRow.tier in lib/model/rows.ts). */
+export type KeywordTierKey = "brand" | "generic" | "product" | "competitor" | "shelf-rival";
+
+/** One brand's searches inside a tier: the client (brand tier), each tracked rival (competitor tier), each shelf rival. */
+export interface KeywordTierBrand {
+  brand: string; // BrandRow.name, or the shelf's brand name for an untracked brand
+  short: string;
+  logo: string; // "" for an untracked brand
+  me: boolean;
+  tracked: boolean;
+  volume: number; // measured searches a month, close variants once; 0 when none measured
+  volumeLabel: string; // "367K"; "Not measured yet" when none of its keywords is measured
+  measured: number; // keywords with a measured volume
+  total: number; // keywords in the tier for this brand
+  w: string; // bar width vs the biggest brand in the brand and competitor tiers
+}
+
+/** A tier keyword with page-one data where the client is not on page one. */
+export interface KeywordTierMiss {
+  keyword: string;
+  volume: number;
+  volumeLabel: string;
+  holder: string | null; // who holds #1: a tracked brand's short name or the bare domain
+}
+
+export interface KeywordTierRow {
+  k: KeywordTierKey;
+  n: number; // 1-5, the round order
+  label: string; // "Your brand"
+  definition: string; // one line: what the tier holds
+  volume: number; // measured searches a month, close variants counted once
+  volumeLabel: string; // "367K"; "Not measured yet" when nothing in the tier is measured
+  measured: number;
+  total: number;
+  notMeasured: number;
+  brands: KeywordTierBrand[]; // biggest first; empty for the generic and product tiers
+  top: { keyword: string; volume: number; volumeLabel: string }[]; // biggest measured keywords, up to 3
+  offPageOne: KeywordTierMiss[]; // biggest searches checked on page one where the client is absent, up to 3
+  checked: number; // keywords of the tier with page-one data
+}
+
+/** The SEO keyword universe in five tiers (lib/insights/keywordTiers.ts). Unmeasured keywords are counted, never given a number. */
+export interface KeywordTiersView {
+  empty: boolean;
+  tiers: KeywordTierRow[]; // always the five, in round order
+  measured: number;
+  total: number;
+  notMeasured: number;
+  client: { volume: number; volumeLabel: string; measured: number; total: number }; // the brand tier
+  rivals: { volume: number; volumeLabel: string; n: number; measured: number; total: number }; // the competitor tier, every tracked rival
+  /** How to fill the gaps; "" when every keyword is measured. */
+  gapNote: string;
+  /** How the tiers are made: where the keywords come from and how a keyword is placed. */
+  method: string;
+  source: string;
 }
 
 export type VersusChannelKey = "instagram" | "meta" | "gads" | "organic" | "branded" | "ai" | "speed" | "attention";
@@ -1906,6 +1965,7 @@ export interface Dashboard {
   attention: AttentionView; // Share of attention on the Overview screen (not in GOLDEN_KEYS)
   week: WeekView; // This week on Instagram, all formats + stories (Content screen; not in GOLDEN_KEYS)
   kw: KeywordView; // Keyword search volume (SEO screen; not in GOLDEN_KEYS)
+  kwTiers: KeywordTiersView; // The keyword universe in five tiers (SEO screen; not in GOLDEN_KEYS)
   versus: VersusView; // Brand-vs-brand scoreboard for the competitor-first Overview (not in GOLDEN_KEYS)
   shelf: ShelfView; // E-com & quick commerce digital shelf (not in GOLDEN_KEYS)
   reddit: RedditView; // What shoppers say on Reddit (Content screen + Overview risk card; not in GOLDEN_KEYS)

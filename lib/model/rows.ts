@@ -633,6 +633,16 @@ export interface AiPlatformShareRow {
 export type KeywordGroup = "seed" | "brand" | "category" | "trend";
 
 /**
+ * The SEO keyword universe in five tiers: the client's own brand and product
+ * searches, generic category needs, product-type searches, the tracked
+ * competitors' own brand and product searches (not "x vs client"), and shelf
+ * rivals (untracked brands that take top shelf slots). Set from the tiered seed
+ * list or the Keyword Planner round a row was exported in; when absent,
+ * lib/insights/keywordTiers.ts derives it from the dataset.
+ */
+export type KeywordTier = "brand" | "generic" | "product" | "competitor" | "shelf-rival";
+
+/**
  * Google Keyword Planner metrics for one keyword in one country (via Apify
  * memo23~keyword-metrics). `volume` is Google's average monthly searches
  * (Keyword Planner rounds into buckets: 880, 1,000, 1,300, ...); null when
@@ -665,6 +675,14 @@ export interface KeywordVolumeRow {
   volume_range?: string | null;
   /** Where the row came from, e.g. "Keyword Planner export, 22 Dec 2026". Optional. */
   source?: string | null;
+  /** Tier from the tiered seed list or the Keyword Planner round (scripts/import-keyword-tiers.ts, import-keyword-planner.ts). Optional. */
+  tier?: KeywordTier | null;
+  /**
+   * true = a planned seed keyword not looked up in Keyword Planner yet: `volume`
+   * is null and nothing is estimated. Cleared when an export with the keyword is
+   * imported. These rows feed only the tier view (counts of what is missing).
+   */
+  not_measured?: boolean;
 }
 
 /** Instagram feed format: Reel (clips), carousel (Sidecar) or single image. */

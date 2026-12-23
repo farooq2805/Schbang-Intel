@@ -39,6 +39,7 @@ function H2HCard({ h }: { h: SiteH2H }) {
         <span style={{ flex: 1 }} />
         <SourceBadge source={h.source} label={h.source === "estimate" ? "Expert estimate" : "Measured"} />
       </div>
+      {h.measures ? <span style={{ ...T.meta, color: MUTED }}>Score: {h.measures}.</span> : null}
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {h.rows.map((r) => (
           <div key={r.brand} style={{ display: "grid", gridTemplateColumns: "20px minmax(64px, 96px) 1fr 52px", alignItems: "center", gap: SP.s }}>

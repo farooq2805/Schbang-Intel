@@ -25,7 +25,7 @@ import KeywordVolume, { KeywordNotes } from "../keywords/KeywordVolume";
 import { BrandInterestPanel, BreakoutPanel, StatesPanel } from "../seo/TrendPanels";
 import { LinkButton, PANEL, SMALL } from "../seo/parts";
 import { BreakIn, IconHead, Leaderboard, SitesPanel, WhoRanks } from "../seo/WhoRanks";
-import { DefendFacts, MissedSearches, OpenSearches, SearchShare, SeoEvidenceStyles } from "../seo/SeoEvidence";
+import { DefendFacts, KeywordTiers, MissedSearches, OpenSearches, SearchShare, SeoEvidenceStyles } from "../seo/SeoEvidence";
 
 function ContentIdeas({ paa }: { paa: SeoView["paa"] }) {
   const [more, setMore] = useState(false);
@@ -78,12 +78,18 @@ function Method({ d }: { d: ScreenProps["d"] }) {
           </span>
         </>
       ) : null}
+      {d.kwTiers && !d.kwTiers.empty ? (
+        <span style={{ ...T.small, color: "#4A4A4A", maxWidth: "80ch" }}>
+          <b>Keyword tiers.</b> {d.kwTiers.method}
+        </span>
+      ) : null}
       <KeywordNotes kw={d.kw} />
     </section>
   );
 }
 
 const ICON: Record<string, SectionIconName> = {
+  "seo.tiers": "search",
   "seo.missed": "search",
   "seo.trend": "chart",
   "seo.open": "discover",
@@ -99,6 +105,8 @@ export default function SeoScreen({ d, go }: ScreenProps) {
 
   const body = (e: EvidenceView): ReactNode => {
     switch (e.id) {
+      case "seo.tiers":
+        return d.kwTiers && !d.kwTiers.empty ? <KeywordTiers kt={d.kwTiers} /> : null;
       case "seo.missed":
         return <MissedSearches dc={b.demandCapture} />;
       case "seo.trend":

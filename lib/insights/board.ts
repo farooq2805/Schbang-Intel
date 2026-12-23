@@ -777,7 +777,7 @@ function threatOf(p: BoardInputs): BoardThreat | null {
   const themS = sh?.brands.find((b) => b.brand === pick.r.brand);
   let question = `Can you hold ${pick.close[0].label.toLowerCase()} while ${pick.r.short} widens its lead on ${pick.ahead[0].label.toLowerCase()}?`;
   if (meS && themS && meS.discount != null && themS.discount != null && meS.pricePer100g != null && themS.pricePer100g != null) {
-    facts.push(`Shelf: ${themS.pricePer100gLabel}, ${themS.discountLabel} vs your ${meS.pricePer100gLabel}, ${meS.discountLabel} (median listing)`);
+    facts.push(`Shelf: ${themS.pricePer100gLabel}, ${themS.discountLabel} vs your ${meS.pricePer100gLabel}, ${meS.discountLabel} (median listing, all searches)`);
     if (themS.pricePer100g > meS.pricePer100g && themS.discount < meS.discount) question = `${pick.r.short} sells at a higher price with less discount. Does your rank depend on discount depth?`;
   }
   return {

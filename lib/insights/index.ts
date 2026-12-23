@@ -12,6 +12,7 @@ import { buildCreatives } from "./creatives";
 import { buildGoogleAds } from "./gads";
 import { buildInfluencers } from "./influencers";
 import { buildKeywords } from "./keywords";
+import { buildKeywordTiers } from "./keywordTiers";
 import { buildNiches } from "./niches";
 import { buildOverview } from "./overview";
 import { buildPlan } from "./plan";
@@ -61,6 +62,7 @@ export function buildDashboard(ds: Dataset): Dashboard {
     attention: buildAttention(ds),
     week: buildWeek(ds),
     kw: buildKeywords(ds),
+    kwTiers: buildKeywordTiers(ds),
     shelf: buildShelf(ds),
     reddit: buildReddit(ds),
     aiDeep: buildAiDeep(ds),

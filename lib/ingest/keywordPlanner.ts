@@ -18,7 +18,7 @@
  *   USD; other currencies are reported as a warning and left null (no FX
  *   conversion is invented).
  */
-import type { BrandRow, KeywordGroup, KeywordVolumeRow } from "@/lib/model/rows";
+import type { BrandRow, KeywordGroup, KeywordTier, KeywordVolumeRow } from "@/lib/model/rows";
 
 export interface PlannerParseOptions {
   clientId: string;
@@ -31,6 +31,8 @@ export interface PlannerParseOptions {
   brands?: Pick<BrandRow, "id" | "name" | "short" | "aliases">[];
   /** Label for `source`. */
   sourceLabel?: string;
+  /** Tier of every row in this export (the Keyword Planner round it came from); omitted = left for insights to derive. */
+  tier?: KeywordTier | null;
 }
 
 export interface PlannerParseResult {
@@ -188,6 +190,7 @@ export function parseKeywordPlanner(text: string, opts: PlannerParseOptions): Pl
       captured_at: opts.capturedAt,
       volume_range: range,
       source: opts.sourceLabel ?? "Google Keyword Planner export",
+      ...(opts.tier ? { tier: opts.tier } : {}),
     });
   }
   if (nonUsd.size) warnings.push(`Bids are in ${[...nonUsd].join(", ")}, not USD: left empty (the *_usd fields are never converted).`);
@@ -195,7 +198,12 @@ export function parseKeywordPlanner(text: string, opts: PlannerParseOptions): Pl
   return { rows, warnings, dateRange };
 }
 
-/** Replaces rows with the same keyword (case-insensitive) and keeps the rest in their order; new keywords are appended. */
+/**
+ * Replaces rows with the same keyword (case-insensitive) and keeps the rest in their order; new keywords are appended.
+ * A replaced row keeps its list membership (seed/brand/trend) and its tier when it had one (the tiered seed list is
+ * the analyst's call; a later round that also returns the keyword does not move it). An import is a measurement, so
+ * `not_measured` is dropped.
+ */
 export function mergeKeywordRows(existing: KeywordVolumeRow[], incoming: KeywordVolumeRow[]): { rows: KeywordVolumeRow[]; replaced: number; added: number } {
   const inc = new Map(incoming.map((r) => [r.keyword.toLowerCase(), r]));
   let replaced = 0;
@@ -204,8 +212,137 @@ export function mergeKeywordRows(existing: KeywordVolumeRow[], incoming: Keyword
     if (!n) return r;
     replaced++;
     inc.delete(r.keyword.toLowerCase());
-    // keep the existing list membership (seed/brand/trend) when the keyword was already tracked
-    return { ...n, group: r.group, brand_id: r.brand_id ?? n.brand_id };
+    const out: KeywordVolumeRow = { ...n, group: r.group, brand_id: r.brand_id ?? n.brand_id };
+    const tier = r.tier ?? n.tier;
+    if (tier) out.tier = tier;
+    else delete out.tier;
+    delete out.not_measured;
+    return out;
   });
   return { rows: [...rows, ...inc.values()], replaced, added: inc.size };
+}
+
+// ---------------------------------------------------------------------------
+// Tiers: the five keyword tiers of docs/keyword-planner (brand, generic,
+// product, competitor, shelf rival), from a tier label, a round number or a
+// Keyword Planner file name.
+// ---------------------------------------------------------------------------
+
+/** Round order of the tiers, as docs/keyword-planner/EXTENSION_PROMPT.md runs them (round 1 = brand ... round 5 = shelf rivals). */
+export const TIER_ROUNDS: readonly KeywordTier[] = ["brand", "generic", "product", "competitor", "shelf-rival"];
+
+/** "1-brand", "brand", "1", "round-5", "shelf", "shelf-rival", "competitors" -> the tier; anything else -> null. */
+export function parseTier(v: string | null | undefined): KeywordTier | null {
+  const s = (v ?? "").toLowerCase().trim();
+  if (!s) return null;
+  const n = /^(?:round[-_ ]?)?([1-5])(?:\b|[-_ ]|$)/.exec(s);
+  if (n) return TIER_ROUNDS[Number(n[1]) - 1];
+  const word = s.replace(/^[1-5][-_ ]*/, "");
+  if (/^brand/.test(word)) return "brand";
+  if (/^generic/.test(word)) return "generic";
+  if (/^product/.test(word)) return "product";
+  if (/^competitor/.test(word)) return "competitor";
+  if (/^shelf/.test(word)) return "shelf-rival";
+  return null;
+}
+
+/** The tier of a Keyword Planner round file: "round-4-muscleblaze.csv" -> "competitor", "round_2_generic (1).csv" -> "generic"; no round number -> null. */
+export function tierFromFileName(name: string): KeywordTier | null {
+  const base = name.split(/[\\/]/).pop() ?? "";
+  const m = /round[-_ ]?([1-5])(?!\d)/i.exec(base);
+  return m ? TIER_ROUNDS[Number(m[1]) - 1] : null;
+}
+
+/** One line of the tiered seed list (docs/keyword-planner/keywords-tiered.csv: tier,line,keyword). */
+export interface TieredSeed {
+  tier: KeywordTier;
+  line: string; // the product line or brand the seed belongs to ("protein bar", "all", a rival's name)
+  keyword: string; // lower-case
+}
+
+/** Parses the tiered seed list; rows with an unknown tier or no keyword are skipped and reported. */
+export function parseTieredSeeds(text: string): { seeds: TieredSeed[]; warnings: string[] } {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
+  const warnings: string[] = [];
+  const header = splitLine(lines[0] ?? "", ",").map((h) => h.toLowerCase());
+  const iT = header.indexOf("tier");
+  const iL = header.indexOf("line");
+  const iK = header.indexOf("keyword");
+  if (iT < 0 || iK < 0) return { seeds: [], warnings: ["Header must have tier and keyword columns (tier,line,keyword)."] };
+  const seen = new Set<string>();
+  const seeds: TieredSeed[] = [];
+  lines.slice(1).forEach((l, i) => {
+    const c = splitLine(l, ",");
+    const keyword = (c[iK] ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+    const tier = parseTier(c[iT]);
+    if (!keyword || !tier) {
+      warnings.push(`Line ${i + 2} skipped: ${!keyword ? "no keyword" : `unknown tier "${c[iT]}"`}.`);
+      return;
+    }
+    if (seen.has(keyword)) return;
+    seen.add(keyword);
+    seeds.push({ tier, line: iL >= 0 ? (c[iL] ?? "").trim() : "", keyword });
+  });
+  return { seeds, warnings };
+}
+
+export interface SeedTierOptions {
+  clientId: string;
+  country: string;
+  language?: string;
+  /** ISO timestamp put on the not-measured rows (the day the seed list was added; not a measurement). */
+  addedAt: string;
+  /** Tracked brand a keyword names (lib/shared/brand-terms brandTermMatcher), for brand and competitor seeds. */
+  brandOf: (keyword: string) => string | null;
+  sourceLabel?: string;
+}
+
+/**
+ * Puts the seed list's tier on the keyword rows it names and appends one row per seed that has no row yet, with
+ * `volume: null` and `not_measured: true`: nothing is estimated, the row only says the keyword is planned and not
+ * measured. Existing rows keep every measured value.
+ */
+export function applySeedTiers(existing: KeywordVolumeRow[], seeds: TieredSeed[], opts: SeedTierOptions): { rows: KeywordVolumeRow[]; tagged: number; added: number } {
+  const byKw = new Map(seeds.map((s) => [s.keyword, s]));
+  let tagged = 0;
+  const have = new Set<string>();
+  const rows = existing.map((r) => {
+    const k = r.keyword.toLowerCase().trim();
+    have.add(k);
+    const s = byKw.get(k);
+    if (!s) return r;
+    tagged++;
+    return { ...r, tier: s.tier };
+  });
+  const added: KeywordVolumeRow[] = seeds
+    .filter((s) => !have.has(s.keyword))
+    .map((s) => {
+      const id = s.tier === "brand" || s.tier === "competitor" ? opts.brandOf(s.keyword) : null;
+      return {
+        client_id: opts.clientId,
+        keyword: s.keyword,
+        country: opts.country.toUpperCase(),
+        language: opts.language ?? "en",
+        volume: null,
+        monthly: [],
+        cpc_usd: null,
+        bid_low_usd: null,
+        bid_high_usd: null,
+        competition: null,
+        competition_index: null,
+        difficulty: null,
+        intent: null,
+        trend: null,
+        mom_change_pct: null,
+        qoq_change_pct: null,
+        yoy_change_pct: null,
+        group: id ? "brand" : "category",
+        brand_id: id,
+        captured_at: opts.addedAt,
+        source: opts.sourceLabel ?? "Tiered seed list; not measured yet",
+        tier: s.tier,
+        not_measured: true,
+      };
+    });
+  return { rows: [...rows, ...added], tagged, added: added.length };
 }

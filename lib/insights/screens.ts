@@ -58,7 +58,7 @@ export type ScreensInputs = Pick<
   | "attention"
   | "items"
 > &
-  Partial<Pick<Dashboard, "niches">>;
+  Partial<Pick<Dashboard, "niches" | "kwTiers">>;
 
 // ---------------------------------------------------------------------------
 // Tables
@@ -798,7 +798,18 @@ function seoDraft(parts: ScreensInputs): ScreenDraft | null {
   ];
   const ws = parts.board.whiteSpace;
   const defend = (parts.board.strengths ?? []).filter((f) => f.screen === "seo");
+  // The keyword universe in five tiers. It lists the searches you are not on page one for, tier by tier, so it
+  // replaces the missed-searches block and carries the keyword and branded actions.
+  const kt = parts.kwTiers && !parts.kwTiers.empty ? parts.kwTiers : null;
+  const tiersClaim = kt
+    ? kt.client.measured && kt.rivals.measured
+      ? `Your brand gets ${kt.client.volumeLabel} searches a month; the ${kt.rivals.n} rivals' brands get ${kt.rivals.volumeLabel}.`
+      : kt.client.measured
+        ? `Your brand gets ${kt.client.volumeLabel} searches a month; rivals' brand searches are not measured yet.`
+        : `${kt.measured} of ${kt.total} keywords are measured; your brand searches are not measured yet.`
+    : "";
   const evidence = [
+    kt ? ev("seo.tiers", tiersClaim, kt.source) : null,
     !sos.empty && tr.months.length
       ? ev(
           "seo.trend",
@@ -808,7 +819,7 @@ function seoDraft(parts: ScreensInputs): ScreenDraft | null {
           parts.kw.source,
         )
       : null,
-    !dc.empty && dc.missed.length
+    !kt && !dc.empty && dc.missed.length
       ? ev(
           "seo.missed",
           `${dc.missed.length} big searches land on page-one spots you don't hold; “${dc.missed[0].keyword}” alone is ${dc.missed[0].volumeLabel} a month.`,
@@ -832,6 +843,7 @@ function seoDraft(parts: ScreensInputs): ScreenDraft | null {
     source: parts.kw.empty ? "Google page one" : parts.kw.source,
     // A rising-demand idea proves growth, not a rival's lead: it ranks after the actions that answer a rival.
     demote: (a) => !!a.topic?.startsWith("kw:") && /^[+−-]\d/.test(a.proof.themName),
+    refine: (a) => (kt && (a.evidenceId === "seo.missed" || a.topic === "branded") ? { ...a, evidenceId: "seo.tiers" } : a),
   };
 }
 
@@ -976,12 +988,15 @@ function webDraft(parts: ScreensInputs): ScreenDraft | null {
   const behind = site.empty ? [] : site.h2h.filter((h) => h.verdict === "behind");
   const level = site.empty ? [] : site.h2h.filter((h) => h.verdict === "level");
   const fronts = site.empty ? 0 : site.h2h.filter((h) => h.verdict !== "na").length;
-  const kSpeed = speed ? kpiFromChannel(speed, "web.speed", "Mobile speed, home", { fmt: (l) => head(l) }) : null;
+  const kSpeed = speed
+    ? kpiFromChannel(speed, "web.speed", "Mobile speed score, home page", { fmt: (l) => head(l), gloss: "Google's lab test of the mobile home page alone, out of 100" })
+    : null;
   const speedBit = kSpeed && kSpeed.themName ? `${kSpeed.you} vs ${possessive(kSpeed.themName)} ${kSpeed.them} on mobile` : "";
   // The level front's own scores (the same numbers as the head-to-head table), so
   // the answer never mixes the front score with the mobile Lighthouse score.
   const levelBest = level.length === 1 ? level[0].rows.filter((r) => !r.me && r.score != null).sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0] : undefined;
-  const levelBit = levelBest && level[0].clientScore != null ? ` (${level[0].clientScore} vs ${possessive(levelBest.short)} ${levelBest.score})` : "";
+  const levelBit =
+    levelBest && level[0].clientScore != null ? ` (${level[0].clientScore} vs ${possessive(levelBest.short)} ${levelBest.score}${level[0].measures ? `, ${level[0].measures}` : ""})` : "";
   const answer = fronts
     ? `Your website trails the best rival on ${behind.length} of ${fronts} fronts${level.length ? ` and is close only on ${joinAnd(level.map((h) => h.label.toLowerCase()))}${levelBit}` : ""}.`
     : speed
@@ -1164,7 +1179,9 @@ function shelfDraft(parts: ScreensInputs): ScreenDraft | null {
   const priceClaim = (i: { h: string; p: string }) => {
     const h = /^(.+?) ranks at (.+?) off; you discount (.+)$/.exec(i.h);
     const p = /^(.+?): (.+?) holds (\d+) top-3 slots/.exec(i.p);
-    return h && p && p[2] === h[1] ? `${h[1]} holds ${p[3]} ${p[1].toLowerCase()} top-3 slots at ${h[2]} off; you discount ${h[3]}.` : `${i.h}.`;
+    return h && p && p[2] === h[1]
+      ? `${h[1]} holds ${p[3]} ${p[1].toLowerCase()} top-3 slots at ${h[2]} off; you discount ${h[3]} (median listing, ${p[1].toLowerCase()} searches).`
+      : `${i.h}.`;
   };
   const orJoin = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}`);
   const evidence = [

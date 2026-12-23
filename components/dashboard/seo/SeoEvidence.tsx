@@ -7,7 +7,7 @@
  * four kit sizes; the client is marked with its colour and a "You" tag,
  * rivals in greys, and no chart uses red or green for a brand.
  */
-import type { BoardFact, BoardView, DemandCapture, ProxyCell, ShareTrend, WhiteSpaceKeyword } from "@/lib/model/dashboard";
+import type { BoardFact, BoardView, DemandCapture, KeywordTierBrand, KeywordTierRow, KeywordTiersView, ProxyCell, ShareTrend, WhiteSpaceKeyword } from "@/lib/model/dashboard";
 import { YouTag } from "../kit";
 import { BrandLogo, SERIES } from "../ui";
 
@@ -37,6 +37,21 @@ const CSS = `
 .si-sv-swatch{width:16px;height:4px;border-radius:2px;flex:none}
 .si-sv-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap-cards)}
 .si-sv-fact{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-4);border-radius:var(--radius-inner);background:var(--bg);min-width:0}
+.si-kt-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.si-kt-row{display:grid;grid-template-columns:minmax(180px,1.1fr) minmax(120px,0.7fr) minmax(0,2fr);gap:var(--sp-4);padding:var(--sp-3) 0;border-top:1px solid var(--border);align-items:start}
+.si-kt-row:first-child{border-top:none;padding-top:0}
+.si-kt-head{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:var(--sp-2);row-gap:2px;align-items:baseline}
+.si-kt-n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:12px;background:var(--bg);font-weight:600;align-self:start}
+.si-kt-vol{display:flex;flex-direction:column;gap:2px;min-width:0}
+.si-kt-brand{display:grid;grid-template-columns:20px minmax(72px,120px) minmax(0,1fr) 152px;gap:var(--sp-2);align-items:center;min-height:28px}
+.si-kt-brand .si-sv-name span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.si-kt-val{display:flex;align-items:baseline;justify-content:flex-end;gap:var(--sp-2);text-align:right;white-space:nowrap}
+.si-kt-big{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-2)}
+.si-kt-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1)}
+.si-kt-list li{display:flex;flex-wrap:wrap;column-gap:var(--sp-2);align-items:baseline}
+.si-kt-gap{padding:var(--sp-3) var(--sp-4);border-radius:var(--radius-inner);background:var(--bg);display:flex;flex-direction:column;gap:var(--sp-1)}
+@media (max-width:899px){.si-kt-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:var(--sp-3)}.si-kt-detail{grid-column:1/-1}.si-kt-vol{align-items:flex-end;text-align:right}}
+@media (max-width:599px){.si-kt-row{grid-template-columns:minmax(0,1fr)}.si-kt-vol{align-items:flex-start;text-align:left;padding-left:32px}.si-kt-detail{grid-column:auto}.si-kt-brand{grid-template-columns:20px minmax(0,1.3fr) minmax(40px,0.7fr) 92px}.si-kt-val{flex-direction:column;align-items:flex-end;gap:0}}
 @media (max-width:599px){.si-sv-facts{grid-template-columns:minmax(0,1fr)}.si-sv-share{grid-template-columns:20px minmax(0,1.3fr) minmax(40px,1fr) 40px}}
 `;
 
@@ -254,5 +269,133 @@ export function DefendFacts({ facts }: { facts: BoardFact[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// seo.tiers: the keyword universe in five tiers
+// ---------------------------------------------------------------------------
+
+function TierBrands({ brands }: { brands: KeywordTierBrand[] }) {
+  const shown = brands.filter((b) => b.measured > 0);
+  const missing = brands.filter((b) => b.measured === 0);
+  return (
+    <div className="si-sv-col" style={{ gap: "var(--sp-1)" }}>
+      {shown.length ? (
+        <ul className="si-sv-rows" style={{ gap: "var(--sp-1)" }}>
+          {shown.map((b) => (
+            <li key={b.brand} className="si-kt-brand">
+              {b.logo ? <BrandLogo src={b.logo} size={20} /> : <span />}
+              <span className="si-sv-name si-t-body" style={{ fontWeight: b.me ? 600 : 400 }}>
+                <span>{b.short}</span>
+                {b.me ? <YouTag /> : null}
+              </span>
+              <span className="si-sv-bar" aria-hidden="true">
+                <span style={{ width: b.w, minWidth: b.volume > 0 ? 3 : 0, background: b.me ? "var(--client)" : "var(--rival)", boxShadow: b.me ? "inset 0 0 0 1px var(--ink)" : undefined }} />
+              </span>
+              <span className="si-kt-val">
+                <b className="si-t-body si-num">{b.volumeLabel}</b>
+                <span className="si-t-meta si-muted si-num">
+                  {b.measured} of {b.total} measured
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {missing.length ? (
+        <span className="si-t-meta si-muted">
+          {shown.length ? "Not measured yet: " : "None measured yet: "}
+          {missing.map((b) => `${b.short} (${b.total} ${b.total === 1 ? "keyword" : "keywords"})`).join(", ")}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function TierKeywords({ t }: { t: KeywordTierRow }) {
+  if (t.offPageOne.length) {
+    return (
+      <div className="si-sv-col" style={{ gap: "var(--sp-1)" }}>
+        <span className="si-t-meta si-muted">
+          Biggest searches you are not on page one for ({t.checked} of {t.total} checked on Google)
+        </span>
+        <ol className="si-kt-list">
+          {t.offPageOne.map((m) => (
+            <li key={m.keyword}>
+              <b className="si-t-body">{m.keyword}</b>
+              <span className="si-t-body si-num">{m.volumeLabel}</span>
+              {m.holder ? <span className="si-t-meta si-muted">#1 is {m.holder}</span> : null}
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  }
+  if (!t.top.length) return null;
+  return (
+    <div className="si-sv-col" style={{ gap: "var(--sp-1)" }}>
+      <span className="si-t-meta si-muted">{t.checked ? "On page one for every search checked. Biggest searches" : "Biggest searches (not checked on page one)"}</span>
+      <ol className="si-kt-list">
+        {t.top.map((m) => (
+          <li key={m.keyword}>
+            <b className="si-t-body">{m.keyword}</b>
+            <span className="si-t-body si-num">{m.volumeLabel}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export function KeywordTiers({ kt }: { kt: KeywordTiersView }) {
+  if (kt.empty || !kt.tiers.length) return null;
+  return (
+    <div className="si-sv-col" style={{ gap: "var(--sp-4)" }}>
+      <ol className="si-kt-rows" aria-label="Keyword tiers">
+        {kt.tiers.map((t) => (
+          <li key={t.k} className="si-kt-row">
+            <span className="si-kt-head">
+              <span className="si-kt-n si-t-meta" aria-hidden="true">
+                {t.n}
+              </span>
+              <b className="si-t-body" style={{ fontWeight: 600 }}>
+                {t.label}
+              </b>
+              <span className="si-t-meta si-muted" style={{ gridColumn: 2 }}>
+                {t.definition}
+              </span>
+            </span>
+            <span className="si-kt-vol">
+              {t.measured ? (
+                <span className="si-kt-big">
+                  <span className="si-t-title si-num">{t.volumeLabel}</span>
+                  <span className="si-t-meta si-muted">searches a month</span>
+                </span>
+              ) : (
+                <span className="si-t-body" style={{ fontWeight: 600 }}>
+                  Not measured yet
+                </span>
+              )}
+              <span className="si-t-meta si-muted si-num">
+                {t.measured} of {t.total} keywords measured
+              </span>
+              {t.notMeasured ? <span className="si-t-meta si-muted si-num">{t.notMeasured} not measured yet</span> : null}
+            </span>
+            <span className="si-kt-detail" style={{ minWidth: 0 }}>
+              {t.brands.length ? <TierBrands brands={t.brands} /> : <TierKeywords t={t} />}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {kt.gapNote ? (
+        <div className="si-kt-gap">
+          <b className="si-t-body" style={{ fontWeight: 600 }}>
+            How to fill the gaps: {kt.notMeasured} of {kt.total} keywords not measured yet
+          </b>
+          <span className="si-t-meta">{kt.gapNote}</span>
+        </div>
+      ) : null}
+    </div>
   );
 }

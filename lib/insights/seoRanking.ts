@@ -232,7 +232,7 @@ export function buildRanking({ ds, brands, keywords, classify }: RankingInput): 
   const audits = ds.siteDeepAudits ?? [];
   const client = brands.find((b) => b.is_client) ?? brands[0];
   const cShort = client?.short ?? ds.client.name;
-  const vol = new Map((ds.keywordVolumes ?? []).map((k) => [k.keyword.toLowerCase().trim(), k.volume]));
+  const vol = new Map((ds.keywordVolumes ?? []).filter((k) => !k.not_measured).map((k) => [k.keyword.toLowerCase().trim(), k.volume]));
   const capturedDays = results.map((r) => r.fetched_at.slice(0, 10)).sort();
   const asOfLabel = dayMonYear(capturedDays[capturedDays.length - 1] ?? ds.asOf);
 

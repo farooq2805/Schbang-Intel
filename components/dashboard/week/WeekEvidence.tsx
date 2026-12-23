@@ -38,6 +38,16 @@ function Bar({ pct, me, label }: { pct: number; me: boolean; label: string }) {
   );
 }
 
+/** "RiteBite: 1 own post, left out as unusual": the post count says when the share above leaves posts out. */
+function ownPostsLine(b: WeekView["brands"][number]): string {
+  const n = b.thisWeek.posts;
+  const odd = Math.min(b.thisWeek.unusual ?? 0, n);
+  const base = `${b.short}: ${n} own ${n === 1 ? "post" : "posts"}`;
+  if (!odd) return base;
+  if (odd === n) return `${base}, ${n === 1 ? "left out as unusual" : n === 2 ? "both left out as unusual" : "all left out as unusual"}`;
+  return `${base} (${odd} left out as unusual)`;
+}
+
 /** E1: share of own-post engagement by brand, sorted, beside the post that won the week. */
 export function WinnerEvidence({ w, onOpen }: { w: WeekView; onOpen: (p: WeekPostView) => void }) {
   const total = w.brands.reduce((s, b) => s + engOf(b), 0);
@@ -65,9 +75,7 @@ export function WinnerEvidence({ w, onOpen }: { w: WeekView; onOpen: (p: WeekPos
           ))}
         </ol>
         <span className="si-t-meta si-muted">
-          {rows
-            .map(({ b }) => `${b.short}: ${b.thisWeek.posts} own ${b.thisWeek.posts === 1 ? "post" : "posts"}`)
-            .join(", ")}
+          {rows.map(({ b }) => ownPostsLine(b)).join("; ")}
         </span>
       </div>
       {p ? (

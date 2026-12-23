@@ -123,9 +123,12 @@ export function H2HTable({ rows }: { rows: SiteH2H[] }) {
           return (
             <li key={h.k}>
               <span className="si-we-front">
-                <b className="si-t-body" style={{ fontWeight: 600 }}>
-                  {h.label}
-                </b>
+                <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                  <b className="si-t-body" style={{ fontWeight: 600 }}>
+                    {h.label}
+                  </b>
+                  {h.measures ? <span className="si-t-meta si-muted">{h.measures.charAt(0).toUpperCase() + h.measures.slice(1)}</span> : null}
+                </span>
                 <span className="si-we-front-chip">{chip}</span>
               </span>
               <span className="si-we-cell">

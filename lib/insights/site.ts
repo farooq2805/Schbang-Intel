@@ -608,7 +608,7 @@ export function buildSite(ds: Dataset): SiteView {
     const cf = card.get(client.id);
     if (cf?.field.length && cf.field.every((x) => x.k === "inp" || x.state === "good"))
       we.push({ t: `Real users: LCP, CLS, FCP all 'good' on mobile home (Chrome UX Report)` });
-    h2h.push(mk("speed", "Speed", "measured", speedScore, they, we));
+    h2h.push({ ...mk("speed", "Speed", "measured", speedScore, they, we), measures: "average of the home and listing page tests, mobile and desktop" });
   }
 
   // review dimensions

@@ -170,7 +170,8 @@ function aiScenario(basis: number): AiSearchScenario {
 }
 
 export function buildKeywords(ds: Dataset): KeywordView {
-  const raw = ds.keywordVolumes ?? [];
+  // Planned seeds not looked up yet carry no measurement: only the tier view (keywordTiers.ts) counts them.
+  const raw = (ds.keywordVolumes ?? []).filter((r) => !r.not_measured);
   if (!raw.length) return emptyView();
 
   const brands: BrandRow[] = [...ds.brands].sort((a, b) => Number(b.is_client) - Number(a.is_client) || a.sort - b.sort);
