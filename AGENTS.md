@@ -44,7 +44,9 @@ data/demo/<slug>/dataset.json (demo, no keys) ───────────�
 
 ## The golden rule for insights
 
-The demo dataset (`data/demo/yogabar/dataset.json`) is real Yoga Bar data from 21 Dec 2026. `buildDashboard(demo)` must reproduce `data/demo/yogabar/golden.json` (the approved prototype's numbers) for every key in `GOLDEN_KEYS`. `lib/insights/golden.test.ts` enforces it. The reference implementation is the Python prototype in the scratchpad: `gen/app.py`, `gen/enrich.py`, `gen/infl.py`. Port its logic faithfully, but **never hard-code a brand name, handle, count or date**: read the client and competitors from the dataset so the same code works for any client.
+The golden fixture (`data/demo/yogabar/fixture-2026-12-21/dataset.json`) is real Yoga Bar data from 21 Dec 2026. `buildDashboard(fixture)` must reproduce `data/demo/yogabar/golden.json` (the approved prototype's numbers) for every key in `GOLDEN_KEYS`. `lib/insights/golden.test.ts` enforces it. The reference implementation is the Python prototype in the scratchpad: `gen/app.py`, `gen/enrich.py`, `gen/infl.py`. Port its logic faithfully, but **never hard-code a brand name, handle, count or date**: read the client and competitors from the dataset so the same code works for any client.
+
+The fixture is frozen: never edit it or `golden.json` to make a test pass. The served demo (`data/demo/yogabar/dataset.json`) is refreshed from new captures by `scripts/build-demo-refresh.ts` and its numbers change with each one, so tests that check numbers read the fixture; `lib/data/demo-live-dataset.test.ts` checks only what must hold for any capture (loads, dates not after `asOf`, every image path exists, no CDN URLs).
 
 ## Conventions
 

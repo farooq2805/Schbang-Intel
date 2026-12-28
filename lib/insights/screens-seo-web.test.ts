@@ -5,7 +5,7 @@ import { withDatasetDefaults } from "@/lib/data/demo-store";
 import type { Dataset } from "@/lib/model/rows";
 import { buildDashboard } from "./index";
 
-const dataset = withDatasetDefaults(JSON.parse(readFileSync("data/demo/yogabar/dataset.json", "utf8"))) as unknown as Dataset;
+const dataset = withDatasetDefaults(JSON.parse(readFileSync("data/demo/yogabar/fixture-2026-12-21/dataset.json", "utf8"))) as unknown as Dataset;
 const dash = buildDashboard(dataset);
 
 test("seo screen: actions answer a rival before a rising-demand idea, each on its own evidence where it can", () => {

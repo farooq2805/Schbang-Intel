@@ -8,7 +8,7 @@ import { buildProspects, categoryVocabulary, nichePlays, prospectTier } from "./
 import { kfmt } from "./format";
 
 const dir = join(process.cwd(), "data/demo/yogabar");
-const demo = JSON.parse(readFileSync(join(dir, "dataset.json"), "utf8")) as Dataset;
+const demo = JSON.parse(readFileSync(join(dir, "fixture-2026-12-21", "dataset.json"), "utf8")) as Dataset;
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 
 function post(over: Partial<ProspectPost> = {}): ProspectPost {

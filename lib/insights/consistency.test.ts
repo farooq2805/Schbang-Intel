@@ -13,7 +13,7 @@ import { SMALL_SAMPLE, STAGE_OF } from "./screens";
  * crowned from fewer than 3 items is called a small sample.
  */
 
-const dataset = withDatasetDefaults(JSON.parse(readFileSync("data/demo/yogabar/dataset.json", "utf8"))) as unknown as Dataset;
+const dataset = withDatasetDefaults(JSON.parse(readFileSync("data/demo/yogabar/fixture-2026-12-21/dataset.json", "utf8"))) as unknown as Dataset;
 const dash = buildDashboard(dataset);
 const SCREENS = Object.keys(STAGE_OF) as ScreenId[];
 const kpisOf = (k: ScreenId): KpiView[] => dash.screens[k]?.kpis ?? [];

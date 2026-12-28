@@ -6,7 +6,7 @@ import type { Dataset } from "@/lib/model/rows";
 import { buildDashboard } from "./index";
 import { channelLine, possessive, times, timeFor, toneFor } from "./tabs";
 
-const dataset = withDatasetDefaults(JSON.parse(readFileSync("data/demo/yogabar/dataset.json", "utf8"))) as unknown as Dataset;
+const dataset = withDatasetDefaults(JSON.parse(readFileSync("data/demo/yogabar/fixture-2026-12-21/dataset.json", "utf8"))) as unknown as Dataset;
 const dash = buildDashboard(dataset);
 const TABS = ["content", "ads", "ai", "seo", "comp", "infl", "web"] as const;
 

@@ -504,7 +504,7 @@ export function buildWeek(ds: Dataset): WeekView {
 
   const hidden = stats.reduce((a, s) => a + s.hiddenLikes, 0);
   const notes = [
-    `This week = ${thisWeek.label}; last week = ${lastWeek.label}. Up to 25 latest posts per brand handle (a sample, not a full export).`,
+    `This week = ${thisWeek.label}; last week = ${lastWeek.label}. Latest public posts per brand handle from one capture (a sample, not a full export).`,
     "Collabs = posts by another account with the brand as co-author; shown apart, never added to own totals.",
     "Engagement = visible likes + comments. Plays are reels only.",
     hidden ? `${hidden} own post${hidden === 1 ? "" : "s"} this week hid likes; those count comments only.` : "",

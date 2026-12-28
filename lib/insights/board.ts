@@ -385,7 +385,8 @@ function attCell(p: BoardInputs, k: string) {
 }
 
 /** True when the Meta count for this brand is a keyword-search lower bound (retailer ads included). */
-function metaLowerBound(note: string | undefined, short: string): boolean {
+/** True when the share-of-attention Meta note says `short`'s count is a keyword-search count (retailer ads included), not a page count. */
+export function metaLowerBound(note: string | undefined, short: string): boolean {
   const m = (note ?? "").match(/^(.*?): keyword-search count/);
   return !!m && m[1].split(/, | and /).includes(short);
 }

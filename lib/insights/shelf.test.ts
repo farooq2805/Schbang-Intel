@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Dataset, ShelfRow } from "@/lib/model/rows";
 import { buildShelf, cap, lrPct, platformLabel, untrackedKey, untrackedName } from "./shelf";
 
-const demo = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/dataset.json"), "utf8")) as Dataset;
+const demo = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/fixture-2026-12-21/dataset.json"), "utf8")) as Dataset;
 
 function row(o: Partial<ShelfRow> & { platform: string; query: string; rank: number }): ShelfRow {
   return {

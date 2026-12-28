@@ -6,7 +6,7 @@ import type { Dataset } from "@/lib/model/rows";
 import { buildWeb } from "./web";
 
 const dir = path.join(__dirname, "../../data/demo/yogabar");
-const ds: Dataset = JSON.parse(readFileSync(path.join(dir, "dataset.json"), "utf8"));
+const ds: Dataset = JSON.parse(readFileSync(path.join(dir, "fixture-2026-12-21", "dataset.json"), "utf8"));
 const golden = JSON.parse(readFileSync(path.join(dir, "golden.json"), "utf8"));
 
 test("webIns matches golden.json", () => {

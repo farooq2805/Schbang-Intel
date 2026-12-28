@@ -6,7 +6,7 @@ import type { Dataset, RedditRow } from "@/lib/model/rows";
 import { buildDashboard } from "./index";
 import { QUOTE_MAX, buildReddit, clip, emptyReddit, mask, netSentiment, sentimentMix } from "./reddit";
 
-const demo = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/dataset.json"), "utf8")) as Dataset;
+const demo = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/fixture-2026-12-21/dataset.json"), "utf8")) as Dataset;
 const r = buildReddit(demo);
 
 function row(o: Partial<RedditRow> & { id: string }): RedditRow {

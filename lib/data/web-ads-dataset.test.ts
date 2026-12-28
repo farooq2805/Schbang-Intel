@@ -6,7 +6,7 @@ import type { Dataset } from "@/lib/model/rows";
 import { assertDataset } from "./demo-store";
 
 const root = process.cwd();
-const ds = JSON.parse(readFileSync(join(root, "data/demo/yogabar/dataset.json"), "utf8")) as Dataset;
+const ds = JSON.parse(readFileSync(join(root, "data/demo/yogabar/fixture-2026-12-21/dataset.json"), "utf8")) as Dataset;
 
 test("demo dataset: web/ads arrays are present and valid", () => {
   assertDataset(ds);

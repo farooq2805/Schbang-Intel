@@ -8,7 +8,7 @@ import { buildPlan } from "./plan";
 import { buildClient } from "./client";
 
 const dir = path.join(__dirname, "../../data/demo/yogabar");
-const ds: Dataset = JSON.parse(readFileSync(path.join(dir, "dataset.json"), "utf8"));
+const ds: Dataset = JSON.parse(readFileSync(path.join(dir, "fixture-2026-12-21", "dataset.json"), "utf8"));
 
 test("overview matches the prototype's hero and winning/losing", () => {
   const o = buildOverview(ds);

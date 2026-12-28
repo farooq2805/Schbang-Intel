@@ -55,8 +55,12 @@ export default function CreativeCard({
       }}
     >
       <div style={{ position: "relative", width: "100%", background: "#F2F2F2", overflow: "hidden", ...mediaStyle }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img width={400} height={500} src={item.image} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        {item.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img width={400} height={500} src={item.image} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        ) : (
+          <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: 12, textAlign: "center", fontSize: 12, color: MUTED }}>Image not captured</span>
+        )}
         {/* One row for both badges so they never overlap on narrow (2-up phone) cards: "Top performer" truncates first. */}
         <span style={{ position: "absolute", top: 8, left: 8, right: 8, display: "flex", gap: 4, alignItems: "flex-start", pointerEvents: "none" }}>
           {item.top ? (

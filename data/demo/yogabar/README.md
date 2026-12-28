@@ -1,5 +1,7 @@
 # Demo dataset: yogabar
 
+**Since 28 Dec 2026 the 21 Dec capture described below is frozen in `fixture-2026-12-21/dataset.json`** (the golden fixture; tests read it). `dataset.json` is the served demo, refreshed by `scripts/build-demo-refresh.ts` (see the last section). The rest of this section describes the fixture.
+
 `dataset.json` is a complete `Dataset` (`lib/model/rows.ts`, notes in `lib/model/notes.ts`) for the demo client, captured on 21 Dec 2026 (`asOf: "2026-12-21"`). It is built from the prototype's recorded Apify outputs by a builder script kept outside the repo (`scratchpad/build_fixture.py`), so it carries exactly the data the prototype used. `golden.json` is the prototype's final view data; `buildDashboard(dataset)` must reproduce it (see `lib/insights/golden.test.ts`).
 
 Served by `lib/data/demo-store.ts` when Supabase is not configured. Images live in `public/demo/yogabar/` and are referenced as `/demo/yogabar/<file>`.
@@ -83,3 +85,12 @@ Built offline by `npx tsx scripts/build-demo-reddit.ts <bundle-dir> yogabar` fro
 - Public consumer opinion and allegations, never verified fact. **No usernames**: author fields are dropped and `u/name` mentions in text become "a user". `url` is always the thread URL.
 - `themes` and `sentiment` come from the keyword rules documented in `lib/shared/reddit-classify.ts` (protein & label claims, app listing vs pack, expiry & freshness, price & value, taste & texture, community hostility, product love; lexicon sentiment pos / neg / mixed / neutral). A post's clearly positive or negative title decides its sentiment; a theme-less negative or mixed reply inherits its thread's lead theme.
 - The script splices only the `reddit` array (before `runs`); every other byte is unchanged.
+
+## Refresh of 28 Dec 2026 (`dataset.json`)
+
+Built offline by `npx tsx scripts/build-demo-refresh.ts <bundle7-dir> yogabar` from the Apify runs of 28 Dec 2026 (bundle7: one JSON per run plus `runs.json`), with the live normalisers in `lib/ingest/actors`. `asOf` is `2026-12-28`. Refreshed rows carry their run's finish time as `captured_at` / `fetched_at` / `updated_at`; every table the script does not refresh keeps its rows and dates byte for byte.
+
+- Refreshed: igProfiles, igPosts (posts since 14 Dec, all brands), igWeekPosts (15-28 Dec), metaAds (page search per brand + exact-phrase keyword searches, count cap 500: a capped sample; MuscleBlaze 30 of the 861 its page reports), aiAnswers, serpQueries / serpResults, trendSeries / trendRegions / trendQueries, creators (the owners of the kept 21 Dec tagged posts, re-profiled; the 4 unused extra profiles dropped).
+- Kept from before: taggedPosts (21 Dec: the 28 Dec tagged run's owners were not profiled, so applying it would show unknown creators as 0-follower accounts), googleAds (21 Dec) and googleAdCreatives (22 Dec: the 28 Dec pull was capped at 11 per platform URL and de-duplicated across platforms, below the 30 per platform the Google screens label), igStories (22 Dec), prospects (22 Dec: the bundle has no new hashtag scan and the good-fit screen dates reels and profiles together; `--prospects` re-profiles them anyway), and every non-Apify table.
+- Images: the image hosts were not reachable, so only posts / ads / prospect posts that already had a local file from an earlier capture have one; the rest are empty (`""` for igPosts, else `null`) and the UI shows "Image not captured". Put downloaded images in `<bundle>/media/<key>.jpg` (keys as in `media_manifest.json`: `ig_p_<shortcode>`, `meta_<ad_archive_id>`) and re-run to fill them.
+- `notes` (analyst copy) is unchanged and was written against the 21 Dec numbers.

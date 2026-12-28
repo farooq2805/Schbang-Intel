@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Dataset } from "@/lib/model/rows";
 
 const root = process.cwd();
-const ds = JSON.parse(readFileSync(join(root, "data/demo/yogabar/dataset.json"), "utf8")) as Dataset;
+const ds = JSON.parse(readFileSync(join(root, "data/demo/yogabar/fixture-2026-12-21/dataset.json"), "utf8")) as Dataset;
 const ids = new Set(ds.brands.map((b) => b.id));
 
 test("week dataset: keyword volumes are present, grouped and brand terms map to tracked brands", () => {

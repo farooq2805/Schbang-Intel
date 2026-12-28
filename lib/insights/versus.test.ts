@@ -7,7 +7,7 @@ import { buildDashboard } from "./index";
 import { buildVersus, compact, times, winState, type VersusInputs } from "./versus";
 
 const dir = path.join(__dirname, "../../data/demo/yogabar");
-const ds: Dataset = JSON.parse(readFileSync(path.join(dir, "dataset.json"), "utf8"));
+const ds: Dataset = JSON.parse(readFileSync(path.join(dir, "fixture-2026-12-21", "dataset.json"), "utf8"));
 const d = buildDashboard(ds);
 const v = d.versus;
 const ch = (k: string) => v.channels.find((c) => c.k === k)!;

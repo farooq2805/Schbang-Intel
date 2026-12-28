@@ -207,8 +207,12 @@ export default function DetailModal({
               textDecoration: "none",
             }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img width={400} height={500} src={sel.image} alt={sel.title} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+            {sel.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img width={400} height={500} src={sel.image} alt={sel.title} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+            ) : (
+              <span style={{ ...T.meta, color: MUTED }}>Image not captured</span>
+            )}
             {sel.isVideo ? (
               <span
                 aria-hidden="true"
@@ -360,13 +364,17 @@ export default function DetailModal({
                       aria-label={`Open ${c.brand} creative`}
                       style={{ all: "unset", cursor: "pointer", display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img width={400} height={500}
-                        src={c.image}
-                        alt=""
-                        loading="lazy"
-                        style={{ width: "100%", aspectRatio: "1 / 1", objectFit: "cover", borderRadius: 14, display: "block" }}
-                      />
+                      {c.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img width={400} height={500}
+                          src={c.image}
+                          alt=""
+                          loading="lazy"
+                          style={{ width: "100%", aspectRatio: "1 / 1", objectFit: "cover", borderRadius: 14, display: "block" }}
+                        />
+                      ) : (
+                        <span style={{ width: "100%", aspectRatio: "1 / 1", borderRadius: 14, background: BG, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", ...T.meta, color: MUTED }}>Image not captured</span>
+                      )}
                       <span style={{ ...T.meta, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.brand}</span>
                       <span style={{ ...T.meta, color: MUTED, ...NUM }}>{c.engLabel}</span>
                     </button>

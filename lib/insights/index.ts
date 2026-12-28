@@ -72,6 +72,7 @@ export function buildDashboard(ds: Dataset): Dashboard {
   const versus = buildVersus(ds, base);
   const board = buildBoard(ds, { ...base, versus });
   const tabs = buildTabs(ds, { ...base, versus, board });
-  const { screens, system } = buildScreens(ds, { ...base, versus, board, tabs });
+  const taggedAt = ds.taggedPosts.reduce<string | null>((a, t) => (a && a > t.captured_at ? a : t.captured_at), null);
+  const { screens, system } = buildScreens(ds, { ...base, versus, board, tabs, taggedAt });
   return { ...base, versus, board, tabs, screens, system };
 }

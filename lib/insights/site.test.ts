@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Dataset } from "@/lib/model/rows";
 import { buildSite, metricState } from "./site";
 
-const dataset = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/dataset.json"), "utf8")) as Dataset;
+const dataset = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/fixture-2026-12-21/dataset.json"), "utf8")) as Dataset;
 const site = buildSite(dataset);
 const client = dataset.brands.find((b) => b.is_client)!;
 const LEVEL = { high: 3, medium: 2, low: 1 } as const;

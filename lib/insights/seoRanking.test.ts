@@ -6,7 +6,7 @@ import type { Dataset } from "@/lib/model/rows";
 import { buildSeo } from "./seo";
 import { monogram, signalsOf, siteTypeOf } from "./seoRanking";
 
-const ds = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/dataset.json"), "utf8")) as Dataset;
+const ds = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/fixture-2026-12-21/dataset.json"), "utf8")) as Dataset;
 const rk = buildSeo(ds).ranking;
 
 test("site and page types follow the published rules", () => {

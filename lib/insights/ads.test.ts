@@ -6,7 +6,7 @@ import type { Dataset } from "@/lib/model/rows";
 import { buildAds, buildGoogleAds, buildMetaAds, metaDestination } from "./ads";
 
 const dir = join(process.cwd(), "data/demo/yogabar");
-const dataset = JSON.parse(readFileSync(join(dir, "dataset.json"), "utf8")) as Dataset;
+const dataset = JSON.parse(readFileSync(join(dir, "fixture-2026-12-21", "dataset.json"), "utf8")) as Dataset;
 const golden = JSON.parse(readFileSync(join(dir, "golden.json"), "utf8")) as Record<string, unknown>;
 
 const KEYS = ["metaRows", "legF", "legD", "adsIns", "gstat", "ghead", "gmix", "legG", "gIns"] as const;

@@ -15,7 +15,7 @@ import {
 } from "./seo";
 
 const dir = join(process.cwd(), "data/demo/yogabar");
-const dataset = JSON.parse(readFileSync(join(dir, "dataset.json"), "utf8")) as Dataset;
+const dataset = JSON.parse(readFileSync(join(dir, "fixture-2026-12-21", "dataset.json"), "utf8")) as Dataset;
 const out = buildSeo(dataset);
 
 function brand(p: Partial<BrandRow>): BrandRow {

@@ -25,6 +25,8 @@ import {
 import type { Dataset } from "@/lib/model/rows";
 import { byPriority, dedupeMoves, finish } from "./moves";
 import { lostQuestionMove, possessive, slug, tabCandidates, times } from "./tabs";
+import { metaLowerBound } from "./board";
+import { dayMonYear } from "./format";
 
 /**
  * The system view: every stage screen opens with its answer, a KPI row and at
@@ -61,7 +63,10 @@ export type ScreensInputs = Pick<
   | "attention"
   | "items"
 > &
-  Partial<Pick<Dashboard, "niches" | "kwTiers">>;
+  Partial<Pick<Dashboard, "niches" | "kwTiers">> & {
+    /** Newest taggedPosts capture (ISO), for the influencer screen's "captured" label; tables refresh on their own dates. */
+    taggedAt?: string | null;
+  };
 
 // ---------------------------------------------------------------------------
 // Tables
@@ -684,7 +689,10 @@ function adsDraft(parts: ScreensInputs): ScreenDraft | null {
   const stoppedN = /^(\d[\d,]*)\s/.exec(reGap)?.[1] ?? "";
   const lastStop = /\(last on ([^)]+)\)/.exec(reGap)?.[1] ?? "";
   const parts1: string[] = [];
-  if (metaTop && metaMe) parts1.push(`${possessive(metaTop.short)} name is on ${x || "more than"} your active Meta ads (${head(metaTop.label)} vs ${head(metaMe.label)})`);
+  // Keyword-search counts include retailer ads naming the brand; page counts are the brand's own ads.
+  const metaKw = metaTop ? metaLowerBound(parts.attention?.channels.find((c) => c.k === "meta")?.note, metaTop.short) : false;
+  const metaLead = metaTop ? (metaKw ? `${possessive(metaTop.short)} name is on` : `${metaTop.short} runs`) : "";
+  if (metaTop && metaMe) parts1.push(`${metaLead} ${x || "more than"} your active Meta ads (${head(metaTop.label)} vs ${head(metaMe.label)})`);
   else if (metaMe) parts1.push(`You lead active Meta ads with ${head(metaMe.label)}`);
   // The Google leader by name and measure, so a second rival on this screen never reads as a contradiction.
   if (live && liveRival)
@@ -750,7 +758,11 @@ function adsDraft(parts: ScreensInputs): ScreenDraft | null {
           ? ev("ads.always-on", `You have ${always.v} always-on Google ads; ${always.s}.`, parts.gads.source)
           : null,
     metaTop && metaMe && x
-      ? ev("ads.meta-volume", `${possessive(metaTop.short)} name is on ${x} your active Meta ads: ${head(metaTop.label)} vs ${head(metaMe.label)}.`, "Meta Ad Library; rivals counted by keyword search, retailer ads included")
+      ? ev(
+          "ads.meta-volume",
+          `${metaLead} ${x} your active Meta ads: ${head(metaTop.label)} vs ${head(metaMe.label)}.`,
+          metaKw ? "Meta Ad Library; rivals counted by keyword search, retailer ads included" : "Meta Ad Library, active ads on each brand's page",
+        )
       : null,
     hook && hookMe && hookTop
       ? ev("ads.hooks", `${hookTop.short} puts “${hook.label}” in ${hookTop.pct}% of its Google ads; you use it in ${hookMe.pct}%.`, `${parts.gads.source}; share of ads with copy`)
@@ -793,7 +805,8 @@ function inflDraft(parts: ScreensInputs): ScreenDraft | null {
   const fit = parts.goodFit.empty ? 0 : parts.goodFit.prospects.filter((p) => !p.alsoSeen).length;
   const niche = parts.niches && !parts.niches.empty ? parts.niches.niches[0] : undefined;
   const perBrand = Math.round(parts.inflStats.posts / rows.length);
-  const sample = perBrand > 0 ? `latest ~${perBrand} tagged posts per brand` : "latest tagged posts per brand";
+  const taken = parts.taggedAt ? `, captured ${dayMonYear(parts.taggedAt.slice(0, 10))}` : "";
+  const sample = `${perBrand > 0 ? `latest ~${perBrand} tagged posts per brand` : "latest tagged posts per brand"}${taken}`;
   const shortOf = new Map(rows.map((r) => [r.brand, r.short]));
   const sharedRivals = [...new Set(mineShared.flatMap((c) => c.brandList.filter((b) => b !== parts.client.name)))].map((b) => shortOf.get(b) ?? b);
   const kpis: (KpiView | null)[] = [

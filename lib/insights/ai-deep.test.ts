@@ -6,7 +6,7 @@ import type { Dataset } from "@/lib/model/rows";
 import { answerBlocks, brandMatcher, buildAiDeep, monthLabel, UNSTABLE_PTS } from "./ai-deep";
 
 const dir = join(process.cwd(), "data/demo/yogabar");
-const dataset = JSON.parse(readFileSync(join(dir, "dataset.json"), "utf8")) as Dataset;
+const dataset = JSON.parse(readFileSync(join(dir, "fixture-2026-12-21", "dataset.json"), "utf8")) as Dataset;
 const out = buildAiDeep(dataset);
 const client = dataset.brands.find((b) => b.is_client)!;
 

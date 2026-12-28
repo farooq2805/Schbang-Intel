@@ -6,7 +6,7 @@ import type { Dataset, KeywordVolumeRow } from "@/lib/model/rows";
 import { AI_SCENARIO_DEFAULT_PCT, OPPORTUNITY_MIN, buildKeywords, clusterHeads, headFor, mergeVariants, vfmt, yoyFromMonthly } from "./keywords";
 
 const dir = join(process.cwd(), "data/demo/yogabar");
-const dataset = JSON.parse(readFileSync(join(dir, "dataset.json"), "utf8")) as Dataset;
+const dataset = JSON.parse(readFileSync(join(dir, "fixture-2026-12-21", "dataset.json"), "utf8")) as Dataset;
 const kw = buildKeywords(dataset);
 
 function row(p: Partial<KeywordVolumeRow> & { keyword: string }): KeywordVolumeRow {

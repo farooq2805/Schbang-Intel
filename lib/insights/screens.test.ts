@@ -8,7 +8,7 @@ import { buildDashboard } from "./index";
 import { findingOf, firstSentence, homeOf, STAGE_OF, STAGES } from "./screens";
 import { lostQuestionMove, tabCandidates } from "./tabs";
 
-const dataset = withDatasetDefaults(JSON.parse(readFileSync("data/demo/yogabar/dataset.json", "utf8"))) as unknown as Dataset;
+const dataset = withDatasetDefaults(JSON.parse(readFileSync("data/demo/yogabar/fixture-2026-12-21/dataset.json", "utf8"))) as unknown as Dataset;
 const dash = buildDashboard(dataset);
 const SCREENS = Object.keys(STAGE_OF) as ScreenId[];
 const allActions = (): ActionView[] => SCREENS.flatMap((k) => dash.screens[k]?.actions ?? []);

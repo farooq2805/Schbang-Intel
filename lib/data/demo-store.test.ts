@@ -7,9 +7,12 @@ import { assertDataset, createDemoStore, withDatasetDefaults } from "./demo-stor
 
 const ROOT = process.cwd();
 const store = createDemoStore({ root: path.join(ROOT, "data", "demo") });
+// The frozen 21 Dec 2026 capture (data/demo/yogabar/fixture-2026-12-21): the counts below are that capture's.
+const FIXTURE = "fixture-2026-12-21";
+const fixtures = createDemoStore({ root: path.join(ROOT, "data", "demo", "yogabar") });
 
-test("loads the yogabar demo dataset with the expected row counts", async () => {
-  const d = await store.getDataset("yogabar");
+test("loads the frozen yogabar fixture with the expected row counts", async () => {
+  const d = await fixtures.getDataset(FIXTURE);
   assert.ok(d, "dataset missing");
   assert.equal(d.client.slug, "yogabar");
   assert.equal(d.client.id, "c-yogabar");
@@ -60,8 +63,8 @@ test("loads the yogabar demo dataset with the expected row counts", async () => 
   assert.equal(Object.keys(d.notes.positioning).length, 5);
 });
 
-test("every image path in the demo dataset exists under public/", async () => {
-  const d = await store.getDataset("yogabar");
+test("every image path in the frozen fixture exists under public/", async () => {
+  const d = await fixtures.getDataset(FIXTURE);
   assert.ok(d);
   const paths = [
     ...d.brands.map((b) => b.logo_path),
@@ -101,7 +104,7 @@ test("rejects malformed datasets", async () => {
 });
 
 test("SEO and good-fit rows: counts, keywords, images under public/, no CDN URLs", async () => {
-  const d = await store.getDataset("yogabar");
+  const d = await fixtures.getDataset(FIXTURE);
   assert.ok(d);
   assert.equal(d.client.seo_keywords?.length, 16);
   assert.equal(d.client.discovery_hashtags?.length, 6);

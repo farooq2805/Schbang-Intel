@@ -7,7 +7,7 @@ import { buildItems } from "./creatives";
 import { buildSocial } from "./social";
 
 const dir = join(process.cwd(), "data/demo/yogabar");
-const dataset = JSON.parse(readFileSync(join(dir, "dataset.json"), "utf8")) as Dataset;
+const dataset = JSON.parse(readFileSync(join(dir, "fixture-2026-12-21", "dataset.json"), "utf8")) as Dataset;
 const golden = JSON.parse(readFileSync(join(dir, "golden.json"), "utf8")) as Record<string, unknown>;
 const out = buildSocial(dataset, buildItems(dataset)) as Record<string, unknown>;
 

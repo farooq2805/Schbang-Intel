@@ -10,7 +10,7 @@ import { refreshAllClients, refreshClient, type IngestStore, type RunResult } fr
 
 const root = path.resolve(__dirname, "../..");
 const sample = (f: string) => JSON.parse(readFileSync(path.join(root, "data/samples", f), "utf8")) as unknown[];
-const demo = JSON.parse(readFileSync(path.join(root, "data/demo/yogabar/dataset.json"), "utf8")) as Dataset;
+const demo = JSON.parse(readFileSync(path.join(root, "data/demo/yogabar/fixture-2026-12-21/dataset.json"), "utf8")) as Dataset;
 const NOW = new Date("2026-12-21T12:00:00.000Z");
 
 function fakeStore(over: Partial<IngestStore> = {}) {

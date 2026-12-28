@@ -7,7 +7,7 @@ import { buildKeywords } from "./keywords";
 import { TIER_ORDER, buildKeywordTiers, keywordTierClassifier } from "./keywordTiers";
 import { buildDashboard } from "./index";
 
-const dataset = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/dataset.json"), "utf8")) as Dataset;
+const dataset = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/fixture-2026-12-21/dataset.json"), "utf8")) as Dataset;
 const kt = buildKeywordTiers(dataset);
 
 test("demo: five tiers in round order; counts add up and unmeasured keywords never get a number", () => {

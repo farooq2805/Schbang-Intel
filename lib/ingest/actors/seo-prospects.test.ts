@@ -11,7 +11,7 @@ import { isProspectCandidate, prospectExclusion, prospectImageKey, prospectUsern
 
 const root = path.resolve(__dirname, "../../..");
 const sample = (f: string) => JSON.parse(readFileSync(path.join(root, "data/samples", f), "utf8")) as unknown[];
-const demo = JSON.parse(readFileSync(path.join(root, "data/demo/yogabar/dataset.json"), "utf8")) as Dataset;
+const demo = JSON.parse(readFileSync(path.join(root, "data/demo/yogabar/fixture-2026-12-21/dataset.json"), "utf8")) as Dataset;
 const AT = "2026-12-22T00:00:00.000Z";
 const ctx: IngestContext = { client: demo.client, brands: demo.brands, capturedAt: AT };
 const extra = <T,>(n: { extra?: { table: string; rows: object[] }[] }, t: string) => (n.extra?.find((x) => x.table === t)?.rows ?? []) as T[];

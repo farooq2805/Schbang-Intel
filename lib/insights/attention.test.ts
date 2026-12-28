@@ -6,7 +6,7 @@ import type { Dataset } from "@/lib/model/rows";
 import { buildAttention, largestRemainder } from "./attention";
 
 const dir = path.join(__dirname, "../../data/demo/yogabar");
-const ds: Dataset = JSON.parse(readFileSync(path.join(dir, "dataset.json"), "utf8"));
+const ds: Dataset = JSON.parse(readFileSync(path.join(dir, "fixture-2026-12-21", "dataset.json"), "utf8"));
 const v = buildAttention(ds);
 const ch = (k: string) => v.channels.find((c) => c.k === k)!;
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);

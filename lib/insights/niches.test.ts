@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Dataset } from "@/lib/model/rows";
 import { MIN_CREATORS, buildNiches, candidates, nichesOf } from "./niches";
 
-const demo = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/dataset.json"), "utf8")) as Dataset;
+const demo = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/fixture-2026-12-21/dataset.json"), "utf8")) as Dataset;
 
 test("niche rule: bio hits weigh 3, caption posts weigh 1", () => {
   assert.deepEqual(nichesOf({ profile: "Marathon runner", posts: [] }), ["endurance"]);

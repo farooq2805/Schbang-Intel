@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Dataset, GoogleAdCreativeRow } from "@/lib/model/rows";
 import { ALWAYS_ON_DAYS, BURST_DAYS, GAD_CAP, THEME_DEFS, buildGoogleAds, snippet, themesIn } from "./gads";
 
-const demo = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/dataset.json"), "utf8")) as Dataset;
+const demo = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/fixture-2026-12-21/dataset.json"), "utf8")) as Dataset;
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 const v = buildGoogleAds(demo);
 const client = demo.brands.find((b) => b.is_client)!;

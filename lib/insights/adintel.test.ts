@@ -7,7 +7,7 @@ import { buildAdIntel, destinationOf, hooksIn, hostOf, isReadable } from "./adin
 import { ownAds } from "./ads";
 import { daysBetween } from "./format";
 
-const demo = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/dataset.json"), "utf8")) as Dataset;
+const demo = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/fixture-2026-12-21/dataset.json"), "utf8")) as Dataset;
 
 test("hook rules match the plain cases and skip near misses", () => {
   assert.deepEqual(hooksIn("Pure 25g Protein. No Junk."), ["protein", "clean"]);

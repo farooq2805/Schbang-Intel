@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Dataset, IgWeekPostRow } from "@/lib/model/rows";
 import { buildWeek, isUnusual, weekWindows, wowLabelOf, wowPct } from "./week";
 
-const demo = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/dataset.json"), "utf8")) as Dataset;
+const demo = JSON.parse(readFileSync(join(process.cwd(), "data/demo/yogabar/fixture-2026-12-21/dataset.json"), "utf8")) as Dataset;
 
 function post(o: Partial<IgWeekPostRow> & { shortcode: string; brand_id: string; posted_at: string }): IgWeekPostRow {
   return {
