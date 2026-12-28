@@ -6,6 +6,7 @@
  */
 import type { BrandRow, Dataset, GoogleAdRow, MetaAdRow } from "@/lib/model/rows";
 import type { Dashboard, Gmix, Gstat, Insight, Leg, MetaRow, Seg } from "@/lib/model/dashboard";
+import { googleAdsCapped } from "./competitors";
 import { daysBetween, mean, median, pct, pyFixed } from "./format";
 
 // ---------------------------------------------------------------- palettes (prototype colours)
@@ -262,7 +263,7 @@ export function buildGoogleAds(ds: Dataset): Pick<Dashboard, "gstat" | "ghead" |
     medDays.set(b.id, md);
     gstat.push({
       ...base,
-      n: `${xs.length}${xs.length >= GOOGLE_CAP_AT ? "+" : ""}`,
+      n: `${xs.length}${xs.length >= GOOGLE_CAP_AT || googleAdsCapped(ds, b.id) ? "+" : ""}`,
       mix: mostCommon(xs.map((x) => x.format))
         .map(([k, v]) => `${v} ${k.toLowerCase()}`)
         .join(" · "),

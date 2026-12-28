@@ -3,7 +3,7 @@
  * Instagram (tagged-posts scraper) joined with each creator's profile.
  * Port of gen/infl.py. Pure: reads only the Dataset.
  */
-import type { CreatorRow, Dataset, TaggedPostRow } from "@/lib/model/rows";
+import type { BrandRow, CreatorRow, Dataset, TaggedPostRow } from "@/lib/model/rows";
 import type { CreatorView, InflRow, InflStats, Insight, Leg, Seg } from "@/lib/model/dashboard";
 import { median } from "./format";
 
@@ -299,10 +299,18 @@ export function buildInfluencers(ds: Dataset): InfluencerSections {
 
   const ybShared = shared.filter((c) => c.tagsClient);
   if (ybShared.length) {
-    const common = brands.find((b) => !b.is_client && ybShared.every((c) => c.brandList.includes(b.name)));
+    const commons = brands.filter((b) => !b.is_client && ybShared.every((c) => c.brandList.includes(b.name)));
+    const common = commons[0];
+    // One creator: name every rival they tag ("1 of your creators also tags Whole Truth and True Elements").
+    const h =
+      ybShared.length === 1 && commons.length
+        ? `1 of your creators also tags ${andList(commons.map((b) => b.short))}`
+        : common
+          ? `${ybShared.length} of your creators also tag ${common.short}`
+          : `${ybShared.length} of your creators also tag a competitor`;
     inflIns.push({
-      h: common ? `${ybShared.length} of your creators also tag ${common.short}` : `${ybShared.length} of your creators also tag a competitor`,
-      p: ybShared.map((c) => c.u).join(", ") + " posted about both brands. A light ambassador deal would lock them in.",
+      h,
+      p: ybShared.map((c) => c.u).join(", ") + ` posted about ${sharedBrandsPhrase(ybShared, brands, client)}. A light ambassador deal would lock them in.`,
       c: "#DC3C3D",
     });
   }
@@ -338,3 +346,18 @@ function why(c: CreatorView): string {
   return `${c.plays} plays for ${c.brands} from a ${c.tier.toLowerCase()} account: strong fit for ${c.cat.toLowerCase()} content.`;
 }
 
+/**
+ * "both brands" when every shared creator tags the client and one rival; otherwise the brands named,
+ * e.g. "Yoga Bar, Whole Truth and True Elements" (short names, client first, then display order).
+ */
+function sharedBrandsPhrase(xs: { brandList: string[] }[], brands: BrandRow[], client: BrandRow): string {
+  if (xs.every((c) => c.brandList.length === 2)) return "both brands";
+  const named = new Set(xs.flatMap((c) => c.brandList));
+  const shorts = [client, ...brands.filter((b) => !b.is_client && named.has(b.name))].map((b) => b.short);
+  return andList(shorts);
+}
+
+/** "A", "A and B", "A, B and C". */
+function andList(xs: string[]): string {
+  return xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : (xs[0] ?? "");
+}

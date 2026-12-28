@@ -17,17 +17,28 @@
  *   07_ai_answers.json          hyperbach~ai-search-answers                        -> aiAnswers
  *   08_google_trends.json       apify~google-trends-scraper                        -> trendSeries, trendRegions, trendQueries
  *   09_creators_prospects.json  apify~instagram-profile-scraper (creators + prospects) -> creators, prospects
- *   media/<key>.jpg             optional downloaded images, key as in media_manifest.json
- *                               (ig_p_<shortcode>, meta_<ad_archive_id>, prospect_<username>_pic)
+ *   10_creators.json            optional follow-up profiles of tagged-post owners 09 did not cover -> creators
+ *   11_google_ads_<P>.json      silva95gustavo~google-ads-scraper, one pull per platform filter
+ *                               (P = SEARCH, YOUTUBE, SHOPPING)                   -> googleAdCreatives, googleAds
+ *   12_google_ads_all.json      optional all-format pull by domain (no platform filter) -> googleAds
+ *   media/<key>.jpg             optional downloaded images, key as in media_manifest*.json
+ *                               (ig_p_<shortcode>, meta_<ad_archive_id>, prospect_<username>_pic, gads_<creativeId>)
  *
  * Rules:
  * - A run whose status is not SUCCEEDED (or whose file is missing) leaves its
  *   tables as they were, with their old captured_at, so the UI's dates stay honest.
- * - Each refreshed row's captured_at / fetched_at / updated_at is its run's finishedAt.
- * - Google Ads (googleAds, googleAdCreatives) are NOT rebuilt from 05_google_ads.json
- *   when that pull's per-URL cap is below the platform cap the Google screens label
- *   ("latest up to 30 per platform"): a smaller, cross-platform de-duplicated pull
- *   would read as fewer ads and a wrong platform split. See GOOGLE_MIN_PER_URL.
+ * - Each refreshed row's captured_at / fetched_at / updated_at is its run's finishedAt
+ *   (a creator profiled by 10_creators gets 10's, a Google creative the newest pull it appeared in).
+ * - Google Ads are rebuilt only from the by-platform pulls 11_google_ads_<P>, all three present and
+ *   each as deep as the screens label ("latest up to 30 per platform", GOOGLE_MIN_PER_URL):
+ *   googleAdCreatives = the three pulls merged by creative (see gad-creatives.ts); googleAds =
+ *   12_google_ads_all when present, else the same three pulls, through the googleAds normaliser.
+ *   A creative this pull read no copy for keeps the copy an earlier capture read for the same
+ *   creative id (copy belongs to the creative; served dates and captured_at stay this pull's).
+ *   A pull's brand is the brand whose domain or website host (brands, pageSpeed, siteShots,
+ *   siteAudits) matches its searched domain; per domain only the majority advertiser is kept.
+ *   The older single pull 05_google_ads.json is never applied: capped lower and de-duplicated
+ *   across platforms, it would read as fewer ads and a wrong platform split.
  * - Stories are not in the bundle: igStories stay as they were.
  * - New tagged posts replace the old ones only when the profile runs (09_creators_prospects, plus an
  *   optional follow-up 10_creators.json) cover MIN_CREATOR_COVERAGE of their owners: the influencer
@@ -36,7 +47,8 @@
  * - Images: never a CDN URL. A row gets a local /demo/<slug>/... image when the
  *   bundle's media/ dir has it (copied as JPEG), or when the same post / ad /
  *   prospect post already has a local file from an earlier capture; else it stays
- *   empty (igPosts: "", others: null). Every path written is checked to exist.
+ *   empty (igPosts: "", others: null). Google text ads get no image. Every path
+ *   written is checked to exist. Tagged posts and creators have no image field.
  * - asOf = the date of the newest refreshed run.
  *
  * Bundle files are untrusted third-party content: parsed as data (JSON.parse),
@@ -44,9 +56,13 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import type {
+  BrandRow,
   CreatorRow,
   Dataset,
+  GoogleAdCreativeRow,
+  GoogleAdRow,
   IgPostRow,
   IgWeekFormat,
   IgWeekPostRow,
@@ -56,6 +72,7 @@ import type {
 } from "@/lib/model/rows";
 import { aiAnswers } from "@/lib/ingest/actors/ai-answers";
 import { creators } from "@/lib/ingest/actors/creators";
+import { googleAds } from "@/lib/ingest/actors/google-ads";
 import { googleSearch } from "@/lib/ingest/actors/google-search";
 import { googleTrends } from "@/lib/ingest/actors/google-trends";
 import { igPosts } from "@/lib/ingest/actors/ig-posts";
@@ -68,6 +85,7 @@ import type { IngestContext, MediaRef } from "@/lib/ingest/types";
 import { normHandle } from "@/lib/ingest/util";
 import { GAD_CAP } from "@/lib/insights/gads";
 import { spliceKey } from "./dataset-file";
+import { buildGadCreatives, ERROR_PREVIEW_SHA256, GAD_PLATFORMS, majorityAdvertiser, searchedHost, type GadPull } from "./gad-creatives";
 
 const CAPTION_MAX = 500;
 /** The Google screens label counts as "latest up to GAD_CAP per platform"; a pull capped lower is not applied. */
@@ -106,6 +124,11 @@ const RUN_SOURCE: Record<string, SourceKey> = {
   "07_ai_answers": "ai_answers",
   "08_google_trends": "trends",
   "09_creators_prospects": "creators",
+  "10_creators": "creators",
+  "11_google_ads_SEARCH": "google_ads",
+  "11_google_ads_YOUTUBE": "google_ads",
+  "11_google_ads_SHOPPING": "google_ads",
+  "12_google_ads_all": "google_ads",
 };
 
 const isJpeg = (file: string) => {
@@ -237,15 +260,16 @@ function main() {
   if (profiles) {
     const ctx = ctxOf("09_creators_prospects");
     const owners = new Set((out.taggedPosts ?? ds.taggedPosts).map((t) => normHandle(t.owner_username)).filter(Boolean));
-    const fresh = creators.normalise(
-      allProfiles.filter((p) => owners.has(normHandle((p as Raw).username))),
-      ctx,
-    ).rows;
+    const ownersOf = (xs: unknown[]) => xs.filter((p) => owners.has(normHandle((p as Raw).username)));
+    // Each profile carries its own run's time; a creator in both runs keeps the later (10_creators) profile.
+    const later = followUp ? creators.normalise(ownersOf(followUp), ctxOf("10_creators")).rows : [];
+    const laterNames = new Set(later.map((c) => normHandle(c.username)));
+    const fresh = [...creators.normalise(ownersOf(profiles), ctx).rows.filter((c) => !laterNames.has(normHandle(c.username))), ...later];
     const have = new Set(fresh.map((c) => normHandle(c.username)));
     // Owners this run did not profile keep their earlier row (and its updated_at).
     const carried: CreatorRow[] = ds.creators.filter((c) => owners.has(normHandle(c.username)) && !have.has(normHandle(c.username)));
     out.creators = [...fresh, ...carried];
-    report.push(`creators ${ds.creators.length} -> ${out.creators.length} (${fresh.length} profiled ${ctx.capturedAt.slice(0, 10)}, ${carried.length} carried from earlier; ${[...owners].filter((o) => !have.has(o) && !carried.some((c) => normHandle(c.username) === o)).length} owners without a profile)`);
+    report.push(`creators ${ds.creators.length} -> ${out.creators.length} (${fresh.length} profiled ${ctx.capturedAt.slice(0, 10)}${later.length ? ` (${later.length} of them by 10_creators)` : ""}, ${carried.length} carried from earlier; ${[...owners].filter((o) => !have.has(o) && !carried.some((c) => normHandle(c.username) === o)).length} owners without a profile)`);
 
     // Prospects: only with --prospects. The good-fit screen labels the hashtag reels and the
     // owners' profiles with one date, and the bundle has no new hashtag scan, so by default the
@@ -300,12 +324,77 @@ function main() {
     report.push(`metaAds ${ds.metaAds.length} -> ${n.rows.length} (${by(n.rows)}; ${own.length} on a tracked brand's own page; ${imgCount(n.rows.map((r) => r.image_path))})`);
   } else kept.push("metaAds");
 
-  // ---- Google Ads: applied only when the pull is as deep as the screens' labels say
-  const gRun = runOf("05_google_ads");
-  const perUrl = numOrNull(gRun?.input?.resultsLimit);
-  if (gRun?.status === "SUCCEEDED" && perUrl != null && perUrl < GOOGLE_MIN_PER_URL) {
-    kept.push(`googleAds, googleAdCreatives (05_google_ads capped at ${perUrl} per platform URL, below the ${GOOGLE_MIN_PER_URL} the Google screens label; not applied)`);
-  } else kept.push("googleAds, googleAdCreatives (no by-platform builder in this script)");
+  // ---- Google Ads: by-platform pulls, applied only when all three are there and as deep as the screens' labels say
+  const gNames = GAD_PLATFORMS.map((p) => `11_google_ads_${p}`);
+  const shallow = gNames.filter((n) => (numOrNull(runOf(n)?.input?.resultsLimit) ?? GOOGLE_MIN_PER_URL) < GOOGLE_MIN_PER_URL);
+  const gItems = gNames.map((n) => itemsOf(n));
+  if (gItems.every(Boolean) && !shallow.length) {
+    const brandByHost = brandHosts(ds);
+    const isErrorPreview = (f: string) => ERROR_PREVIEW_SHA256.has(createHash("sha256").update(readFileSync(f)).digest("hex"));
+    const earlierGad = new Map<string, string>();
+    for (const o of older) for (const a of [...(o.googleAdCreatives ?? []), ...o.googleAds]) if (known(a.image_path) && !earlierGad.has(a.creative_id)) earlierGad.set(a.creative_id, a.image_path!);
+    /**
+     * Image or video creative: an earlier local file of the same creative (kept as is: the frozen
+     * fixture may show it), else this bundle's download. Text ads: none.
+     */
+    const gadImage = (id: string, format: string): string | null => {
+      if (format.toUpperCase() === "TEXT") return null;
+      const earlier = earlierGad.get(id) ?? known(`/demo/${slug}/gads/${id}.jpg`);
+      if (earlier) return earlier;
+      const src = path.join(mediaDir, `gads_${id}.jpg`);
+      return existsSync(src) && !isErrorPreview(src) ? fromBundle(`gads_${id}`, `demo/${slug}/gads/${id}.jpg`) : null;
+    };
+    const pulls: GadPull[] = GAD_PLATFORMS.map((p, i) => ({ platform: p, items: gItems[i]!, capturedAt: ctxOf(gNames[i]).capturedAt }));
+    const cr = buildGadCreatives(pulls, brandByHost, (id, raw) => gadImage(id, str(raw.format)));
+    // Copy is a property of the creative: when this pull carries none for a creative (no OCR), the
+    // copy an earlier capture read for the same creative id is kept. Served dates stay this pull's.
+    const earlierCopy = new Map<string, GoogleAdCreativeRow>();
+    // The earliest read wins, so a re-run over a dataset that already carries copy keeps the true read date.
+    const readAt = (r: GoogleAdCreativeRow) => r.copy_captured_at ?? r.captured_at;
+    for (const o of older)
+      for (const r of o.googleAdCreatives ?? []) {
+        if (!(r.headlines.length || r.descriptions.length)) continue;
+        const had = earlierCopy.get(r.creative_id);
+        if (!had || readAt(r) < readAt(had)) earlierCopy.set(r.creative_id, r);
+      }
+    let carriedCopy = 0;
+    for (const r of cr.rows) {
+      const e = earlierCopy.get(r.creative_id);
+      if (r.headlines.length || r.descriptions.length || !e) continue;
+      Object.assign(r, { headline: e.headline, description: e.description, headlines: [...e.headlines], descriptions: [...e.descriptions] });
+      r.click_url ??= e.click_url;
+      r.cta ??= e.cta;
+      r.copy_captured_at = e.copy_captured_at ?? e.captured_at;
+      carriedCopy++;
+    }
+    out.googleAdCreatives = cr.rows;
+    const plat = GAD_PLATFORMS.map((p) => `${p} ${cr.rows.filter((r) => r.platforms.includes(p)).length}`).join(", ");
+    const visual = cr.rows.filter((r) => r.format !== "TEXT");
+    report.push(
+      `googleAdCreatives ${(ds.googleAdCreatives ?? []).length} -> ${cr.rows.length} (${by(cr.rows)}; ${plat}; ` +
+        `${imgCount(visual.map((r) => r.image_path))} for image / video creatives; copy on ${cr.rows.filter((r) => r.headlines.length || r.descriptions.length).length} (${carriedCopy} carried from an earlier capture of the same creative); dropped other advertisers: ${[...cr.dropped].map(([k, v]) => `${k || "?"} ${v}`).join(", ") || "none"})`,
+    );
+
+    // googleAds: the all-format pull when the bundle has one, else the three platform pulls.
+    const all = itemsOf("12_google_ads_all");
+    const sources = all ? [{ items: all, capturedAt: ctxOf("12_google_ads_all").capturedAt }] : pulls;
+    const ga = googleAdsFrom(sources, brandByHost);
+    const crById = new Map(cr.rows.map((r) => [r.creative_id, r]));
+    for (const r of ga) {
+      r.image_path = gadImage(r.creative_id, r.format);
+      const c = crById.get(r.creative_id);
+      if (!r.headlines.length && c) r.headlines = [...new Map([...c.headlines, ...c.descriptions].map((x) => [x.toLowerCase(), x])).values()];
+    }
+    out.googleAds = ga;
+    report.push(
+      `googleAds ${ds.googleAds.length} -> ${ga.length} (${all ? "12_google_ads_all" : "the three platform pulls merged"}; ${by(ga)}; ` +
+        `${imgCount(ga.filter((r) => r.format === "IMAGE").map((r) => r.image_path))} for image ads)`,
+    );
+  } else if (shallow.length) {
+    kept.push(`googleAds, googleAdCreatives (${shallow.join(", ")} capped below the ${GOOGLE_MIN_PER_URL} per platform the Google screens label; not applied)`);
+  } else {
+    kept.push(`googleAds, googleAdCreatives (needs all of ${gNames.join(", ")}; 05_google_ads is never applied, see the header)`);
+  }
 
   // ---- SEO: Google page one and Google Trends
   const serp = itemsOf("06_google_search");
@@ -453,6 +542,69 @@ function applyProspectImages(
     }
   }
   for (const r of rows) r.pic_path ??= null;
+}
+
+/** Searched host -> brand: each brand's domain plus the hosts of its audited / captured website pages. */
+function brandHosts(ds: Dataset): Map<string, BrandRow> {
+  const host = (u: string) => {
+    try {
+      return new URL(u.includes("://") ? u : `https://${u}`).hostname.replace(/^www\./, "").toLowerCase();
+    } catch {
+      return "";
+    }
+  };
+  const m = new Map<string, BrandRow>();
+  for (const b of ds.brands) if (b.domain) m.set(host(b.domain), b);
+  for (const r of [...(ds.pageSpeed ?? []), ...(ds.siteShots ?? []), ...(ds.siteAudits ?? [])]) {
+    const b = ds.brands.find((x) => x.id === r.brand_id);
+    const h = host(r.url);
+    if (b && h && !m.has(h)) m.set(h, b);
+  }
+  m.delete("");
+  return m;
+}
+
+/**
+ * Transparency Center items -> GoogleAdRow through the live googleAds normaliser, one call per
+ * searched domain with that domain as the brand's (so a brand's second shop domain maps to it).
+ * Only each domain's majority advertiser is kept; a creative in several pulls is one row with
+ * the widest served window and the newest capture time.
+ */
+function googleAdsFrom(sources: { items: unknown[]; capturedAt: string }[], brandByHost: Map<string, BrandRow>): GoogleAdRow[] {
+  const raws = sources.flatMap((s) => s.items.filter((x): x is Raw => Boolean(x) && typeof x === "object" && !(x as Raw).error));
+  const uniq = new Map<string, Raw>();
+  for (const r of raws) if (str(r.creativeId) && !uniq.has(str(r.creativeId))) uniq.set(str(r.creativeId), r);
+  const owner = majorityAdvertiser([...uniq.values()].map((r) => ({ domain: searchedHost(r.startUrl), advertiser: str(r.advertiserName) })));
+  const rows = new Map<string, GoogleAdRow>();
+  for (const s of sources) {
+    const byHost = new Map<string, Raw[]>();
+    for (const r of s.items as Raw[]) {
+      if (!r || typeof r !== "object") continue;
+      const h = searchedHost(r.startUrl);
+      if (!brandByHost.has(h) || str(r.advertiserName) !== owner.get(h)) continue;
+      byHost.set(h, [...(byHost.get(h) ?? []), r]);
+    }
+    for (const [h, items] of byHost) {
+      const brand = brandByHost.get(h)!;
+      const n = googleAds.normalise(items, { client: { country: "" } as Dataset["client"], brands: [{ ...brand, domain: h }], capturedAt: s.capturedAt });
+      for (const r of n.rows) {
+        const cur = rows.get(r.creative_id);
+        if (!cur) {
+          rows.set(r.creative_id, r);
+          continue;
+        }
+        if (r.first_shown < cur.first_shown) cur.first_shown = r.first_shown;
+        if (r.last_shown > cur.last_shown) cur.last_shown = r.last_shown;
+        cur.served_days = Math.max(cur.served_days, r.served_days);
+        if (r.captured_at > cur.captured_at) cur.captured_at = r.captured_at;
+        for (const x of r.headlines) if (!cur.headlines.some((y) => y.toLowerCase() === x.toLowerCase())) cur.headlines.push(x);
+      }
+    }
+  }
+  const sort = new Map([...brandByHost.values()].map((b) => [b.id, b.sort]));
+  return [...rows.values()].sort(
+    (a, b) => (sort.get(a.brand_id) ?? 0) - (sort.get(b.brand_id) ?? 0) || b.last_shown.localeCompare(a.last_shown) || a.creative_id.localeCompare(b.creative_id),
+  );
 }
 
 /** Every local image path a dataset references. */

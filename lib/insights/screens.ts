@@ -311,6 +311,14 @@ function lowerFirst(s: string): string {
   return s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 }
 
+/** ", A and B" when every shared creator tags all the rivals named, " and A or B" when they split, " and A" for one. */
+function sharedRivalsText(creators: { brandList: string[] }[], client: string, shortOf: Map<string, string>): string {
+  const rivals = [...new Set(creators.flatMap((c) => c.brandList.filter((b) => b !== client)))];
+  const shorts = rivals.map((b) => shortOf.get(b) ?? b);
+  if (shorts.length <= 1) return ` and ${shorts[0] ?? "a rival"}`;
+  return creators.every((c) => rivals.every((r) => c.brandList.includes(r))) ? `, ${joinAnd(shorts)}` : ` and ${shorts.join(" or ")}`;
+}
+
 function joinAnd(xs: string[]): string {
   if (xs.length <= 1) return xs[0] ?? "";
   return `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
@@ -829,7 +837,7 @@ function inflDraft(parts: ScreensInputs): ScreenDraft | null {
     mineShared.length && sharedRivals.length
       ? ev(
           "infl.shared",
-          `${mineShared.length} ${mineShared.length === 1 ? "creator already posts" : "creators already post"} for you and ${joinAnd(sharedRivals)}.`,
+          `${mineShared.length} ${mineShared.length === 1 ? "creator already posts" : "creators already post"} for you${sharedRivalsText(mineShared, parts.client.name, shortOf)}.`,
           `Instagram tagged posts, ${sample}`,
         )
       : null,
@@ -837,7 +845,7 @@ function inflDraft(parts: ScreensInputs): ScreenDraft | null {
     niche
       ? ev(
           "infl.niches",
-          `${niche.label} rank first by opportunity: ${niche.creators} creators, ${niche.clientN === 0 ? "none tag you yet" : `${niche.clientN} tag you`}.`,
+          `${niche.label} rank first by opportunity: ${niche.creators} creators, ${niche.clientN === 0 ? "none tag you yet" : `their posts tag you ${niche.clientN}×`}.`,
           parts.niches?.pool ? `Creator profiles and tagged posts, ${parts.niches.pool} creators` : "Creator profiles and tagged posts",
         )
       : null,

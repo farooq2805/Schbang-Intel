@@ -30,14 +30,13 @@ import type {
   BrandRow,
   Dataset,
   FieldMetric,
-  GadFormat,
   GadPlatform,
-  GoogleAdCreativeRow,
   PageSpeedRow,
   SiteAuditRow,
   SitePage,
   SiteShotRow,
 } from "@/lib/model/rows";
+import { buildGadCreatives, ERROR_PREVIEW_SHA256, type GadPull } from "./gad-creatives";
 
 const CAPTURED_AT = "2026-12-22T09:00:00.000Z";
 const PLATFORMS: GadPlatform[] = ["SEARCH", "YOUTUBE", "SHOPPING"];
@@ -46,14 +45,7 @@ const BLOCKED_STATUS = 403;
 
 type Raw = Record<string, unknown>;
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
-// Preview captures that are Google's "500. That's an error." page, not an ad
-// (sha256 of the captured jpg). Such rows keep image_path null.
-const ERROR_PREVIEW_SHA256 = new Set([
-  "d6a68ffd2413522fae560040c739a803eac8a90ad295785ba971651e9b1d570a",
-  "86e9594b6c46cf09cdb9f5dfbcd27cb47c5e4f25e46767bb3d13a33b8119cf25",
-]);
 const sha256 = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
-const YT_WATCH = /^https:\/\/(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]+/;
 const strOrNull = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null);
 const numOrNull = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -74,93 +66,18 @@ function normUrl(u: string): string {
 // ---------------------------------------------------------------------------
 
 function buildCreatives(bundle: string, slug: string, root: string, brandByHost: Map<string, BrandRow>) {
-  const seen = new Map<string, { raw: Raw; platforms: Set<GadPlatform>; domain: string }>();
-  for (const p of PLATFORMS) {
+  const pulls: GadPull[] = PLATFORMS.flatMap((p) => {
     const file = path.join(bundle, "ads", `${p}.json`);
-    if (!existsSync(file)) continue;
-    const list = JSON.parse(readFileSync(file, "utf8")) as Raw[];
-    for (const r of list) {
-      const id = str(r.creativeId);
-      if (!id) continue;
-      const domain = (/[?&]domain=([^&]+)/.exec(str(r.startUrl))?.[1] ?? "").toLowerCase().replace(/^www\./, "");
-      const cur = seen.get(id);
-      if (cur) {
-        cur.platforms.add(p);
-        // Same creative under another filter: keep the widest served window.
-        const a = cur.raw;
-        if (str(r.firstShown) && str(r.firstShown) < str(a.firstShown)) a.firstShown = r.firstShown;
-        if (str(r.lastShown) > str(a.lastShown)) a.lastShown = r.lastShown;
-        a.numServedDays = Math.max(numOrNull(a.numServedDays) ?? 0, numOrNull(r.numServedDays) ?? 0);
-      } else {
-        seen.set(id, { raw: { ...r }, platforms: new Set([p]), domain });
-      }
-    }
-  }
-
-  // Majority advertiser per searched domain.
-  const perDomain = new Map<string, Map<string, number>>();
-  for (const { raw, domain } of seen.values()) {
-    const m = perDomain.get(domain) ?? new Map<string, number>();
-    m.set(str(raw.advertiserName), (m.get(str(raw.advertiserName)) ?? 0) + 1);
-    perDomain.set(domain, m);
-  }
-  const ownerOf = new Map([...perDomain].map(([d, m]) => [d, [...m].sort((a, b) => b[1] - a[1])[0][0]]));
-
+    return existsSync(file) ? [{ platform: p, items: JSON.parse(readFileSync(file, "utf8")) as unknown[], capturedAt: CAPTURED_AT }] : [];
+  });
   const outDir = path.join(root, "public", "demo", slug, "gads");
   mkdirSync(outDir, { recursive: true });
-  const rows: GoogleAdCreativeRow[] = [];
-  const dropped = new Map<string, number>();
-  let images = 0;
-  for (const [id, { raw, platforms, domain }] of seen) {
-    const brand = brandByHost.get(domain);
-    const adv = str(raw.advertiserName);
-    if (!brand || ownerOf.get(domain) !== adv) {
-      dropped.set(adv, (dropped.get(adv) ?? 0) + 1);
-      continue;
-    }
-    const vars = (Array.isArray(raw.variations) ? raw.variations : []) as Raw[];
-    const uniq = (xs: string[]) => [...new Set(xs.map((x) => x.trim()).filter(Boolean))];
-    const headlines = uniq(vars.map((v) => str(v.headline)));
-    const descriptions = uniq(vars.map((v) => str(v.description) || str(v.body)));
-    const first = vars.find((v) => str(v.headline) || str(v.description) || str(v.body)) ?? vars[0] ?? {};
-    const fmt = str(raw.format).toUpperCase();
+  return buildGadCreatives(pulls, brandByHost, (id) => {
     const src = path.join(bundle, "ads", "previews", `${id}.jpg`);
-    let image_path: string | null = null;
-    if (existsSync(src) && !ERROR_PREVIEW_SHA256.has(sha256(src))) {
-      copyFileSync(src, path.join(outDir, `${id}.jpg`));
-      image_path = `/demo/${slug}/gads/${id}.jpg`;
-      images++;
-    }
-    rows.push({
-      creative_id: id,
-      brand_id: brand.id,
-      advertiser_id: str(raw.advertiserId),
-      advertiser_name: adv,
-      format: (fmt === "IMAGE" || fmt === "VIDEO" ? fmt : "TEXT") as GadFormat,
-      platforms: PLATFORMS.filter((p) => platforms.has(p)),
-      first_shown: str(raw.firstShown),
-      last_shown: str(raw.lastShown),
-      served_days: numOrNull(raw.numServedDays) ?? 0,
-      headline: str(first.headline).trim(),
-      description: (str(first.description) || str(first.body)).trim(),
-      headlines,
-      descriptions,
-      variations: vars.length,
-      click_url: strOrNull(vars.find((v) => str(v.clickUrl))?.clickUrl),
-      cta: strOrNull(vars.find((v) => str(v.cta))?.cta),
-      // Only stable YouTube watch links: googlevideo.com playback URLs are signed,
-      // expire within hours and carry the scraper's IP, so they are dropped.
-      video_url: strOrNull(vars.find((v) => YT_WATCH.test(str(v.videoUrl)))?.videoUrl),
-      image_path,
-      library_url: str(raw.adLibraryUrl),
-      captured_at: CAPTURED_AT,
-    });
-  }
-  const sort = new Map([...brandByHost.values()].map((b) => [b.id, b.sort]));
-  rows.sort(
-    (a, b) => (sort.get(a.brand_id) ?? 0) - (sort.get(b.brand_id) ?? 0) || b.last_shown.localeCompare(a.last_shown) || a.creative_id.localeCompare(b.creative_id),
-  );
-  return { rows, images, dropped };
+    if (!existsSync(src) || ERROR_PREVIEW_SHA256.has(sha256(src))) return null;
+    copyFileSync(src, path.join(outDir, `${id}.jpg`));
+    return `/demo/${slug}/gads/${id}.jpg`;
+  });
 }
 
 // ---------------------------------------------------------------------------

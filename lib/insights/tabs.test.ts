@@ -81,3 +81,24 @@ test("tabs helpers", () => {
   const c = dash.versus.channels.find((x) => x.k === "ai")!;
   assert.match(channelLine(c), /^You lead/);
 });
+
+test("tabs + screens: a creator who tags you and two rivals reads 'A and B', creators who split read 'A or B'", () => {
+  const copy = structuredClone(dataset);
+  const client = copy.brands.find((b) => b.is_client)!;
+  const shared = dash.shared.filter((c) => c.brandList.includes(client.name));
+  assert.ok(shared.length >= 1);
+  // Before: the fixture's shared creators each tag the client and one rival.
+  const before = JSON.stringify(dash);
+  assert.ok(!/creators? tags? you and [^."]* and /.test(before));
+  // One shared creator also tags every other rival: every shared creator now tags them all only if there is one.
+  const owner = shared[0].u.replace(/^@/, "");
+  const post = copy.taggedPosts.find((t) => t.owner_username === owner)!;
+  const mine = new Set(copy.taggedPosts.filter((t) => t.owner_username === owner).map((t) => t.brand_id));
+  const extra = copy.brands.filter((b) => !mine.has(b.id) && !b.is_client)[0];
+  copy.taggedPosts.push({ ...post, id: `${post.id}-x`, short_code: `${post.short_code}x`, brand_id: extra.id });
+  copy.taggedPosts = copy.taggedPosts.filter((t) => !shared.slice(1).some((c) => c.u === `@${t.owner_username}`) || t.brand_id === client.id);
+  const text = JSON.stringify(buildDashboard(copy));
+  assert.match(text, /1 creator tags you, [^."]+ and [^."]+\./);
+  assert.ok(text.includes(extra.short));
+  assert.match(text, /1 creator already posts for you, [^."]+ and /);
+});

@@ -135,3 +135,16 @@ test("gads: video links are stable YouTube watch URLs, never signed googlevideo 
   r.video_url = "https://rr1---sn-x.googlevideo.com/videoplayback?expire=1&ip=1.2.3.4";
   assert.equal(buildGoogleAds(ds).gallery.find((c) => c.id === r.creative_id)?.video, null);
 });
+
+test("gads: live is read from the pull date when the dataset's asOf is later", () => {
+  const ds = clone(demo);
+  const pulled = (ds.googleAdCreatives ?? []).map((r) => r.captured_at.slice(0, 10)).sort().at(-1)!;
+  const atPull = { ...ds, asOf: pulled };
+  const later = { ...ds, asOf: new Date(Date.parse(`${pulled}T00:00:00Z`) + 30 * 86400000).toISOString().slice(0, 10) };
+  const a = buildGoogleAds(atPull);
+  const b = buildGoogleAds(later);
+  assert.ok(a.brands.some((x) => x.live > 0));
+  assert.deepStrictEqual(b.brands.map((x) => x.live), a.brands.map((x) => x.live));
+  assert.match(b.headline.body, new RegExp(`before the .* pull`));
+  assert.doesNotMatch(a.headline.body, /before the/);
+});

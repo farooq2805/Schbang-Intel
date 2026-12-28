@@ -43,7 +43,7 @@ export const GAD_CAP = 30;
 export const ALWAYS_ON_DAYS = 90;
 /** Served at most this many days = burst. */
 export const BURST_DAYS = 14;
-/** Last shown within this many days of asOf = live. */
+/** Last shown within this many days of the pull (or of asOf, when that is earlier) = live. */
 export const LIVE_DAYS = 7;
 /** Months shown in the launch timeline (ending at the asOf month), plus one "earlier" column. */
 const TIMELINE_MONTHS = 12;
@@ -285,6 +285,10 @@ export function buildGoogleAds(ds: Dataset): GoogleAdsView {
   const all = ds.googleAdCreatives ?? [];
   if (!all.length) return emptyView();
   const asOf = ds.asOf;
+  const capturedAt = all.map((r) => iso(r.captured_at)).sort().at(-1) ?? asOf;
+  // "Live" is read from the pull: an ad last shown the week before the capture was live then, even
+  // when the dataset's other tables are newer. A pull dated after asOf is read at asOf.
+  const liveAt = capturedAt < asOf ? capturedAt : asOf;
   const client = clientBrand(ds);
   const brands = sortedBrands(ds);
   const accent = ds.client.brand_colors.accent;
@@ -292,7 +296,7 @@ export function buildGoogleAds(ds: Dataset): GoogleAdsView {
   const calcs: BrandCalc[] = brands.map((b) => {
     const s = series(b, colors.get(b.id)!);
     const rows = all.filter((r) => r.brand_id === b.id);
-    return { b, s, rows, totals: brandTotals(s, rows, asOf) };
+    return { b, s, rows, totals: brandTotals(s, rows, liveAt) };
   });
   const me = calcs.find((c) => c.b.id === client.id)!;
   const comps = calcs.filter((c) => c !== me);
@@ -304,18 +308,21 @@ export function buildGoogleAds(ds: Dataset): GoogleAdsView {
 
   const longevity = buildLongevity(calcs);
   const timeline = buildTimeline(calcs, asOf);
-  const gallery = buildGallery(calcs, asOf);
+  const gallery = buildGallery(calcs, liveAt);
   const themes = buildThemes(calcs);
 
-  const capturedAt = all.map((r) => iso(r.captured_at)).sort().at(-1) ?? asOf;
-  const source = `Google Ads Transparency Center, India, pulled ${dayMonYear(capturedAt)}; latest up to ${GAD_CAP} per platform per brand`;
+  // Copy an earlier capture read for a creative still running is labelled with its own date.
+  const oldCopy = all.filter((r) => r.copy_captured_at && r.copy_captured_at.slice(0, 10) < r.captured_at.slice(0, 10));
+  const copyAt = oldCopy.map((r) => r.copy_captured_at!).sort()[0];
+  const copyNote = copyAt ? `; copy of ${oldCopy.length} ads still running was read ${dayMonYear(copyAt)}` : "";
+  const source = `Google Ads Transparency Center, India, pulled ${dayMonYear(capturedAt)}; latest up to ${GAD_CAP} per platform per brand${copyNote}`;
 
   const byLive = [...active].sort((a, b) => b.totals.live - a.totals.live);
   const liveLeader = byLive[0];
   const sampleLeader = [...active].sort((a, b) => b.totals.n - a.totals.n)[0];
 
   const stats = buildStats(me, active, liveLeader, sampleLeader);
-  const { insights, actions } = buildInsightsActions(me, active, absent, themes, accent, asOf);
+  const { insights, actions } = buildInsightsActions(me, active, absent, themes, accent, liveAt);
 
   const t = me.totals;
   const headline = liveLeader
@@ -324,7 +331,7 @@ export function buildGoogleAds(ds: Dataset): GoogleAdsView {
           t.live < liveLeader.totals.live
             ? `${me.b.short} has ${plural(t.live, "Google ad")} live. ${liveLeader.b.short} has ${liveLeader.totals.live}.`
             : `${me.b.short} leads live Google ads: ${t.live} vs ${liveLeader.totals.live} for ${liveLeader.b.short}.`,
-        body: `Search, YouTube and Shopping creatives from the Transparency Center, latest up to ${GAD_CAP} per platform per brand. Live = shown in the last ${LIVE_DAYS} days.`,
+        body: `Search, YouTube and Shopping creatives from the Transparency Center, latest up to ${GAD_CAP} per platform per brand. Live = shown in the last ${LIVE_DAYS} days${liveAt < asOf ? ` before the ${dayMonYear(liveAt)} pull` : ""}.`,
       }
     : { title: `${me.b.short} is the only brand in the set running Google ads.`, body: source };
 
@@ -366,7 +373,7 @@ function count(k: string, label: string, n: number, of: number, capped = false):
   return { k, label, n, pct, w: `${pct}%`, capped: capped || undefined, display: capped ? `${n}+` : String(n) };
 }
 
-function brandTotals(s: BrandSeries, rows: GoogleAdCreativeRow[], asOf: string): GadBrandTotals {
+function brandTotals(s: BrandSeries, rows: GoogleAdCreativeRow[], liveAt: string): GadBrandTotals {
   const n = rows.length;
   const byPlatform = PLATFORMS.map((p) => {
     const k = rows.filter((r) => r.platforms.includes(p.k)).length;
@@ -387,15 +394,15 @@ function brandTotals(s: BrandSeries, rows: GoogleAdCreativeRow[], asOf: string):
     maxDays: n ? Math.max(...days) : 0,
     alwaysOn: rows.filter((r) => r.served_days >= ALWAYS_ON_DAYS).length,
     burst: rows.filter((r) => r.served_days <= BURST_DAYS).length,
-    live: rows.filter((r) => isLive(r, asOf)).length,
+    live: rows.filter((r) => isLive(r, liveAt)).length,
     newestLabel: newest ? dayMonYear(newest) : "",
     empty: n === 0,
     ...(n === 0 ? { emptyReason: "No ads found on its domains in the Transparency Center" } : {}),
   };
 }
 
-function isLive(r: GoogleAdCreativeRow, asOf: string): boolean {
-  return daysBetween(iso(r.last_shown), asOf) <= LIVE_DAYS;
+function isLive(r: GoogleAdCreativeRow, liveAt: string): boolean {
+  return daysBetween(iso(r.last_shown), liveAt) <= LIVE_DAYS;
 }
 
 function buildLongevity(calcs: BrandCalc[]): GadLongevity {
@@ -438,7 +445,7 @@ function buildTimeline(calcs: BrandCalc[], asOf: string): GadTimeline {
   return { months, rows, max, note: "Creatives in the sample by the month Google first showed them." };
 }
 
-function buildGallery(calcs: BrandCalc[], asOf: string): GadCreativeView[] {
+function buildGallery(calcs: BrandCalc[], liveAt: string): GadCreativeView[] {
   const out: GadCreativeView[] = [];
   for (const c of [...calcs].sort((a, b) => Number(b.b.is_client) - Number(a.b.is_client) || a.b.sort - b.b.sort)) {
     const rows = [...c.rows].sort((a, b) => b.served_days - a.served_days || a.creative_id.localeCompare(b.creative_id));
@@ -463,7 +470,7 @@ function buildGallery(calcs: BrandCalc[], asOf: string): GadCreativeView[] {
         daysLabel: plural(r.served_days, "day"),
         firstLabel: dayMonYear(iso(r.first_shown)),
         lastLabel: dayMonYear(iso(r.last_shown)),
-        live: isLive(r, asOf),
+        live: isLive(r, liveAt),
         link: r.library_url,
         video: r.video_url && /^https:\/\/(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)/.test(r.video_url) ? r.video_url : null,
         variations: r.variations,
@@ -538,7 +545,7 @@ function buildInsightsActions(
   absent: BrandCalc[],
   themes: GadTheme[],
   accent: string,
-  asOf: string,
+  liveAt: string,
 ): { insights: Insight[]; actions: Action[] } {
   const insights: Insight[] = [];
   const actions: Action[] = [];
@@ -548,7 +555,7 @@ function buildInsightsActions(
 
   // 1. Live presence and stopped long-runners
   const liveLead = top((x) => x.live);
-  const stopped = me.rows.filter((r) => r.served_days >= ALWAYS_ON_DAYS && !isLive(r, asOf));
+  const stopped = me.rows.filter((r) => r.served_days >= ALWAYS_ON_DAYS && !isLive(r, liveAt));
   if (liveLead && t.live < liveLead.totals.live) {
     insights.push({
       h: `${liveLead.b.short} is live with ${liveLead.totals.live} ads, ${short} with ${t.live}`,
@@ -663,7 +670,7 @@ function buildInsightsActions(
   for (const a of absent) {
     insights.push({
       h: `${a.b.short}: 0 Google ads found`,
-      p: `No ads seen under Search, YouTube or Shopping in the Transparency Center sample, ${dayMonYear(asOf)}.`,
+      p: `No ads seen under Search, YouTube or Shopping in the Transparency Center sample, ${dayMonYear(liveAt)}.`,
       c: accent,
     });
   }

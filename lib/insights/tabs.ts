@@ -514,7 +514,7 @@ function inflTab(parts: TabsInputs, sink: Sink = {}): TabVerdict | null {
       id: "infl-lock-shared",
       topic: "infl:shared",
       title: "Sign the creators who post for you and a rival",
-      gap: `${mineShared.length} ${mineShared.length === 1 ? "creator tags" : "creators tag"} you and ${sharedWith.map(shortOf).join(" or ") || "a competitor"}.`,
+      gap: `${mineShared.length} ${mineShared.length === 1 ? "creator tags" : "creators tag"} you${sharedRivalsPhrase(mineShared, sharedWith, shortOf)}.`,
       proof: { label: "Creators tagging you and a rival", them: String(mineShared.length), us: "", leader: "" },
       do: "Offer light ambassador terms (product, early access, a monthly brief) to the creators who already post about you and a rival.",
       outcome: "Tagged posts from these creators, counted here monthly, and whether they still tag rivals.",
@@ -588,4 +588,16 @@ export function buildTabs(ds: Dataset, parts: TabsInputs): Partial<Record<TabKey
   add("infl", inflTab(parts));
   add("web", webTab(parts));
   return out;
+}
+
+/**
+ * The rivals shared creators also tag, after "you": ", A and B" when every creator tags them all,
+ * " and A or B" when the creators split between them, " and a competitor" when none is named.
+ */
+function sharedRivalsPhrase(creators: { brandList: string[] }[], rivals: string[], shortOf: (b: string) => string): string {
+  if (!rivals.length) return " and a competitor";
+  const shorts = rivals.map(shortOf);
+  if (shorts.length === 1) return ` and ${shorts[0]}`;
+  const all = creators.every((c) => rivals.every((r) => c.brandList.includes(r)));
+  return all ? `, ${shorts.slice(0, -1).join(", ")} and ${shorts.at(-1)}` : ` and ${shorts.join(" or ")}`;
 }

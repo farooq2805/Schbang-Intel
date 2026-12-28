@@ -12,6 +12,8 @@ import { kfmt, median } from "./format";
 
 /** The Google Ads Transparency scraper stops around 60 creatives per advertiser: at 55+ show "n+". */
 const GOOGLE_CAP = 55;
+/** Per-platform-filter cap of the by-platform pull behind googleAdCreatives (gads.ts GAD_CAP). */
+const GOOGLE_PLATFORM_CAP = 30;
 
 const GOOD = "#006C10";
 const BAD = "#DC3C3D";
@@ -108,11 +110,24 @@ export interface GoogleStat {
   days: string; // "46 days" | "–"
 }
 
+/**
+ * True when the brand's googleAds rows are a floor: GOOGLE_CAP or more of them, or, when they come
+ * from the same capture day as googleAdCreatives (built from the same by-platform pulls), when any
+ * platform filter hit its cap there.
+ */
+export function googleAdsCapped(ds: Dataset, brandId: string): boolean {
+  const xs = ds.googleAds.filter((g) => g.brand_id === brandId);
+  if (xs.length >= GOOGLE_CAP) return true;
+  const days = new Set(xs.map((g) => g.captured_at.slice(0, 10)));
+  const cr = (ds.googleAdCreatives ?? []).filter((r) => r.brand_id === brandId && days.has(r.captured_at.slice(0, 10)));
+  return (["SEARCH", "YOUTUBE", "SHOPPING"] as const).some((p) => cr.filter((r) => r.platforms.includes(p)).length >= GOOGLE_PLATFORM_CAP);
+}
+
 export function googleStat(ds: Dataset, b: BrandRow): GoogleStat {
   const xs = ds.googleAds.filter((g) => g.brand_id === b.id);
   if (!xs.length) return { n: 0, label: "0 found", daysN: null, days: "–" };
   const d = median(xs.map((g) => g.served_days || 0));
-  return { n: xs.length, label: `${xs.length}${xs.length >= GOOGLE_CAP ? "+" : ""}`, daysN: d, days: `${pyFmt(d, 0)} days` };
+  return { n: xs.length, label: `${xs.length}${googleAdsCapped(ds, b.id) ? "+" : ""}`, daysN: d, days: `${pyFmt(d, 0)} days` };
 }
 
 /** AI answers that name the brand (the client also counts answers flagged client_mentioned). */

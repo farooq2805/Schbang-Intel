@@ -414,6 +414,7 @@ export interface GoogleAdCreativeRow {
   image_path: string | null; // local preview "/demo/<client>/gads/<creative_id>.jpg" or stored URL; null for text ads
   library_url: string; // adstransparency.google.com creative page
   captured_at: string;
+  copy_captured_at?: string; // when the copy was read, if an earlier capture of the same creative supplied it
 }
 
 export type SitePage = "home" | "plp" | "search" | "pdp";
