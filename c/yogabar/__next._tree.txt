@@ -4,4 +4,4 @@
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":{"n":"slug","t":"d","k":"yogabar","s":[]},"h":131168,"c":"$Q3"}]]
 1:[["children",{"s":"c","h":262240,"c":"$Q2"}]]
-0:{"b":"VA5R_LatnCobiDxhNs3ty","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
+0:{"b":"WT5DaJYcklGV8yxyuEx78","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
