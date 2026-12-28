@@ -120,7 +120,8 @@ test("system: the demo's leak, top 3 and blocker", () => {
   const buy = s.stages.find((x) => x.key === "buy")!;
   assert.ok(buy.blocker, "buy has a blocker");
   assert.equal(buy.state, "close");
-  assert.match(s.answer, /^You win shoppers who are already looking \(#1 in AI answers, #1 share of shelf\) but reach few who aren't: 8% of the voice vs .+'s 44%\.$/);
+  // The two rivals that lead stage measures, each with its win and numbers, then where you win.
+  assert.match(s.answer, /^.+ out-shouts you \(44% of the voice vs your 8%\) and .+ out-pulls you on demand \(49% of brand searches vs your 34%\); you lead AI answers \(15 of 24\) and share of shelf \(22%\)\.$/);
   assert.equal(dash.screens.comp!.actions[0].id, "proof-protein-claim");
   assert.ok(!dash.screens.content!.actions.some((a) => a.topic?.startsWith("proof:") || a.topic?.startsWith("reddit:")), "proof and Reddit moves live on Competitors");
 });

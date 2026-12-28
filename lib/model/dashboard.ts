@@ -2130,6 +2130,12 @@ export interface KpiView {
   note?: string; // sampling caveat shown on the tile: "counts, not spend"
   youN?: number | null;
   themN?: number | null;
+  /** How many items (posts, ads, answers) the benchmark's number rests on, when it is a count of items. */
+  themBasis?: { n: number; unit: string };
+  /** The benchmark rests on fewer than 3 items: the tile says "small sample". */
+  smallSample?: boolean;
+  /** Other rivals with exactly the benchmark's value (short names): the tile says "Tied with ...", and the lead is shared. */
+  themAlso?: string[];
 }
 
 export interface ActionView {
@@ -2183,7 +2189,47 @@ export interface StageView {
   state: StandState;
   blocker: string | null; // "6 ranked listings out of stock"
   leak: boolean;
+  /** Ahead on one screen of the stage and behind on another: the chip reads "Mixed", not "Close". */
+  mixed?: boolean;
   line: string; // at most 14 words
+  /** One per screen in the stage: who leads that screen's primary KPI (null = you, or level). */
+  leads: StageLead[];
+}
+
+/** Who leads a screen's primary measure, for the journey card ("Social content: Whole Truth leads posts this week"). */
+export interface StageLead {
+  screen: ScreenId;
+  kpiId: string;
+  measure: string; // plain noun phrase: "posts this week", "share of search"
+  leader: string | null; // rival short name; null when you lead or are level
+  state: StandState;
+  line: string; // "Whole Truth leads posts this week" / "You lead AI answers"
+  smallSample?: boolean;
+}
+
+/** One measure a rival leads you on. */
+export interface RivalWin {
+  kpiId: string;
+  measure: string; // the KPI label: "Share of voice"
+  screen: ScreenId;
+  stage: StageKey;
+  you: string;
+  them: string;
+  stageKpi: boolean; // the measure the journey map shows for its stage
+  smallSample?: boolean;
+  note?: string; // the KPI's caveat ("Counts, not spend")
+  /** Other rivals level on this measure: the lead is shared, so the row says "tied with ...". */
+  sharedWith?: string[];
+}
+
+/** Who beats you where: a rival and the measures it leads you on. */
+export interface RivalView {
+  brandId: string | null; // roster id; null for an untracked brand
+  short: string;
+  logo: string | null;
+  tracked: boolean;
+  role: string; // plain words from its wins: "Out-advertises you, out-posts you and proves its claims more"
+  wins: RivalWin[];
 }
 
 export interface ScoreboardRow {
@@ -2207,5 +2253,9 @@ export interface SystemView {
   leakLine: string;
   top: ActionView[]; // at most 3, one per stage
   scoreboard: ScoreboardRow[];
+  /** Who beats you where: tracked rivals that lead at least one measure, most wins first. */
+  rivals: RivalView[];
+  /** Brands outside the tracked set that lead a measure (shelf top slots), labelled not tracked. */
+  untracked: RivalView[];
   source: string;
 }

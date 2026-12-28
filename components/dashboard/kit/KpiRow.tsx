@@ -13,8 +13,9 @@ export interface KpiTileProps {
  * carries one (estimate, sample, public opinion). No icons, no sparklines.
  */
 export function KpiTile({ kpi, clientShort }: KpiTileProps) {
-  const bench = kpi.them != null && kpi.themName && kpi.themLabel;
-  const caveat = [kpi.note, kpi.source === "estimate" && !/estimate/i.test(kpi.note ?? "") ? "Estimate" : ""].filter(Boolean).join("; ");
+  const bench = kpi.them != null && !!kpi.themName && !!kpi.themLabel;
+  const tied = kpi.themAlso?.length && bench ? `${kpi.themLabel === "Level with" ? "Also level: " : "Tied with "}${kpi.themAlso.join(" and ")}` : "";
+  const caveat = [tied, kpi.note, kpi.source === "estimate" && !/estimate/i.test(kpi.note ?? "") ? "Estimate" : ""].filter(Boolean).join("; ");
   return (
     <div className="si-k-card si-k-kpi">
       <div className="si-k-kpi-head">

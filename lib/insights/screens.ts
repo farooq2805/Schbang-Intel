@@ -6,6 +6,8 @@ import {
   type KpiView,
   type LeverageLevel,
   type Move,
+  type RivalView,
+  type RivalWin,
   type SchbangTeam,
   type ScoreboardRow,
   type ScreenId,
@@ -13,6 +15,7 @@ import {
   type ShareProxy,
   type SourceTag,
   type StageKey,
+  type StageLead,
   type StageView,
   type StandState,
   type SystemView,
@@ -366,10 +369,12 @@ function kpiFromChannel(c: VersusChannel, id: string, label: string, opts: { glo
     state = c.clientStatus === "close" || c.clientStatus === "tied" ? "close" : c.clientStatus === "lead" ? "lead" : c.clientStatus === "none" ? "none" : "behind";
   }
   const note = opts.note ?? (c.cells.find((x) => x.note)?.note ? "Unusual posts left out" : undefined);
+  const also = them ? rivals.filter((x) => x !== them && x.v === them.v).map((x) => x.short) : [];
   return {
     id,
     label,
     ...(opts.gloss ? { gloss: opts.gloss } : {}),
+    ...(also.length ? { themAlso: also } : {}),
     you: fmt(me.label),
     them: them ? fmt(them.label) : null,
     themName: them?.short ?? null,
@@ -392,10 +397,12 @@ function kpiFromShare(p: ShareProxy, id: string, label: string, opts: { gloss?: 
   const top = rivals[0] ?? null;
   const lead = me.rank === 1 && (!top || top.share < me.share);
   const tied = me.rank === 1 && !!top && top.share === me.share;
+  const also = top ? rivals.filter((c) => c !== top && c.share === top.share).map((c) => c.short) : [];
   return {
     id,
     label,
     ...(opts.gloss ? { gloss: opts.gloss } : {}),
+    ...(also.length ? { themAlso: also } : {}),
     you: me.label,
     them: top?.label ?? null,
     themName: top?.short ?? null,
@@ -415,9 +422,10 @@ function kpiPair(
   label: string,
   you: { n: number | null; s: string },
   them: { n: number | null; s: string; name: string } | null,
-  opts: { higherIsBetter?: boolean; gloss?: string; note?: string; source?: SourceTag } = {},
+  opts: { higherIsBetter?: boolean; gloss?: string; note?: string; source?: SourceTag; also?: string[] } = {},
 ): KpiView {
   const hib = opts.higherIsBetter ?? true;
+  const also = them ? (opts.also ?? []).filter((n) => n && n !== them.name) : [];
   const youFirst = them?.n != null && you.n != null && (hib ? you.n > them.n : you.n < them.n);
   const tied = them?.n != null && you.n != null && you.n === them.n;
   return {
@@ -428,6 +436,7 @@ function kpiPair(
     them: them ? them.s : null,
     themName: them ? them.name : null,
     themLabel: them ? (tied ? "Level with" : youFirst ? "Next best" : hib ? "Leader" : "Best rival") : null,
+    ...(also.length ? { themAlso: also } : {}),
     state: them ? (tied ? "close" : ratioState(you.n, them.n, hib, youFirst)) : "none",
     higherIsBetter: hib,
     source: opts.source ?? "measured",
@@ -454,6 +463,14 @@ function kpiSolo(id: string, label: string, you: string, opts: { state?: StandSt
     youN: opts.youN ?? null,
     themN: null,
   };
+}
+
+/** Records how many items the benchmark rests on; under SMALL_SAMPLE the tile is marked "small sample". */
+function withBasis(k: KpiView, n: number, unit: string): KpiView {
+  if (!k.themName) return k;
+  const small = n < SMALL_SAMPLE;
+  const note = small && !/small sample/i.test(k.note ?? "") ? [k.note, `Small sample: ${plural(n, unit)}`].filter(Boolean).join("; ") : k.note;
+  return { ...k, themBasis: { n, unit }, ...(small ? { smallSample: true } : {}), ...(note ? { note } : {}) };
 }
 
 /** "Name: 37" -> { name, v }. */
@@ -493,6 +510,11 @@ interface ScreenDraft {
   refine?: (a: ActionView) => ActionView;
 }
 
+/** Fewer items than this behind a benchmark and the tile, answer and action say "small sample". */
+export const SMALL_SAMPLE = 3;
+
+const plural = (n: number, unit: string) => `${n} ${n === 1 ? unit : `${unit}s`}`;
+
 function contentDraft(parts: ScreensInputs): ScreenDraft | null {
   const w = parts.week;
   const ig = channel(parts, "instagram");
@@ -505,32 +527,78 @@ function contentDraft(parts: ScreensInputs): ScreenDraft | null {
   const top = ranked[0];
   const myShare = me ? shareOf(engOf(me)) : null;
   const topShare = top ? shareOf(engOf(top)) : null;
-  const posts = (n: number) => `${n} ${n === 1 ? "post" : "posts"}`;
+  // Posting volume first: it is the Discover measure (share of voice counts posts and ads), and it is never a
+  // sample of one. Engagement follows, with the number of posts it rests on.
+  const byPosts = [...w.brands].sort((a, b) => b.thisWeek.posts - a.thisWeek.posts || Number(a.me) - Number(b.me));
+  const poster = byPosts[0];
+  const posterRival = byPosts.find((b) => !b.me);
+  const mainFormat = (b: (typeof w.brands)[number]) => {
+    const f = Object.entries(b.thisWeek.byFormat ?? {}).sort((x, y) => y[1] - x[1])[0];
+    const label = f ? w.formatTotals.find((t) => t.k === f[0])?.label : undefined;
+    return f && label && f[1] > 1 && f[1] < b.thisWeek.posts ? `${f[1]} of them ${label.toLowerCase()}` : "";
+  };
+  const topPosts = top?.thisWeek.posts ?? 0;
+  const rivalPosts = (short: string) => w.brands.find((b) => b.short === short)?.thisWeek.posts ?? SMALL_SAMPLE;
+  const small = !!top && !top.me && topPosts < SMALL_SAMPLE;
+  const engBit = (b: (typeof w.brands)[number], share: number | null) =>
+    `${share}% of engagement from ${plural(b.thisWeek.posts, "post")}${b.thisWeek.posts < SMALL_SAMPLE ? ", a small sample" : ""}`;
   let answer = ig ? `${ig.label}: you have ${head(ig.cells.find((x) => x.me)?.label ?? "")} likes + comments.` : w.headline.title;
-  if (me && top && total > 0) {
-    answer =
+  if (me && poster && posterRival && total > 0) {
+    const fmt = poster.me ? "" : mainFormat(poster);
+    const volume = poster.me
+      ? `You posted the most this week (${me.thisWeek.posts} posts vs ${possessive(posterRival.short)} ${posterRival.thisWeek.posts})`
+      : `${poster.short} posted the most this week (${plural(poster.thisWeek.posts, "post")}${fmt ? `, ${fmt},` : ""} vs your ${me.thisWeek.posts})`;
+    const eng =
       top === me
-        ? `You took ${myShare}% of Instagram engagement this week with ${posts(me.thisWeek.posts)}, #1 of ${w.brands.length}.`
-        : `${top.short} took ${topShare}% of Instagram engagement this week with ${posts(top.thisWeek.posts)}; you took ${myShare}% with ${me.thisWeek.posts}, #${me.rank} of ${w.brands.length}.`;
+        ? `you took the most engagement, ${engBit(me, myShare)}`
+        : top === poster
+          ? `${top.short} also took the most engagement, ${engBit(top, topShare)}; you took ${myShare}%`
+          : `${top.short} took ${engBit(top, topShare)}; you took ${myShare}%`;
+    answer = `${volume}; ${eng}.`;
   }
   const fmtAct = w.actions.find((a) => a.topic?.startsWith("ig:format:") && a.proof);
   const kpis: (KpiView | null)[] = [
-    ig ? kpiFromChannel(ig, "content.eng", "Likes + comments this week") : null,
-    me && top && total > 0
-      ? kpiPair(
-          "content.share",
-          "Share of engagement",
-          { n: myShare, s: `${myShare}%` },
-          top === me ? (ranked[1] ? { n: shareOf(engOf(ranked[1])), s: `${shareOf(engOf(ranked[1]))}%`, name: ranked[1].short } : null) : { n: topShare, s: `${topShare}%`, name: top.short },
-          { gloss: "Your share of the likes + comments on the 5 brands' own posts this week" },
+    me && poster && posterRival
+      ? withBasis(
+          kpiPair(
+            "content.posts",
+            "Own posts this week",
+            { n: me.thisWeek.posts, s: String(me.thisWeek.posts) },
+            poster.me ? { n: posterRival.thisWeek.posts, s: String(posterRival.thisWeek.posts), name: posterRival.short } : { n: poster.thisWeek.posts, s: String(poster.thisWeek.posts), name: poster.short },
+            { gloss: `Posts on each brand's own Instagram account, ${w.thisWeek.label}; collabs not counted` },
+          ),
+          poster.me ? posterRival.thisWeek.posts : poster.thisWeek.posts,
+          "post",
+        )
+      : ig
+        ? kpiFromChannel(ig, "content.eng", "Likes + comments this week")
+        : null,
+    fmtAct?.proof
+      ? withBasis(
+          kpiPair(
+            "content.format",
+            withoutParens(fmtAct.proof.label).replace(/\s+\d.*$/, "") + " this week",
+            { n: numOf(fmtAct.proof.us), s: fmtAct.proof.us },
+            { n: numOf(fmtAct.proof.them), s: fmtAct.proof.them, name: fmtAct.proof.leader },
+          ),
+          numOf(fmtAct.proof.them) ?? 0,
+          "post",
         )
       : null,
-    fmtAct?.proof
-      ? kpiPair(
-          "content.format",
-          withoutParens(fmtAct.proof.label).replace(/\s+\d.*$/, "") + " this week",
-          { n: numOf(fmtAct.proof.us), s: fmtAct.proof.us },
-          { n: numOf(fmtAct.proof.them), s: fmtAct.proof.them, name: fmtAct.proof.leader },
+    me && top && total > 0
+      ? withBasis(
+          kpiPair(
+            "content.share",
+            "Share of engagement",
+            { n: myShare, s: `${myShare}%` },
+            top === me ? (ranked[1] ? { n: shareOf(engOf(ranked[1])), s: `${shareOf(engOf(ranked[1]))}%`, name: ranked[1].short } : null) : { n: topShare, s: `${topShare}%`, name: top.short },
+            {
+              gloss: "Your share of the likes + comments on the 5 brands' own posts this week",
+              note: top === me ? `Your ${myShare}% is from ${plural(me.thisWeek.posts, "post")}` : `${possessive(top.short)} ${topShare}% is from ${plural(topPosts, "post")}${small ? "; small sample" : ""}`,
+            },
+          ),
+          top === me ? (ranked[1]?.thisWeek.posts ?? 0) : topPosts,
+          "post",
         )
       : null,
     me ? kpiSolo("content.wow", "Engagement vs last week", me.wowLabel.eng, { note: `Your likes + comments, ${w.thisWeek.label} vs ${w.lastWeek.label}` }) : null,
@@ -545,13 +613,17 @@ function contentDraft(parts: ScreensInputs): ScreenDraft | null {
   const st = w.stories.empty ? null : w.stories;
   const stMe = st?.brands.find((b) => b.me);
   const stTop = st ? [...st.brands].sort((a, b) => b.n - a.n)[0] : undefined;
+  const domN = domPosts ? Number(domPosts) : NaN;
+  const domSmall = Number.isFinite(domN) && domN < SMALL_SAMPLE;
+  // Among brands with enough posts to read, who took the most engagement: the claim that does not rest on one post.
+  const steady = ranked.find((b) => !b.me && b.thisWeek.posts >= SMALL_SAMPLE);
   const evidence = [
     dom && domShare
       ? ev(
           "content.winner",
-          dom.me
-            ? `You took ${domShare} of the week's engagement${domPosts ? ` with ${domPosts === "1" ? "one post" : `${domPosts} posts`}` : ""}.`
-            : `${dom.short} took ${domShare} of the week's engagement${domPosts ? ` with ${domPosts === "1" ? "one post" : `${domPosts} posts`}` : ""}.`,
+          `${dom.me ? "You" : dom.short} took ${domShare} of the week's engagement${domPosts ? ` with ${domPosts === "1" ? "one post" : `${domPosts} posts`}` : ""}${domSmall ? ", a small sample" : ""}${
+            domSmall && steady && steady.short !== dom.short ? `; ${steady.short} took ${shareOf(engOf(steady))}% with ${plural(steady.thisWeek.posts, "post")}` : ""
+          }.`,
           w.source,
         )
       : null,
@@ -579,8 +651,15 @@ function contentDraft(parts: ScreensInputs): ScreenDraft | null {
     ],
     source: w.source,
     // Studying one outlier post overlaps the reply to the week's winning post (same lever: copy one rival
-    // post), so it ranks after the format and stories actions and shows only when they are missing.
-    demote: (a) => !!a.topic?.startsWith("ig:outlier:"),
+    // post), so it ranks after the format and stories actions and shows only when they are missing. A reply to
+    // a rival's winning post ranks there too when that rival posted fewer than 3 times: it rests on one post.
+    demote: (a) => !!a.topic?.startsWith("ig:outlier:") || (!!a.topic?.startsWith("ig:rival:") && rivalPosts(a.proof.themName) < SMALL_SAMPLE),
+    refine: (a) => {
+      if (!a.topic?.startsWith("ig:rival:")) return a;
+      const n = rivalPosts(a.proof.themName);
+      if (n >= SMALL_SAMPLE) return a;
+      return { ...a, finding: `${a.finding.replace(/\.$/, "")}; from ${plural(n, "post")}, a small sample.` };
+    },
   };
 }
 
@@ -607,10 +686,11 @@ function adsDraft(parts: ScreensInputs): ScreenDraft | null {
   const parts1: string[] = [];
   if (metaTop && metaMe) parts1.push(`${possessive(metaTop.short)} name is on ${x || "more than"} your active Meta ads (${head(metaTop.label)} vs ${head(metaMe.label)})`);
   else if (metaMe) parts1.push(`You lead active Meta ads with ${head(metaMe.label)}`);
+  // The Google leader by name and measure, so a second rival on this screen never reads as a contradiction.
   if (live && liveRival)
     parts1.push(
-      stoppedN
-        ? `${stoppedN} proven Google ads are off: ${live.v} live vs ${possessive(liveRival.name)} ${liveRival.v}`
+      (numOf(liveRival.v) ?? 0) > (numOf(live.v) ?? 0)
+        ? `${liveRival.name} leads live Google ads (${liveRival.v} vs your ${live.v}${stoppedN ? `; ${stoppedN} of your proven ads are off` : ""})`
         : `you have ${live.v} Google ads live vs ${possessive(liveRival.name)} ${liveRival.v}`,
     );
   const answer = parts1.length ? `${parts1.join(", and ")}.` : parts.gads.headline.title;
@@ -623,20 +703,28 @@ function adsDraft(parts: ScreensInputs): ScreenDraft | null {
       : null,
     meta ? kpiFromChannel(meta, "ads.meta", "Active Meta ads", { note: "Rivals counted by keyword search, retailer ads included" }) : null,
     live
-      ? kpiPair(
-          "ads.google-live",
-          "Google ads live, last 7 days",
-          { n: numOf(live.v), s: live.v },
-          liveRival ? { n: numOf(liveRival.v), s: liveRival.v, name: liveRival.name } : null,
+      ? withBasis(
+          kpiPair(
+            "ads.google-live",
+            "Google ads live, last 7 days",
+            { n: numOf(live.v), s: live.v },
+            liveRival ? { n: numOf(liveRival.v), s: liveRival.v, name: liveRival.name } : null,
+          ),
+          numOf(liveRival?.v ?? "") ?? 0,
+          "ad",
         )
       : null,
     always
-      ? kpiPair(
-          "ads.always-on",
-          "Always-on Google ads",
-          { n: numOf(always.v), s: always.v },
-          alwaysRival ? { n: numOf(alwaysRival.v), s: alwaysRival.v, name: alwaysRival.name } : null,
-          { gloss: "Ads that have run 90 days or more", note: "Sample capped at 30 per platform" },
+      ? withBasis(
+          kpiPair(
+            "ads.always-on",
+            "Always-on Google ads",
+            { n: numOf(always.v), s: always.v },
+            alwaysRival ? { n: numOf(alwaysRival.v), s: alwaysRival.v, name: alwaysRival.name } : null,
+            { gloss: "Ads that have run 90 days or more", note: "Sample capped at 30 per platform" },
+          ),
+          numOf(alwaysRival?.v ?? "") ?? 0,
+          "ad",
         )
       : null,
   ];
@@ -650,7 +738,7 @@ function adsDraft(parts: ScreensInputs): ScreenDraft | null {
     svMe && svTop
       ? ev(
           "ads.sov",
-          `You hold ${svMe.sos}% of brand searches on ${svMe.sov}% of the voice; ${svTop.short} has ${svTop.sov}% of the voice on ${svTop.sos}%.`,
+          `You hold ${svMe.sos}% of brand searches on ${svMe.sov}% of the voice; ${svTop.short} has ${svTop.sov}% of the voice on ${svTop.sos}% of brand searches.`,
           `${firstSentence(parts.board.marketShare.sovBasis)} Counts, not spend.`,
         )
       : null,
@@ -712,7 +800,9 @@ function inflDraft(parts: ScreensInputs): ScreenDraft | null {
     me && top
       ? kpiPair("infl.plays", "Plays on tagged posts", { n: me.playsN, s: me.plays }, { n: top.playsN, s: top.plays, name: top.short }, { note: sample.charAt(0).toUpperCase() + sample.slice(1) })
       : null,
-    me && paidTop ? kpiPair("infl.paid", "Tagged posts disclosed as paid", { n: me.paid, s: String(me.paid) }, { n: paidTop.paid, s: String(paidTop.paid), name: paidTop.short }) : null,
+    me && paidTop
+      ? withBasis(kpiPair("infl.paid", "Tagged posts disclosed as paid", { n: me.paid, s: String(me.paid) }, { n: paidTop.paid, s: String(paidTop.paid), name: paidTop.short }), paidTop.paid, "post")
+      : null,
     kpiSolo("infl.shared", "Creators shared with a rival", String(mineShared.length), { note: "Creators who tag you and a rival", youN: mineShared.length }),
   ];
   const evidence = [
@@ -760,7 +850,7 @@ function seoDraft(parts: ScreensInputs): ScreenDraft | null {
   const branded = channel(parts, "branded");
   const organic = channel(parts, "organic");
   if (sos.empty && !branded && !organic && parts.kw.empty) return null;
-  const kSos = kpiFromShare(sos, "seo.sos", "Share of search", { gloss: "Your share of Google searches for the 5 tracked brands' names" });
+  const kSos = kpiFromShare(sos, "seo.sos", "Share of search", { gloss: `Your share of Google searches for the ${sos.cells.length} tracked brands' names, in an average month` });
   const tr = parts.board.marketShare.sosTrend;
   const slipped = tr.peak != null && tr.latest != null && tr.latest < tr.peak && tr.peakMonth;
   const monthName = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1] ?? ym;
@@ -768,9 +858,13 @@ function seoDraft(parts: ScreensInputs): ScreenDraft | null {
   if (kSos && kSos.themName) {
     const trend = [
       tr.clientChange != null && tr.clientChange > 0 ? `you gained ${tr.clientChangeLabel.replace(/^\+/, "")} in a year` : tr.clientChange != null && tr.clientChange < 0 ? `you lost ${tr.clientChangeLabel.replace(/^[−-]/, "")} in a year` : "",
-      slipped ? `slipped from ${tr.peak}% to ${tr.latest}% since ${monthName(tr.peakMonth!)}` : "",
+      // Named months, so the latest month's share never reads as a second, different headline number.
+      slipped ? `slipped from ${tr.peak}% in ${monthName(tr.peakMonth!)} to ${tr.latest}% in ${monthName(tr.months[tr.months.length - 1] ?? "")}` : "",
     ].filter(Boolean);
-    const lead = kSos.state === "lead" ? `You lead share of search at ${kSos.you} vs ${possessive(kSos.themName)} ${kSos.them}` : `${kSos.themName} leads share of search at ${kSos.them} vs your ${kSos.you}`;
+    const lead =
+      kSos.state === "lead"
+        ? `You lead share of search at ${kSos.you} vs ${possessive(kSos.themName)} ${kSos.them} in an average month`
+        : `${kSos.themName} leads share of search at ${kSos.them} vs your ${kSos.you} in an average month`;
     answer = `${lead}${trend.length ? `; ${trend.join(" but ")}` : ""}.`;
   }
   const dc = parts.board.demandCapture;
@@ -814,7 +908,7 @@ function seoDraft(parts: ScreensInputs): ScreenDraft | null {
       ? ev(
           "seo.trend",
           slipped
-            ? `Your share of search ${tr.clientChange != null && tr.clientChange >= 0 ? `rose ${tr.clientChangeLabel.replace(/^\+/, "")}` : `fell ${tr.clientChangeLabel.replace(/^[−-]/, "")}`} in a year, then slipped from ${tr.peak}% to ${tr.latest}% since ${monthName(tr.peakMonth!)}.`
+            ? `Your share of search ${tr.clientChange != null && tr.clientChange >= 0 ? `rose ${tr.clientChangeLabel.replace(/^\+/, "")}` : `fell ${tr.clientChangeLabel.replace(/^[−-]/, "")}`} in a year, then slipped from ${tr.peak}% in ${monthName(tr.peakMonth!)} to ${tr.latest}% in ${monthName(tr.months[tr.months.length - 1] ?? "")}.`
             : `Your share of search changed ${tr.clientChangeLabel} in a year.`,
           parts.kw.source,
         )
@@ -894,15 +988,22 @@ function aiDraft(parts: ScreensInputs): ScreenDraft | null {
           : `AI names you in ${kAns.you} answers.`;
   }
   const kpis: (KpiView | null)[] = [
-    kAns ? { ...kAns, gloss: "Answers that name you, out of every answer we captured" } : null,
+    kAns ? withBasis({ ...kAns, gloss: "Answers that name you, out of every answer we captured" }, n || (kAns.themN ?? 0), "answer") : null,
     kpiFromShare(parts.board.marketShare.shareOfAI, "ai.share", "Share of AI mentions", { gloss: "Your share of the brand mentions in AI answers" }),
     weak
-      ? kpiPair(
-          "ai.weakest",
-          `${weak.name} answers naming you`,
-          { n: weak.hits, s: `${weak.hits} of ${weak.of}` },
-          deepTop ? { n: deepTop.n, s: String(deepTop.n), name: shortOf(deepTop.brandId) } : null,
-          { gloss: "Your weakest engine, against the brand it names most" },
+      ? withBasis(
+          kpiPair(
+            "ai.weakest",
+            `${weak.name} answers naming you`,
+            { n: weak.hits, s: `${weak.hits} of ${weak.of}` },
+            deepTop ? { n: deepTop.n, s: String(deepTop.n), name: shortOf(deepTop.brandId) } : null,
+            {
+              gloss: "Your weakest engine, against the brand it names most",
+              also: deep && deepTop ? deep.board.filter((b) => b.brandId !== clientId && b !== deepTop && b.n === deepTop.n).map((b) => shortOf(b.brandId)) : [],
+            },
+          ),
+          weak.of,
+          "answer",
         )
       : null,
     kpiSolo("ai.lost", "Questions AI answers without you", String(parts.lost.length), { state: parts.lost.length > 0 ? "behind" : "lead", gloss: "Shopper questions where at least one engine leaves you out", youN: parts.lost.length, higherIsBetter: false }),
@@ -978,27 +1079,52 @@ function aiDraft(parts: ScreensInputs): ScreenDraft | null {
   };
 }
 
+/** A tile read from a head-to-head front takes the front's verdict, so the tile and the table say the same thing. */
+function withVerdict(k: KpiView, verdict: "ahead" | "behind" | "level" | "na"): KpiView {
+  if (verdict === "na" || !k.themName) return k;
+  return { ...k, state: verdict === "ahead" ? "lead" : verdict === "behind" ? "behind" : "close" };
+}
+
 function webDraft(parts: ScreensInputs): ScreenDraft | null {
   const site = parts.site;
   const speed = channel(parts, "speed");
   if (site.empty && !speed) return null;
   const schemaFix = site.empty ? undefined : site.fixes.find((f) => f.area === "schema" && f.proof);
-  const meChecks = site.empty ? undefined : site.checks.rows.find((r) => r.me);
-  const bestChecks = site.empty ? undefined : site.checks.rows.filter((r) => !r.me && r.of > 0).sort((a, b) => b.pass - a.pass)[0];
+  // The technical tile is the head-to-head's Technical SEO front (same score, same leader as the table below),
+  // so the tile and the "fronts" line never disagree on who leads or how close you are.
+  const tech = site.empty ? undefined : site.h2h.find((h) => h.k === "tech" && h.verdict !== "na");
+  const techMe = tech?.clientScore ?? null;
+  const techRivals = tech ? tech.rows.filter((r) => !r.me && r.score != null).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)) : [];
+  const techBest = techRivals[0];
+  // Rivals level with the schema leader (the head-to-head's schema scores), so a shared lead is never one rival's.
+  const schemaFront = site.empty ? undefined : site.h2h.find((h) => h.k === "schema");
+  const schemaTop = schemaFix?.proof ? numOf(schemaFix.proof.them) : null;
+  const schemaAlso =
+    schemaFront && schemaTop != null ? schemaFront.rows.filter((r) => !r.me && r.score === schemaTop && r.short !== schemaFix?.proof?.leader).map((r) => r.short) : [];
   const behind = site.empty ? [] : site.h2h.filter((h) => h.verdict === "behind");
   const level = site.empty ? [] : site.h2h.filter((h) => h.verdict === "level");
   const fronts = site.empty ? 0 : site.h2h.filter((h) => h.verdict !== "na").length;
+  // The speed front averages every test; the tile is the mobile home page alone. The tile says so, with the
+  // front's numbers, so the two speed numbers on this screen read as two measures, not a contradiction.
+  const speedFront = site.empty ? undefined : site.h2h.find((h) => h.k === "speed" && h.clientScore != null);
+  const speedFrontBest = speedFront?.rows.filter((r) => !r.me && r.score != null).sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0];
+  const speedNote = speedFront && speedFrontBest ? `Home page on mobile only; all tests averaged: ${speedFront.clientScore} vs ${possessive(speedFrontBest.short)} ${speedFrontBest.score}` : undefined;
   const kSpeed = speed
-    ? kpiFromChannel(speed, "web.speed", "Mobile speed score, home page", { fmt: (l) => head(l), gloss: "Google's lab test of the mobile home page alone, out of 100" })
+    ? kpiFromChannel(speed, "web.speed", "Mobile speed score, home page", { fmt: (l) => head(l), gloss: "Google's lab test of the mobile home page alone, out of 100", ...(speedNote ? { note: speedNote } : {}) })
     : null;
   const speedBit = kSpeed && kSpeed.themName ? `${kSpeed.you} vs ${possessive(kSpeed.themName)} ${kSpeed.them} on mobile` : "";
   // The level front's own scores (the same numbers as the head-to-head table), so
   // the answer never mixes the front score with the mobile Lighthouse score.
   const levelBest = level.length === 1 ? level[0].rows.filter((r) => !r.me && r.score != null).sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0] : undefined;
   const levelBit =
-    levelBest && level[0].clientScore != null ? ` (${level[0].clientScore} vs ${possessive(levelBest.short)} ${levelBest.score}${level[0].measures ? `, ${level[0].measures}` : ""})` : "";
+    levelBest && level[0].clientScore != null ? ` (${level[0].clientScore} vs ${possessive(levelBest.short)} ${levelBest.score}${level[0].measures ? ", all tests averaged" : ""})` : "";
+  // The primary measure's leader first, by name, so the Consider card on Overview and this line agree.
+  const schemaLead =
+    schemaFix?.proof && schemaFix.proof.leader && (numOf(schemaFix.proof.them) ?? 0) > (numOf(schemaFix.proof.us) ?? 0)
+      ? `${joinAnd([schemaFix.proof.leader, ...schemaAlso])} ${schemaAlso.length ? "lead" : "leads"} schema score (${schemaFix.proof.them} vs your ${schemaFix.proof.us}); `
+      : "";
   const answer = fronts
-    ? `Your website trails the best rival on ${behind.length} of ${fronts} fronts${level.length ? ` and is close only on ${joinAnd(level.map((h) => h.label.toLowerCase()))}${levelBit}` : ""}.`
+    ? `${schemaLead}${schemaLead ? "your site trails on" : "Your website trails rivals on"} ${behind.length} of ${fronts} fronts${level.length ? `${schemaLead ? "," : " and is"} close only on ${joinAnd(level.map((h) => h.label.toLowerCase()))}${levelBit}` : ""}.`
     : speed
       ? `${kSpeed?.themName ?? "The leader"} is fastest on mobile${speedBit ? `: ${speedBit}` : ""}.`
       : site.headline.title;
@@ -1009,16 +1135,23 @@ function webDraft(parts: ScreensInputs): ScreenDraft | null {
           "Schema score, like for like",
           { n: numOf(schemaFix.proof.us), s: schemaFix.proof.us },
           { n: numOf(schemaFix.proof.them), s: schemaFix.proof.them, name: schemaFix.proof.leader },
-          { gloss: "Code that tells Google and AI what a page sells: ratings, prices, FAQs" },
+          { gloss: "Code that tells Google and AI what a page sells: ratings, prices, FAQs", also: schemaAlso },
         )
       : null,
     kSpeed,
-    meChecks
-      ? kpiPair(
-          "web.checks",
-          "Technical checks passed",
-          { n: meChecks.pass, s: `${meChecks.pass} of ${meChecks.of}` },
-          bestChecks ? { n: bestChecks.pass, s: `${bestChecks.pass} of ${bestChecks.of}`, name: bestChecks.short } : null,
+    tech && techMe != null
+      ? withVerdict(
+          kpiPair(
+            "web.checks",
+            "Technical SEO score",
+            { n: techMe, s: String(techMe) },
+            techBest ? { n: techBest.score, s: String(techBest.score), name: techBest.short } : null,
+            {
+              gloss: "Technical page checks, like for like, out of 100: the Technical SEO front in the head-to-head",
+              also: techRivals.filter((r) => r !== techBest && r.score === techBest?.score).map((r) => r.short),
+            },
+          ),
+          tech.verdict,
         )
       : null,
     fronts ? kpiSolo("web.fronts", "Fronts behind rivals", `${behind.length} of ${fronts}`, { state: behind.length * 2 > fronts ? "behind" : behind.length ? "close" : "lead", youN: behind.length, higherIsBetter: false }) : null,
@@ -1035,7 +1168,9 @@ function webDraft(parts: ScreensInputs): ScreenDraft | null {
         )
       : null,
     fronts ? ev("web.h2h", `You trail the best rival on ${behind.length} of ${fronts} fronts${level.length ? ` and are close on ${joinAnd(level.map((h) => h.label.toLowerCase()))}` : ""}.`, site.source) : null,
-    schemaFix?.proof ? ev("web.schema", `${schemaFix.proof.leader} scores ${schemaFix.proof.them} on schema like for like; you score ${schemaFix.proof.us}.`, site.source) : null,
+    schemaFix?.proof
+      ? ev("web.schema", `${joinAnd([schemaFix.proof.leader, ...schemaAlso])} ${schemaAlso.length ? "score" : "scores"} ${schemaFix.proof.them} on schema like for like; you score ${schemaFix.proof.us}.`, site.source)
+      : null,
   ];
   return {
     answer,
@@ -1136,6 +1271,8 @@ function shelfDraft(parts: ScreensInputs): ScreenDraft | null {
   const proofNext = proof.find((p) => !p.me);
   const weakQuery = s.byQuery.find((q) => q.clientShare === 0);
   const stockMe = s.stock.filter((x) => x.me);
+  // Rivals with as few listings out of stock as the best rival: the best is shared, not one rival's.
+  const stockAlso = fewestOut ? rivals.filter((b) => b !== fewestOut && b.outOfStock === fewestOut.outOfStock).map((b) => b.short) : [];
   const bits = [
     kShare ? `You hold ${kShare.you} of the shelf${me ? `, #${me.rank} of ${s.brands.length} tracked` : ""}` : "",
     stockMe.length ? `${stockMe.length} ranked listings were out of stock` : "",
@@ -1145,7 +1282,7 @@ function shelfDraft(parts: ScreensInputs): ScreenDraft | null {
   const kpis: (KpiView | null)[] = [
     kShare,
     me && fewestOut
-      ? kpiPair("shelf.stock", "Ranked listings out of stock", { n: me.outOfStock, s: String(me.outOfStock) }, { n: fewestOut.outOfStock, s: String(fewestOut.outOfStock), name: fewestOut.short }, { higherIsBetter: false })
+      ? kpiPair("shelf.stock", "Ranked listings out of stock", { n: me.outOfStock, s: String(me.outOfStock) }, { n: fewestOut.outOfStock, s: String(fewestOut.outOfStock), name: fewestOut.short }, { higherIsBetter: false, also: stockAlso })
       : null,
     slotsAll
       ? kpiPair(
@@ -1208,7 +1345,7 @@ function shelfDraft(parts: ScreensInputs): ScreenDraft | null {
     // The restock action compares you with the same rival as the stock KPI tile, so the screen shows one benchmark.
     refine: (a) =>
       a.evidenceId === "shelf.stock" && me && fewestOut && a.proof.you === String(me.outOfStock)
-        ? { ...a, proof: { ...a.proof, them: String(fewestOut.outOfStock), themName: fewestOut.short } }
+        ? { ...a, proof: { ...a.proof, them: String(fewestOut.outOfStock), themName: stockAlso.length ? `${stockAlso.length + 1} of ${rivals.length} rivals` : fewestOut.short } }
         : a,
   };
 }
@@ -1425,12 +1562,12 @@ const LEAK_VERB: Record<StageKey, string> = {
   buy: "lose them at the shelf",
 };
 
-/** Short phrase for a leading KPI in the Overview answer ("#1 in AI answers"). */
+/** The measure a leading KPI names in the Overview answer ("you lead AI answers (15 of 24)"). */
 const LEAD_PHRASE: Record<string, string> = {
-  "ai.answers": "in AI answers",
-  "ai.share": "share of AI mentions",
+  "ai.answers": "AI answers",
+  "ai.share": "AI mentions",
   "seo.sos": "share of search",
-  "seo.top3": "on Google's top 3",
+  "seo.top3": "Google's top 3",
   "shelf.share": "share of shelf",
 };
 
@@ -1440,6 +1577,117 @@ const UNIT_PHRASE: Record<string, string> = {
   "seo.sos": "of search",
   "shelf.share": "of the shelf",
 };
+
+/** The measure a KPI stands for, as a noun after "leads": "Whole Truth leads posts this week". By KPI id; default the label. */
+const MEASURE_NOUN: Record<string, string> = {
+  "content.posts": "posts this week",
+  "content.eng": "engagement",
+  "content.share": "engagement",
+  "ads.sov": "share of voice",
+  "ads.meta": "Meta ads",
+  "ads.google-live": "live Google ads",
+  "ads.always-on": "always-on Google ads",
+  "infl.plays": "creator plays",
+  "infl.paid": "paid creator posts",
+  "seo.sos": "share of search",
+  "seo.branded": "brand searches",
+  "seo.reach": "category searches reached",
+  "seo.top3": "Google top-3 spots",
+  "ai.answers": "AI answers",
+  "ai.share": "AI mentions",
+  "web.schema": "schema score",
+  "web.speed": "mobile speed",
+  "web.checks": "technical SEO score",
+  "comp.proof": "proof lines in ads",
+  "shelf.share": "share of shelf",
+  "shelf.stock": "listings in stock",
+  "shelf.top3": "top-3 shelf slots",
+  "shelf.ratings": "shelf ratings",
+};
+
+/** What a rival does better, by the family of measure it leads (role line on Overview). Keyed by KPI id. */
+const FAMILY_OF: Record<string, string> = {
+  "ads.sov": "voice",
+  "ads.meta": "meta",
+  "content.posts": "posting",
+  "content.format": "posting",
+  "content.eng": "engagement",
+  "content.share": "engagement",
+  "ads.google-live": "google",
+  "ads.always-on": "google",
+  "infl.plays": "creators",
+  "infl.paid": "paid",
+  "seo.sos": "demand",
+  "seo.branded": "demand",
+  "seo.reach": "organic",
+  "seo.top3": "organic",
+  "ai.answers": "ai",
+  "ai.share": "ai",
+  "ai.weakest": "ai",
+  "web.schema": "schema",
+  "web.speed": "speed",
+  "web.checks": "tech",
+  "comp.proof": "proof",
+  "shelf.share": "shelf",
+  "shelf.top3": "shelf",
+  "shelf.stock": "stock",
+  "shelf.ratings": "ratings",
+};
+
+const ROLE_PHRASE: Record<string, string> = {
+  voice: "out-shouts you",
+  meta: "runs more Meta ads",
+  posting: "out-posts you",
+  engagement: "earns more engagement",
+  google: "keeps more Google ads live",
+  creators: "reaches more people through creators",
+  paid: "runs more paid creator posts",
+  demand: "draws more brand searches",
+  organic: "ranks higher on Google",
+  ai: "is named more by AI",
+  schema: "has richer product code for Google and AI",
+  tech: "scores higher on technical SEO",
+  speed: "loads faster on mobile",
+  proof: "proves its claims more",
+  shelf: "holds more top shelf slots",
+  stock: "keeps its listings in stock",
+  ratings: "has more shelf ratings",
+};
+
+/** How a rival's headline win reads in the Overview answer, with its numbers. Keyed by KPI id; default "leads <measure>". */
+const ANSWER_WIN: Record<string, (them: string, you: string) => string> = {
+  "ads.sov": (t, y) => `out-shouts you (${t} of the voice vs your ${y})`,
+  "seo.sos": (t, y) => `out-pulls you on demand (${t} of brand searches vs your ${y})`,
+  "comp.proof": (t, y) => `out-proves you (proof lines in ${t} of its Google ads vs your ${y})`,
+  "shelf.share": (t, y) => `holds more of the shelf (${t} vs your ${y})`,
+};
+
+const measureOfKpi = (k: Pick<KpiView, "id" | "label">) => MEASURE_NOUN[k.id] ?? lowerFirst(k.label);
+
+/** The rival a KPI names is ahead of you on it: a leader or best rival, not "next best" or "level with". */
+function rivalAhead(k: KpiView | undefined): k is KpiView & { themName: string; them: string } {
+  return !!k && !!k.themName && k.them != null && (k.themLabel === "Leader" || k.themLabel === "Best rival") && k.state !== "lead" && k.state !== "none";
+}
+
+/** Who leads a screen's primary KPI, in words: "Whole Truth leads posts this week". */
+function leadOf(screen: ScreenId, k: KpiView): StageLead {
+  const measure = measureOfKpi(k);
+  const small = !!k.smallSample;
+  const tail = small && k.themBasis ? ` (${plural(k.themBasis.n, k.themBasis.unit)}, small sample)` : "";
+  if (rivalAhead(k)) {
+    // A lead shared by several rivals names them all ("Whole Truth and True Elements lead schema score").
+    const names = [k.themName, ...(k.themAlso ?? [])];
+    const who = `${joinAnd(names)} ${names.length > 1 ? "lead" : "leads"}`;
+    return { screen, kpiId: k.id, measure, leader: k.themName, state: k.state, line: `${who} ${measure}, ${k.them} vs your ${k.you}${tail}`, ...(small ? { smallSample: true } : {}) };
+  }
+  const line =
+    k.state === "none" || !k.themName || k.them == null
+      ? `${k.label}: rivals not measured`
+      : isTied(k)
+        ? `Level with ${k.themName} on ${measure}, ${k.you} each`
+        : `You lead ${measure}, ${k.you} vs ${possessive(k.themName)} ${k.them}`;
+  return { screen, kpiId: k.id, measure, leader: null, state: k.state, line };
+}
 
 function buildSystem(parts: ScreensInputs, screens: Dashboard["screens"], top: ActionView[]): SystemView {
   const stages: StageView[] = STAGES.map((st) => {
@@ -1454,8 +1702,13 @@ function buildSystem(parts: ScreensInputs, screens: Dashboard["screens"], top: A
     const inOrder = st.screens.map((k) => prim.find((x) => x.k === k)).filter((x): x is { k: ScreenId; kpi: KpiView } => !!x);
     const behind = inOrder.filter((x) => x.kpi.state === "behind").map((x) => SCREEN_TITLES[x.k]);
     const ahead = inOrder.filter((x) => kpiScore(x.kpi) === 1).map((x) => SCREEN_TITLES[x.k]);
-    // The links under the line name the screens, so the line names them only when they differ.
+    // The links under the line name the screens and who leads each, so the line says whether one rival or
+    // several are ahead, never a bare "the leader".
     const every = (n: number) => (n === 2 ? "both screens" : `all ${n} screens`);
+    const leads = st.screens.filter((k) => !!screens[k] && !screens[k]!.empty && screens[k]!.kpis[0]).map((k) => leadOf(k, screens[k]!.kpis[0]));
+    const leaders = [...new Set(leads.map((l) => l.leader).filter((x): x is string => !!x))];
+    const byWhom = leaders.length === 1 ? ` ${leaders[0]}` : "";
+    const split = leaders.length > 1 ? (leaders.length === leads.length ? "; a different rival leads each" : `; ${leaders.length} rivals lead them`) : "";
     const line = blocker
       ? `${score > 0 ? "Ahead, but" : "Also"} ${blocker}`
       : state === "none"
@@ -1464,14 +1717,18 @@ function buildSystem(parts: ScreensInputs, screens: Dashboard["screens"], top: A
           ? `Ahead on ${joinAnd(ahead)}, behind on ${joinAnd(behind)}`
           : behind.length
             ? behind.length === inOrder.length && inOrder.length > 1
-              ? `Behind the leader on ${every(inOrder.length)} in this stage`
-              : `Behind on ${joinAnd(behind)}`
+              ? `Behind${byWhom} on ${every(inOrder.length)}${split}`
+              : `Behind${byWhom} on ${joinAnd(behind)}`
             : ahead.length
               ? ahead.length === inOrder.length && inOrder.length > 1
                 ? `Ahead on ${every(inOrder.length)} in this stage`
                 : `Ahead on ${joinAnd(ahead)}`
-              : "Close to the leader";
-    return { key: st.key, label: st.label, question: st.question, screens: st.screens.filter((k) => !!screens[k]), kpi: worst?.kpi ?? EMPTY_KPI, score, state, blocker, leak: false, line };
+              : leaders.length === 1
+                ? `Close to ${leaders[0]}`
+                : "Close on every screen";
+    // Ahead on one screen and behind on another nets to 0: say "Mixed", never "Close" beside a measure you trail.
+    const mixed = !blocker && behind.length > 0 && ahead.length > 0;
+    return { key: st.key, label: st.label, question: st.question, screens: st.screens.filter((k) => !!screens[k]), kpi: worst?.kpi ?? EMPTY_KPI, score, state, blocker, leak: false, ...(mixed ? { mixed: true } : {}), line, leads };
   });
 
   const red = stages.filter((s) => s.state === "behind").sort((a, b) => a.score - b.score || ratioOf(a.kpi) - ratioOf(b.kpi));
@@ -1483,17 +1740,32 @@ function buildSystem(parts: ScreensInputs, screens: Dashboard["screens"], top: A
     .flatMap((s) => s.screens.map((k) => screens[k]?.kpis[0]))
     .filter((k): k is KpiView => !!k && k.state === "lead" && !!LEAD_PHRASE[k.id])
     .slice(0, 2)
-    .map((k) => `#1 ${LEAD_PHRASE[k.id]}`);
+    // The measure and your number, as on the journey card ("AI answers (15 of 24)"); no bare "#1" whose base differs.
+    .map((k) => `${LEAD_PHRASE[k.id]} (${k.you})`);
   const leakNum = (k: KpiView) =>
     k.themName && k.them ? `${k.you}${UNIT_PHRASE[k.id] ? ` ${UNIT_PHRASE[k.id]}` : ` on ${lowerFirst(k.label)}`} vs ${possessive(k.themName)} ${k.them}` : `${k.label}: ${k.you}`;
   const trailing = stages.filter((s) => s.state === "behind").length;
-  const answer = leak
-    ? lead.length
-      ? `You win shoppers who are already looking (${lead.join(", ")}) but ${LEAK_VERB[leak.key]}: ${leakNum(leak.kpi)}.`
-      : `You trail on ${trailing} of ${stages.length} stages; the biggest leak is ${leak.label.toLowerCase()}: ${leakNum(leak.kpi)}.`
-    : stages.some((s) => s.state !== "none")
-      ? `You hold level or lead on every stage measured${lead.length ? ` (${lead.join(", ")})` : ""}.`
-      : "";
+  const { rivals, untracked } = whoBeatsYou(parts, screens, stages);
+  // The two rivals that lead the most stage measures (then the most measures), each with its headline win:
+  // the stage measure it leads, else its first win that does not rest on a small sample.
+  const headline = (r: RivalView) => r.wins.find((w) => w.stageKpi) ?? r.wins.find((w) => !w.smallSample);
+  const main = rivals.filter((r) => !!headline(r)).slice(0, 2);
+  const winText = (r: RivalView) => {
+    const w = headline(r)!;
+    const f = ANSWER_WIN[w.kpiId];
+    return `${r.short} ${f ? f(w.them, w.you) : `leads ${MEASURE_NOUN[w.kpiId] ?? lowerFirst(w.measure)} (${w.them} vs your ${w.you})`}`;
+  };
+  const youWin = lead.length ? `you lead ${joinAnd(lead)}` : leak ? `your biggest leak is ${leak.label}` : "";
+  const answer = main.length
+    ? `${joinAnd(main.map(winText))}${youWin ? `; ${youWin}` : ""}.`
+    : leak
+      ? lead.length
+        ? `You win shoppers who are already looking (you lead ${joinAnd(lead)}) but ${LEAK_VERB[leak.key]}: ${leakNum(leak.kpi)}.`
+        : `You trail on ${trailing} of ${stages.length} stages; the biggest leak is ${leak.label.toLowerCase()}: ${leakNum(leak.kpi)}.`
+      : stages.some((s) => s.state !== "none")
+        ? `You hold level or lead on every stage measured${lead.length ? `, and lead ${joinAnd(lead)}` : ""}.`
+        : "";
+  reconcile(screens, stages);
   const leakBehind = leak ? leak.screens.filter((k) => screens[k]?.kpis[0]?.state === "behind").map((k) => SCREEN_TITLES[k]) : [];
   const leakLine = leak
     ? `Biggest leak: ${leak.label}. ${leak.kpi.themName && leak.kpi.them ? `${leak.kpi.themName} leads ${lowerFirst(leak.kpi.label)}, ${leak.kpi.them} to your ${leak.kpi.you}` : leak.line}${leakBehind.length ? `; you are behind on ${joinAnd(leakBehind)}` : ""}.`
@@ -1519,6 +1791,106 @@ function buildSystem(parts: ScreensInputs, screens: Dashboard["screens"], top: A
     leakLine,
     top,
     scoreboard,
+    rivals,
+    untracked,
     source: parts.board.source,
   };
+}
+
+/**
+ * Who beats you where: every measure on every screen where a rival is ahead of you, grouped by rival. Tracked
+ * rivals (the roster) come first, most stage measures led, then most measures; brands outside the roster that
+ * lead a measure (shelf top slots) are listed apart, marked not tracked. Built from the KPIs alone.
+ */
+function whoBeatsYou(parts: ScreensInputs, screens: Dashboard["screens"], stages: StageView[]): { rivals: RivalView[]; untracked: RivalView[] } {
+  const roster = parts.client.roster ?? [];
+  const find = (name: string) => roster.find((r) => !r.isClient && (r.short === name || r.name === name));
+  const clientNames = new Set(roster.filter((r) => r.isClient).flatMap((r) => [r.short, r.name]));
+  clientNames.add(parts.client.name);
+  const stageKpi = new Map(stages.map((s) => [s.key, s.kpi.id]));
+  const by = new Map<string, RivalView>();
+  const add = (name: string, w: RivalWin) => {
+    if (clientNames.has(name)) return;
+    const r = find(name);
+    const key = r?.id ?? `untracked:${name}`;
+    const v = by.get(key) ?? { brandId: r?.id ?? null, short: r?.short ?? name, logo: r?.logo ?? null, tracked: !!r, role: "", wins: [] };
+    if (!v.wins.some((x) => x.kpiId === w.kpiId)) v.wins.push(w);
+    by.set(key, v);
+  };
+  for (const st of STAGES) {
+    for (const scr of st.screens) {
+      const v = screens[scr];
+      if (!v || v.empty) continue;
+      for (const k of v.kpis) {
+        if (!rivalAhead(k)) continue;
+        // A lead shared by several rivals is a win for each of them, so no one rival is credited alone.
+        const win: RivalWin = {
+          kpiId: k.id,
+          measure: k.label,
+          screen: scr,
+          stage: st.key,
+          you: k.you,
+          them: k.them,
+          stageKpi: stageKpi.get(st.key) === k.id,
+          ...(k.smallSample ? { smallSample: true } : {}),
+          ...(k.note ? { note: k.note } : {}),
+        };
+        const names = [k.themName, ...(k.themAlso ?? [])];
+        for (const name of names) add(name, names.length > 1 ? { ...win, sharedWith: names.filter((x) => x !== name) } : win);
+      }
+    }
+  }
+  // Shelf searches owned by a brand outside the roster: the slots it holds in that search's top 3.
+  if (!parts.shelf.empty) {
+    for (const r of parts.shelf.first3) {
+      if (!r.owner || find(r.owner) || clientNames.has(r.owner)) continue;
+      const n = r.cells.reduce((a, c) => a + c.slots.filter((x) => !x.me && x.name === r.owner).length, 0);
+      if (n <= r.clientSlots) continue;
+      add(r.owner, { kpiId: `shelf.top3:${slug(r.query)}`, measure: `Top-3 slots, ${r.query}`, screen: "shelf", stage: STAGE_OF.shelf, you: `${r.clientSlots} of ${r.slots}`, them: `${n} of ${r.slots}`, stageKpi: false });
+    }
+  }
+  // Stage measures first, then wins the rival holds alone (small samples after the rest), then leads it shares.
+  const winOrder = (a: RivalWin, b: RivalWin) =>
+    Number(b.stageKpi) - Number(a.stageKpi) || Number(!!a.sharedWith) - Number(!!b.sharedWith) || Number(!!a.smallSample) - Number(!!b.smallSample);
+  const role = (v: RivalView) => {
+    // The role comes from what the rival wins alone; a lead it shares describes no one rival,
+    // and a small-sample lead (one post) is too thin to name the rival by.
+    const own = v.wins.filter((w) => !w.sharedWith?.length);
+    const solid = own.filter((w) => !w.smallSample);
+    const order = [...(solid.length ? solid : own.length ? own : v.wins)].sort(winOrder);
+    const fams = [...new Set(order.map((w) => FAMILY_OF[w.kpiId.split(":")[0]] ?? ""))];
+    const phrases = fams.slice(0, 3).map((f) => ROLE_PHRASE[f] ?? "").filter(Boolean);
+    const extra = order.filter((w) => !FAMILY_OF[w.kpiId.split(":")[0]]).map((w) => `leads ${lowerFirst(w.measure)}`);
+    const all = [...phrases, ...extra].slice(0, 3);
+    const t = joinAnd(all);
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
+  };
+  // Wins in display order: the stage measures, then the rest in journey order, small samples last.
+  const all = [...by.values()]
+    .map((v) => ({ ...v, wins: [...v.wins].sort(winOrder) }))
+    .map((v) => ({ ...v, role: role(v) }));
+  const stagesLed = (v: RivalView) => v.wins.filter((w) => w.stageKpi).length;
+  const firstAt = (v: RivalView) => Math.min(...v.wins.map((w) => STAGES.findIndex((s) => s.key === w.stage)));
+  const rank = (a: RivalView, b: RivalView) => stagesLed(b) - stagesLed(a) || b.wins.length - a.wins.length || firstAt(a) - firstAt(b);
+  return { rivals: all.filter((v) => v.tracked).sort(rank), untracked: all.filter((v) => !v.tracked).sort(rank) };
+}
+
+/**
+ * Where a screen's top rival is not the rival its stage card names on Overview, the screen's answer says so in
+ * one clause, so the two never read as a contradiction. Only when the line stays within 32 words.
+ */
+function reconcile(screens: Dashboard["screens"], stages: StageView[]) {
+  for (const st of stages) {
+    const sk = st.kpi;
+    if (!rivalAhead(sk)) continue;
+    for (const scr of st.screens) {
+      const v = screens[scr];
+      const k = v?.kpis[0];
+      if (!v || v.empty || !k || k.id === sk.id || !k.themName || v.answer.includes(sk.themName)) continue;
+      if (k.themName === sk.themName) continue;
+      const clause = `${sk.themName} leads ${st.label} overall on ${measureOfKpi(sk)}.`;
+      const next = `${v.answer} ${clause}`;
+      if (next.split(/\s+/).length <= 32) v.answer = next;
+    }
+  }
 }

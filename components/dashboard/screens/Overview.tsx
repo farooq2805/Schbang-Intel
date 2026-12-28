@@ -1,20 +1,23 @@
 "use client";
 
 /**
- * Overview: the system on one page, in four blocks. (1) The answer: where the
- * client wins and loses the shopper, with the key number vs the leader. (2)
- * The journey map: Discover, Search, Consider, Buy, each with its weakest
- * measure and state, the biggest leak marked. (3) What to do first: 3 actions,
- * one per stage, each the first action on its home screen. (4) The channel
- * scoreboard, grouped by stage. Reads d.system only; the detail lives on the
- * stage screens. docs/redesign/system-spec.md section 4.
+ * Overview: the system on one page. (1) The answer: which rivals win what, with
+ * numbers, and where the client wins. (2) The journey map: Discover, Search,
+ * Consider, Buy, each with its weakest measure and state, who leads each
+ * screen, the biggest leak marked. (2b) Who beats you where: one row per
+ * rival and the measures it leads. (3) What to do first: 3 actions,
+ * one per stage, each the first action on its home screen. The journey map's
+ * per-screen lines (leader, measure, numbers) replace the screen-by-screen
+ * table, which only repeated them (d.system.scoreboard stays in the view
+ * model). Reads d.system only; the detail lives on the stage screens.
+ * docs/redesign/system-spec.md section 4.
  */
 import { SCREEN_TITLES, type Comp, type Dashboard, type Item, type StatTile as StatTileView } from "@/lib/model/dashboard";
 import type { ScreenProps } from "../types";
 import { JourneyMap } from "../kit/JourneyMap";
 import { ScreenFrame } from "../kit/ScreenFrame";
 import { WhatToDo } from "../kit/ActionCard";
-import { CompactScoreboard } from "../overview/Scoreboard";
+import { RivalsSection } from "../overview/Rivals";
 
 /** The audited brand's name: d.client.name, else the first brand. */
 export function clientBrand(d: Pick<Dashboard, "brands" | "comp"> & { client?: { name?: string } }): string {
@@ -88,6 +91,7 @@ export default function OverviewScreen({ d, go }: ScreenProps) {
   return (
     <ScreenFrame stage="all" title="Overview" answer={s.answer} source={s.source}>
       <JourneyMap stages={s.stages} leakLine={s.leakLine} clientShort={clientShort} go={(k) => go(k)} titles={SCREEN_TITLES} />
+      <RivalsSection rivals={s.rivals ?? []} untracked={s.untracked ?? []} go={(k) => go(k)} titles={SCREEN_TITLES} />
       <WhatToDo
         title="What to do first"
         actions={s.top}
@@ -95,7 +99,6 @@ export default function OverviewScreen({ d, go }: ScreenProps) {
         titles={SCREEN_TITLES}
         onOpen={(a) => go(a.screen, a.evidenceId ? { anchor: a.evidenceId } : undefined)}
       />
-      <CompactScoreboard rows={s.scoreboard} go={(k) => go(k)} titles={SCREEN_TITLES} />
     </ScreenFrame>
   );
 }

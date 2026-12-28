@@ -17,8 +17,9 @@ export interface JourneyMapProps {
 /**
  * The system map: the four stages of the shopper journey in order, each with
  * the shopper's question, the stage KPI (you vs the leader), its state, one
- * line and links to its screens. The biggest leak gets a red border and the
- * words "Biggest leak".
+ * line and links to its screens, each with who leads that screen's main measure,
+ * so a rival named on a screen is already named here. The biggest leak gets a
+ * red border and the words "Biggest leak".
  */
 export function JourneyMap({ stages, leakLine, clientShort, go, titles }: JourneyMapProps) {
   return (
@@ -28,13 +29,13 @@ export function JourneyMap({ stages, leakLine, clientShort, go, titles }: Journe
           <h2 id="si-journey" className="si-t-title">
             Where you win and lose the shopper
           </h2>
-          <span className="si-t-meta si-muted">Four stages, from first seeing a brand to buying it. Each stage shows its weakest measure.</span>
+          <span className="si-t-meta si-muted">Four stages, from first seeing a brand to buying it. Each card shows the main measure of its weakest screen, then who leads each screen.</span>
         </div>
       </div>
       <ol className="si-k-journey" aria-label="Shopper journey">
         {stages.map((s, i) => {
           const k = s.kpi;
-          const chip = s.blocker && s.score > 0 ? "Ahead, but blocked" : undefined;
+          const chip = s.blocker && s.score > 0 ? "Ahead, but blocked" : s.mixed ? "Mixed" : undefined;
           return (
             <li key={s.key} style={{ display: "flex" }}>
               <div className="si-k-card si-k-stage" data-leak={s.leak ? "true" : undefined} style={{ flex: "1 1 auto" }}>
@@ -72,13 +73,24 @@ export function JourneyMap({ stages, leakLine, clientShort, go, titles }: Journe
                   <StateChip state={s.state} label={chip} />
                 </span>
                 <span className="si-t-body">{s.line}</span>
-                <span className="si-k-stage-links">
-                  {s.screens.map((sc) => (
-                    <button key={sc} type="button" className="si-k-link" onClick={() => go(sc)}>
-                      {titles[sc]}
-                    </button>
-                  ))}
-                </span>
+                <ul className="si-k-stage-links" aria-label={`${s.label} screens and who leads each`}>
+                  {s.screens.map((sc) => {
+                    const lead = (s.leads ?? []).find((l) => l.screen === sc);
+                    return (
+                      <li key={sc}>
+                        <button type="button" className="si-k-link" onClick={() => go(sc)}>
+                          {titles[sc]}
+                        </button>
+                        {lead ? (
+                          <span className="si-k-stage-lead si-t-meta">
+                            {lead.leader ? <BrandMark brandId={lead.leader} size={14} /> : null}
+                            <span className={lead.leader ? undefined : "si-muted"}>{lead.line}</span>
+                          </span>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
                 {i < stages.length - 1 ? (
                   <span className="si-k-stage-arrow" aria-hidden="true">
                     <ArrowRight size={16} />
