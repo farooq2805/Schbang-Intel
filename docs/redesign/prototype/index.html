@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Schbang Intel redesign prototype</title>
+<meta name="claude:search" content="A clickable prototype of a competitive intelligence dashboard. Every screen splits findings into Working and Not working, compares the brand with a named rival, and opens the real ad, post or listing in a side panel. Light, product-style layout with green and red halves.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<aside id="side">
+  <div class="brand"><img src="img/mark.png" alt=""><b>schbang</b><span>Intel</span></div>
+  <button id="find" class="find" type="button"><svg><use href="#search"/></svg>Search<kbd>⌘K</kbd></button>
+  <nav id="nav" aria-label="Screens"></nav>
+  <div class="client"><img src="img/yogabar_logo.png" alt=""><div><b>Yoga Bar</b><small>22 to 28 Dec 2026</small></div></div>
+</aside>
+<main id="main" tabindex="-1"></main>
+<section id="panel" aria-label="Finding" hidden></section>
+<dialog id="pal" aria-label="Search findings"><input id="palq" type="search" placeholder="Search ads, creators, listings, rivals" aria-label="Search" autocomplete="off"><div id="palr"></div></dialog>
+<div id="toast" role="status"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<script src="data.js"></script><script src="app.js"></script>
+</body></html>
