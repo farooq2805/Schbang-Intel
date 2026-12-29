@@ -1,6 +1,6 @@
 # Schbang Intel: verdict on design concepts A, B and C
 
-I judged all 11 renders, cropped into readable chunks in /tmp/claude-0/s/958940456073/scratchpad/wf16/judge/, from three points of view:
+I judged all 11 renders, from three points of view:
 - the Yoga Bar CMO who opens this every morning;
 - a first-time junior marketer who has to understand it;
 - a senior product designer.
@@ -92,8 +92,8 @@ Shell.tsx keeps a light sidebar. C needs no new mental model like A's "everythin
 - **Label derived figures** (5×, 8×, 6.5×) as "about" or with a hover note that shows the two source numbers.
 
 ## PNGs that best show each concept's home
-- A: /tmp/claude-0/s/958940456073/scratchpad/wf16/concept-A/home-1440.png
-- B: /tmp/claude-0/s/958940456073/scratchpad/wf16/concept-B/home-1440.png
-- C: /tmp/claude-0/s/958940456073/scratchpad/wf16/concept-C/home-1440.png
+- A: docs/redesign/concepts/A-home.png
+- B: docs/redesign/concepts/B-home.png
+- C: docs/redesign/concepts/C-home.png
 
-The best drill-down render is /tmp/claude-0/s/958940456073/scratchpad/wf16/concept-C/ads-1440.png.
+The best drill-down render is docs/redesign/concepts/C-ads.png.
