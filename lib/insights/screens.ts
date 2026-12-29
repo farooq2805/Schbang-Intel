@@ -21,6 +21,7 @@ import {
   type SystemView,
   type VersusChannel,
   type VersusChannelKey,
+  type Verdict,
 } from "@/lib/model/dashboard";
 import type { Dataset } from "@/lib/model/rows";
 import { byPriority, dedupeMoves, finish } from "./moves";
@@ -63,7 +64,7 @@ export type ScreensInputs = Pick<
   | "attention"
   | "items"
 > &
-  Partial<Pick<Dashboard, "niches" | "kwTiers">> & {
+  Partial<Pick<Dashboard, "niches" | "kwTiers" | "creativeGroups" | "outliers" | "adIntel">> & {
     /** Newest taggedPosts capture (ISO), for the influencer screen's "captured" label; tables refresh on their own dates. */
     taggedAt?: string | null;
   };
@@ -338,11 +339,11 @@ function isTied(k: KpiView): boolean {
 
 const STATE_SCORE: Record<StandState, number | null> = { lead: 1, close: 0, behind: -1, none: null };
 
-function kpiScore(k: KpiView): number | null {
+export function kpiScore(k: KpiView): number | null {
   return isTied(k) ? 1 : STATE_SCORE[k.state];
 }
 
-function ratioOf(k: KpiView): number {
+export function ratioOf(k: KpiView): number {
   const y = k.youN ?? null;
   const t = k.themN ?? null;
   if (y == null || t == null) return 1;
@@ -430,7 +431,7 @@ function kpiFromShare(p: ShareProxy, id: string, label: string, opts: { gloss?: 
 }
 
 /** A KPI from two raw numbers (higher is better unless told). */
-function kpiPair(
+export function kpiPair(
   id: string,
   label: string,
   you: { n: number | null; s: string },
@@ -460,7 +461,7 @@ function kpiPair(
 }
 
 /** A KPI with no rival benchmark (grey state unless told). */
-function kpiSolo(id: string, label: string, you: string, opts: { state?: StandState; note?: string; gloss?: string; youN?: number | null; higherIsBetter?: boolean; source?: SourceTag } = {}): KpiView {
+export function kpiSolo(id: string, label: string, you: string, opts: { state?: StandState; note?: string; gloss?: string; youN?: number | null; higherIsBetter?: boolean; source?: SourceTag } = {}): KpiView {
   return {
     id,
     label,
@@ -941,7 +942,7 @@ function seoDraft(parts: ScreensInputs): ScreenDraft | null {
           "Google page one and Keyword Planner",
         )
       : null,
-    ws && ws.keywords.length ? ev("seo.open", `${ws.keywords.length} searches (${ws.volumeLabel} a month) have no brand in Google's top 3.`, ws.rule) : null,
+    ws && ws.keywords.length ? ev("seo.open", `${ws.keywords.length} searches (${ws.volumeLabel} a month) have no tracked brand or marketplace in Google's top 3.`, ws.rule) : null,
     defend.length
       ? ev(
           "seo.defend",
@@ -1048,8 +1049,8 @@ function aiDraft(parts: ScreensInputs): ScreenDraft | null {
       ? ev(
           "ai.lost",
           missedByAll
-            ? `AI answers ${lostSorted.length} shopper questions without you; ${missedByAll === 1 ? "1 is" : `${missedByAll} are`} missed by all ${engines.length} engines.`
-            : `AI answers ${lostSorted.length} shopper questions without you; the worst is missed by ${lostSorted[0].n} of ${engines.length} engines.`,
+            ? `At least one engine leaves you out on ${lostSorted.length} shopper questions; ${missedByAll === 1 ? "1 is" : `${missedByAll} are`} missed by all ${engines.length} engines.`
+            : `At least one engine leaves you out on ${lostSorted.length} shopper questions; the worst is missed by ${lostSorted[0].n} of ${engines.length} engines.`,
           "AI answers to shopper questions, with the brands named instead",
         )
       : null,
@@ -1469,6 +1470,38 @@ function toAction(m: Move, home: ScreenId, meta: MoveMeta): ActionView {
 // Assembly
 // ---------------------------------------------------------------------------
 
+/** The audit verdict of a stage: Risk when its own system blocks it, Gap when behind or close, else Strength. */
+export function stageVerdict(kpi: KpiView | undefined, blocker: string | null): Verdict {
+  if (blocker) return "risk";
+  if (!kpi || kpi.state === "none") return "gap";
+  return kpi.state === "lead" || isTied(kpi) ? "strength" : "gap";
+}
+
+/** The stage's measure: the weakest primary KPI of its screens (the same pick as the journey card). */
+function stageKpiOf(st: StageKey, kpisOf: (k: ScreenId) => KpiView | undefined): KpiView | undefined {
+  const prim = STAGE_KPI_ORDER[st].map((k) => kpisOf(k)).filter((k): k is KpiView => !!k);
+  return [...prim].sort((a, b) => (kpiScore(a) ?? 2) - (kpiScore(b) ?? 2))[0];
+}
+
+/** Ranked listings of the client that are out of stock, as the Buy stage's blocker line; null when none. */
+function buyBlocker(parts: ScreensInputs): string | null {
+  const n = !parts.shelf.empty ? parts.shelf.stock.filter((x) => x.me).length : 0;
+  return n > 0 ? `${n} ranked ${n === 1 ? "listing" : "listings"} out of stock` : null;
+}
+
+/** Stages from the worst to the best: Risk, then Gap by you / leader on the stage KPI (lower first), then Strength. */
+function stageSeverity(parts: ScreensInputs, drafts: Map<ScreenId, ScreenDraft>): StageKey[] {
+  const kpisOf = (k: ScreenId) => drafts.get(k)?.kpis.find((x): x is KpiView => !!x);
+  const rank: Record<Verdict, number> = { risk: 0, gap: 1, strength: 2 };
+  return STAGES.map((st, i) => {
+    const kpi = stageKpiOf(st.key, kpisOf);
+    const v = stageVerdict(kpi, st.key === "buy" ? buyBlocker(parts) : null);
+    return { key: st.key, v, r: kpi ? ratioOf(kpi) : 1, i };
+  })
+    .sort((a, b) => rank[a.v] - rank[b.v] || a.r - b.r || a.i - b.i)
+    .map((x) => x.key);
+}
+
 const EMPTY_KPI: KpiView = { id: "none", label: "Not measured yet", you: "Not measured yet", them: null, themName: null, themLabel: null, state: "none", higherIsBetter: true, source: "measured" };
 
 export function buildScreens(ds: Dataset, parts: ScreensInputs): { screens: Dashboard["screens"]; system: SystemView } {
@@ -1481,21 +1514,23 @@ export function buildScreens(ds: Dataset, parts: ScreensInputs): { screens: Dash
     return { m, a: toAction(m, home, { area: areaById.get(m.id) }) };
   });
 
-  // Overview top 3: the board's order, one per stage.
-  const topIds: string[] = [];
-  const covered = new Set<StageKey>();
-  for (const m of parts.board.moves) {
-    const x = actions.find((y) => y.m.id === m.id);
-    if (!x || covered.has(x.a.stage) || topIds.length >= MAX_ACTIONS) continue;
-    covered.add(x.a.stage);
-    topIds.push(m.id);
-  }
-
   const drafts = new Map<ScreenId, ScreenDraft>();
   for (const k of Object.keys(DRAFTS) as ScreenId[]) {
     const dr = DRAFTS[k](parts);
     if (dr) drafts.set(k, dr);
   }
+
+  // Overview top 3: one per stage, from the worst stages first (Risk, then Gap by how far you trail the
+  // leader on the stage measure, then Strength); within a stage, the board's first move there.
+  const order = stageSeverity(parts, drafts);
+  const picks: { stage: StageKey; id: string | null }[] = [];
+  for (const st of order) {
+    if (picks.length >= MAX_ACTIONS) break;
+    const m = parts.board.moves.find((x) => actions.find((y) => y.m.id === x.id)?.a.stage === st);
+    picks.push({ stage: st, id: m?.id ?? null });
+  }
+  const topIds: string[] = picks.map((p) => p.id).filter((x): x is string => !!x);
+  const covered = new Set<StageKey>(picks.filter((p) => p.id).map((p) => p.stage));
 
   const screens: Dashboard["screens"] = {};
   const sortActions = (xs: ActionView[]) =>
@@ -1544,15 +1579,17 @@ export function buildScreens(ds: Dataset, parts: ScreensInputs): { screens: Dash
     }
   }
 
-  // Overview top 3, filled from uncovered stages' first screen action when the board has fewer.
-  for (const st of STAGES) {
-    if (topIds.length >= MAX_ACTIONS || covered.has(st.key)) continue;
+  // Overview top 3, filled from a picked stage's first screen action when the board has none there.
+  for (const p of picks) {
+    if (p.id || covered.has(p.stage)) continue;
+    const st = STAGES.find((x) => x.key === p.stage)!;
     const first = st.screens.map((k) => screens[k]?.actions[0]).find((a) => !!a);
     if (first) {
       covered.add(st.key);
-      topIds.push(first.id);
+      p.id = first.id;
     }
   }
+  topIds.splice(0, topIds.length, ...picks.map((p) => p.id).filter((x): x is string => !!x));
   const top: ActionView[] = [];
   topIds.forEach((id, i) => {
     const rank = (i + 1) as 1 | 2 | 3;
@@ -1683,7 +1720,7 @@ const ANSWER_WIN: Record<string, (them: string, you: string) => string> = {
   "shelf.share": (t, y) => `holds more of the shelf (${t} vs your ${y})`,
 };
 
-const measureOfKpi = (k: Pick<KpiView, "id" | "label">) => MEASURE_NOUN[k.id] ?? lowerFirst(k.label);
+export const measureOfKpi = (k: Pick<KpiView, "id" | "label">) => MEASURE_NOUN[k.id] ?? lowerFirst(k.label);
 
 /** The rival a KPI names is ahead of you on it: a leader or best rival, not "next best" or "level with". */
 function rivalAhead(k: KpiView | undefined): k is KpiView & { themName: string; them: string } {
@@ -1749,7 +1786,11 @@ function buildSystem(parts: ScreensInputs, screens: Dashboard["screens"], top: A
                 : "Close on every screen";
     // Ahead on one screen and behind on another nets to 0: say "Mixed", never "Close" beside a measure you trail.
     const mixed = !blocker && behind.length > 0 && ahead.length > 0;
-    return { key: st.key, label: st.label, question: st.question, screens: st.screens.filter((k) => !!screens[k]), kpi: worst?.kpi ?? EMPTY_KPI, score, state, blocker, leak: false, ...(mixed ? { mixed: true } : {}), line, leads };
+    const verdict = stageVerdict(worst?.kpi, blocker);
+    // A stage that trails on its measure but leads another screen says so once ("Ahead on AI answers").
+    const aheadOn = verdict !== "strength" ? leads.find((l) => l.kpiId !== worst?.kpi.id && l.state === "lead") : undefined;
+    const aside = aheadOn ? `Ahead on ${aheadOn.measure}` : null;
+    return { key: st.key, label: st.label, question: st.question, screens: st.screens.filter((k) => !!screens[k]), kpi: worst?.kpi ?? EMPTY_KPI, score, state, blocker, leak: false, ...(mixed ? { mixed: true } : {}), line, leads, verdict, aside };
   });
 
   const red = stages.filter((s) => s.state === "behind").sort((a, b) => a.score - b.score || ratioOf(a.kpi) - ratioOf(b.kpi));

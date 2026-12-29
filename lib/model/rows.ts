@@ -108,6 +108,7 @@ export interface IgPostRow {
   duration_s: number | null;
   url: string;
   image_path: string;
+  image_hash?: string | null; // SHA-1 (hex) of the stored image bytes, set at ingest; null/absent when not hashed
   owner_username: string; // differs from the brand handle for collab posts
   hashtags: string[];
   mentions: string[];
@@ -134,6 +135,7 @@ export interface MetaAdRow {
   is_active: boolean;
   platforms: string[]; // ["Facebook","Instagram",...]
   image_path: string | null; // null when no creative image was saved
+  image_hash?: string | null; // SHA-1 (hex) of the stored image bytes, set at ingest; null/absent when not hashed
   library_url: string;
   page_total_active: number | null; // the scraper's `total` for the page (active ads), when known
   page_total_capped: boolean; // true when the library only reported a lower bound
@@ -187,6 +189,8 @@ export interface TaggedPostRow {
   caption: string;
   url: string;
   captured_at: string;
+  /** Stored thumbnail ("/demo/<client>/tagged/<short_code>.jpg" or a Storage URL); absent / null when not captured. */
+  image_path?: string | null;
 }
 
 /** A creator's Instagram profile (apify~instagram-profile-scraper). */
@@ -198,6 +202,8 @@ export interface CreatorRow {
   business_category: string | null;
   verified: boolean;
   updated_at: string;
+  /** Stored profile picture ("/demo/<client>/creators/<username>.jpg" or a Storage URL); absent / null when not captured. */
+  pic_path?: string | null;
 }
 
 /** Homepage scan of a brand website (internal fetcher, no Apify). */
@@ -412,6 +418,7 @@ export interface GoogleAdCreativeRow {
   cta: string | null; // "Shop Now" when Google exposes one
   video_url: string | null; // YouTube watch URL for video creatives (a link, never embedded media)
   image_path: string | null; // local preview "/demo/<client>/gads/<creative_id>.jpg" or stored URL; null for text ads
+  image_hash?: string | null; // SHA-1 (hex) of the stored image bytes, set at ingest; null/absent when not hashed
   library_url: string; // adstransparency.google.com creative page
   captured_at: string;
   copy_captured_at?: string; // when the copy was read, if an earlier capture of the same creative supplied it
@@ -709,6 +716,7 @@ export interface IgWeekPostRow {
   hashtags: string[];
   url: string;
   image_path: string | null; // "/demo/<client>/week/p_<shortcode>.jpg" or a Storage URL; null when not captured
+  image_hash?: string | null; // SHA-1 (hex) of the stored image bytes, set at ingest; null/absent when not hashed
   child_count: number; // carousel slides (0 otherwise)
   paid_partnership: boolean;
   coauthors: string[]; // co-author handles other than the owner

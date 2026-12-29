@@ -1,7 +1,11 @@
 "use client";
 
 /**
- * Overview: the system on one page. (1) The answer: which rivals win what, with
+ * Overview: the audit summary (docs/redesign/v3-premium-spec.md section 4). Meta and scope line, the
+ * verdict built from the stage verdicts, the journey strip (one cell per stage), the top 3 outliers, the 3
+ * recommendations this month as one line each, then the rival scorecard and How we know, closed.
+ *
+ * Before v3: the system on one page. (1) The answer: which rivals win what, with
  * numbers, and where the client wins. (2) The journey map: Discover, Search,
  * Consider, Buy, each with its weakest measure and state, who leads each
  * screen, the biggest leak marked. (2b) Who beats you where: one row per
@@ -13,10 +17,15 @@
  * docs/redesign/system-spec.md section 4.
  */
 import { SCREEN_TITLES, type Comp, type Dashboard, type Item, type StatTile as StatTileView } from "@/lib/model/dashboard";
+import { useCallback, useState } from "react";
 import type { ScreenProps } from "../types";
-import { JourneyMap } from "../kit/JourneyMap";
-import { ScreenFrame } from "../kit/ScreenFrame";
-import { WhatToDo } from "../kit/ActionCard";
+import DetailModal from "../DetailModal";
+import { AuditFrame, Part } from "../kit/AuditFrame";
+import { Closers, FullData, HowWeKnow } from "../kit/FullData";
+import { JourneyStrip } from "../kit/JourneyStrip";
+import { OutlierStrip } from "../kit/OutlierStrip";
+import { exemplarItem } from "../kit/exemplarItem";
+import { RecommendationLines } from "../kit/Recommendation";
 import { RivalsSection } from "../overview/Rivals";
 
 /** The audited brand's name: d.client.name, else the first brand. */
@@ -76,29 +85,44 @@ export function fallbackStats(comp: Comp[]): StatTileView[] {
 
 export default function OverviewScreen({ d, go }: ScreenProps) {
   const s = d.system;
-  const clientShort = d.client?.short || clientBrand(d);
+  const [sel, setSel] = useState<Item | null>(null);
+  const open = useCallback((it: Item) => setSel(it), []);
   if (!s || s.empty) {
     return (
-      <ScreenFrame stage="all" title="Overview" answer="" source="">
-        <div className="si-k-card">
-          <p className="si-t-body" style={{ margin: 0 }}>
-            Your Schbang team is capturing this client&apos;s data. The overview fills in after the first refresh.
-          </p>
-        </div>
-      </ScreenFrame>
+      <AuditFrame stage="all" title="Overview" metaWord="Audit summary" scope={null} verdict="">
+        <p className="v3-copy" style={{ margin: 0 }}>
+          Your Schbang team is capturing this client&apos;s data. The overview fills in after the first refresh.
+        </p>
+      </AuditFrame>
     );
   }
+  const rivals = s.rivals ?? [];
   return (
-    <ScreenFrame stage="all" title="Overview" answer={s.answer} source={s.source}>
-      <JourneyMap stages={s.stages} leakLine={s.leakLine} clientShort={clientShort} go={(k) => go(k)} titles={SCREEN_TITLES} />
-      <RivalsSection rivals={s.rivals ?? []} untracked={s.untracked ?? []} go={(k) => go(k)} titles={SCREEN_TITLES} />
-      <WhatToDo
-        title="What to do first"
-        actions={s.top}
-        showStage
-        titles={SCREEN_TITLES}
-        onOpen={(a) => go(a.screen, a.evidenceId ? { anchor: a.evidenceId } : undefined)}
-      />
-    </ScreenFrame>
+    <AuditFrame stage="all" title="Overview" metaWord="Audit summary" scope={s.audit?.line} verdict={s.verdict ?? s.answer}>
+      <JourneyStrip stages={s.stages} titles={SCREEN_TITLES} go={(k) => go(k)} />
+      {(s.outliers ?? []).length ? (
+        <Part id="overview-outliers" title="Top 3 outliers this audit">
+          <OutlierStrip outliers={s.outliers ?? []} rule={s.outlierRule} onOpen={open} showChannel />
+        </Part>
+      ) : null}
+      {s.top.length ? (
+        <Part id="overview-recommend" title="What we recommend this month">
+          <RecommendationLines
+            recs={s.top}
+            screenTitle={(a) => SCREEN_TITLES[a.screen]}
+            onOpen={(a) => go(a.screen)}
+            itemsOf={(a) => d.screens?.[a.screen]?.findings?.find((f) => f.id === a.findingId)?.exemplars ?? []}
+            onItem={(e) => open(exemplarItem(e))}
+          />
+        </Part>
+      ) : null}
+      <Closers>
+        <FullData id="rival-scorecard" title="Rival scorecard" items={rivals.length ? ["Who beats you where, rival by rival"] : []}>
+          <RivalsSection rivals={rivals} untracked={s.untracked ?? []} go={(k) => go(k)} titles={SCREEN_TITLES} />
+        </FullData>
+        <HowWeKnow lines={s.howWeKnow ?? []} />
+      </Closers>
+      <DetailModal item={sel} items={d.items} open={open} onClose={() => setSel(null)} />
+    </AuditFrame>
   );
 }

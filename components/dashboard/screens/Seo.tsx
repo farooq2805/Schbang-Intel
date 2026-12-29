@@ -1,22 +1,17 @@
 "use client";
 
 /**
- * SEO & search (Search stage), on the screen template: the answer, the
- * scorecard, what to do (up to 3 actions), the evidence each action rests on,
- * then everything else closed in More detail. d.screens.seo
- * (lib/insights/screens.ts) decides the answer, KPIs, actions, claim titles,
- * their order and the More detail list; this file only picks the chart for
- * each block. Every number comes from the view model.
+ * SEO & search (Search stage), as an audit section (docs/redesign/v3-premium-spec.md 6.4): what we audited, the
+ * verdict, the scoreline, what we found, the outliers and what we recommend, from d.screens.seo
+ * (lib/insights/audit.ts). The earlier evidence blocks and every detail panel sit in Full data, closed.
  */
 import { useState, type ReactNode } from "react";
 import type { EvidenceView, SeoView } from "@/lib/model/dashboard";
 import type { ScreenProps } from "../types";
 import { EmptyScreen } from "../kit/EmptyScreen";
 import { Evidence, EvidenceList } from "../kit/Evidence";
-import { KpiRow } from "../kit/KpiRow";
-import { MoreDetail } from "../kit/MoreDetail";
-import { ScreenFrame } from "../kit/ScreenFrame";
-import { WhatToDo } from "../kit/ActionCard";
+import { AuditScreen } from "../audit/AuditScreen";
+import { Part } from "../kit/AuditFrame";
 import { MoreParts } from "../seo/MorePart";
 import type { SectionIconName } from "../icons";
 import { BG, MUTED, R, SP, T } from "../ui";
@@ -97,6 +92,7 @@ const ICON: Record<string, SectionIconName> = {
 };
 
 export default function SeoScreen({ d, go }: ScreenProps) {
+  const [full, setFull] = useState(false);
   const v = d.screens?.seo;
   if (!v || v.empty) return <EmptyScreen stage="search" title="SEO & search" />;
   const s = d.seo && !d.seo.empty ? d.seo : null;
@@ -120,7 +116,7 @@ export default function SeoScreen({ d, go }: ScreenProps) {
     }
   };
 
-  // More detail: each name screens.ts lists, with the part that renders it; a name with no part is left out.
+  // Full data: the evidence blocks, then each detail panel screens.ts lists; a name with no part is left out.
   const parts: Record<string, ReactNode> = {
     "Search demand, keyword by keyword": d.kw && !d.kw.empty ? <KeywordVolume d={d} go={go} /> : null,
     "Who ranks for your category, and why": s?.ranking.queries.length ? <WhoRanks rk={s.ranking} keywords={s.keywords} clientShort={clientShort} /> : null,
@@ -134,26 +130,44 @@ export default function SeoScreen({ d, go }: ScreenProps) {
     "Content ideas": s?.paa.length ? <ContentIdeas paa={s.paa} /> : null,
     "How these numbers are made": <Method d={d} />,
   };
+  const blocks = v.evidence.map((e) => ({ e, b: body(e) })).filter((x) => x.b);
   const more = v.more.filter((n) => parts[n]);
+  const names = [...blocks.map((x) => x.e.claim.replace(/[.:;].*$/, "")), ...more];
 
   return (
-    <ScreenFrame stage={v.stage} title={v.title} answer={v.answer} source={v.source}>
+    <>
       <SeoEvidenceStyles />
-      <KpiRow kpis={v.kpis} clientShort={clientShort} />
-      <WhatToDo actions={v.actions} />
-      <EvidenceList>
-        {v.evidence.map((e) => {
-          const node = body(e);
-          return node ? (
-            <Evidence key={e.id} ev={e} icon={ICON[e.id] ?? "chart"}>
-              {node}
-            </Evidence>
-          ) : null;
-        })}
-        <MoreDetail items={more} id="seo-more">
-          <MoreParts names={more} parts={parts} />
-        </MoreDetail>
-      </EvidenceList>
-    </ScreenFrame>
+      <AuditScreen
+        d={d}
+        v={v}
+        fullOpen={full}
+        onFullToggle={setFull}
+        fullItems={names}
+        proof={
+          b.marketShare.shareOfSearch.cells.length ? (
+            <Part id="seo-proof" title="Searches for each brand's name, 12-month average">
+              <SearchShare ms={b.marketShare} averageOnly />
+            </Part>
+          ) : null
+        }
+        full={
+          <>
+            <ul className="v3-toc v3-label">
+              {names.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+            <EvidenceList>
+              {blocks.map(({ e, b: node }) => (
+                <Evidence key={e.id} ev={e} icon={ICON[e.id] ?? "chart"}>
+                  {node}
+                </Evidence>
+              ))}
+              <MoreParts names={more} parts={parts} />
+            </EvidenceList>
+          </>
+        }
+      />
+    </>
   );
 }

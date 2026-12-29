@@ -227,6 +227,8 @@ export function buildInfluencers(ds: Dataset): InfluencerSections {
       post: r.best ? r.best[1] : "",
       cap: (r.best && r.best[2]) || "(no caption)",
       tagsClient: r.brands.includes(client.name),
+      // Only when a picture was stored, so rows without one keep the initials (and the frozen fixture's shape).
+      ...(C.get(r.u)?.pic_path ? { pic: C.get(r.u)!.pic_path! } : {}),
     };
   };
   const crs = [...creators.values()].map(view).sort((a, b) => b.playsN - a.playsN);

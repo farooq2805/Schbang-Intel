@@ -108,7 +108,7 @@ export function WeekPostStrips({ w, onOpen }: { w: WeekView; onOpen: (p: WeekPos
         );
       })}
       {w.notes.length ? (
-        <ul className="si-t-meta si-muted" style={{ margin: 0, paddingLeft: "var(--sp-4)", paddingTop: "var(--sp-2)", display: "flex", flexDirection: "column", gap: 2 }}>
+        <ul className="si-t-meta si-muted" style={{ margin: 0, paddingLeft: "var(--sp-3)", paddingTop: "var(--sp-2)", display: "flex", flexDirection: "column", gap: 2 }}>
           {w.notes.map((n) => (
             <li key={n}>{n}</li>
           ))}

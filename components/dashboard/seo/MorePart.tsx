@@ -10,7 +10,7 @@ const CSS = `
 .si-mp>summary::-webkit-details-marker{display:none}
 .si-mp>summary svg{flex:none;transition:transform 200ms ease-out}
 .si-mp[open]>summary svg{transform:rotate(90deg)}
-.si-mp-body{padding:var(--sp-2) 0 var(--sp-5)}
+.si-mp-body{padding:var(--sp-2) 0 var(--sp-4)}
 @media (hover:hover){.si-mp>summary:hover{text-decoration:underline;text-underline-offset:4px}}
 @media (prefers-reduced-motion:reduce){.si-mp>summary svg{transition:none}}
 `;
@@ -34,12 +34,12 @@ export function MorePart({ name, children }: { name: string; children: ReactNode
 }
 
 /** The list of parts; renders the style sheet once. */
-export function MoreParts({ names, parts }: { names: string[]; parts: Record<string, ReactNode> }) {
+export function MoreParts({ names, parts, labels }: { names: string[]; parts: Record<string, ReactNode>; labels?: (name: string) => string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", margin: "calc(-1 * var(--sp-3)) 0" }}>
       <style>{CSS}</style>
       {names.map((n) => (
-        <MorePart key={n} name={n}>
+        <MorePart key={n} name={labels ? labels(n) : n}>
           {parts[n]}
         </MorePart>
       ))}

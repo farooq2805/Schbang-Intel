@@ -65,7 +65,7 @@ export interface AdIntelChannel {
   formatKeys: { k: string; label: string }[]; // legend order
   hookRules: { k: string; label: string; rule: string }[]; // the keyword rules, shown on screen
   brands: AdIntelBrand[]; // client first, then BrandRow.sort
-  insights: { h: string; p: string }[]; // cross-brand "so what"
+  insights: { h: string; p: string; exemplars?: import("./dashboard").Exemplar[] }[]; // cross-brand "so what"; a claim naming an item carries it
   notes: string[];
 }
 

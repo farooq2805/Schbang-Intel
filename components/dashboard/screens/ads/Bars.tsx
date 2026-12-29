@@ -101,7 +101,7 @@ export function BarList({ rows, title, showTitle, sorted = true, foot }: { rows:
 /** A quoted line from an ad or a thread, with who said it (brand or community) and when. Scraped text, shown as is. */
 export function Quote({ who, text, meta }: { who: string; text: string; meta?: string }) {
   return (
-    <figure style={{ margin: 0, display: "flex", flexDirection: "column", gap: "var(--sp-1)", padding: "var(--sp-3) var(--sp-4)", borderRadius: "var(--radius-inner)", background: "var(--bg, #f6f5f2)", minWidth: 0 }}>
+    <figure style={{ margin: 0, display: "flex", flexDirection: "column", gap: "var(--sp-1)", padding: "var(--sp-3) var(--sp-3)", borderRadius: "var(--radius-inner)", background: "var(--bg, #f6f5f2)", minWidth: 0 }}>
       <blockquote className="si-t-body" style={{ margin: 0, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
         “{text}”
       </blockquote>

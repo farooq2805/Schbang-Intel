@@ -135,9 +135,17 @@ export const THEME_DEFS: ThemeDef[] = [
   {
     k: "proof",
     label: "Tested / certified",
-    re: /\btested\b|certified|trustified|patented|trusted by/i,
+    // Third-party proof only: "patented" or "trusted by" is the brand's own claim (the "own_claim" theme below).
+    re: /\btested\b|certified|trustified|\blab\b|third[- ]party/i,
     do: "Add third-party proof (lab-tested, certified) to one headline per ad group",
     outcome: "More trust on a results page full of rival claims",
+  },
+  {
+    k: "own_claim",
+    label: "Own claim (patented, trusted by)",
+    re: /patented|trusted by/i,
+    do: "Back an own claim (patented, trusted by) with a test or certificate a shopper can check",
+    outcome: "An own claim reads as proof only when a third party stands behind it",
   },
   {
     k: "rank",
@@ -691,4 +699,17 @@ function buildInsightsActions(
     insights.push({ h: `${short} keeps pace on Google`, p: "No clear gap against rivals in this sample.", c: NOTE });
   }
   return { insights, actions: actions.slice(0, 5) };
+}
+
+/**
+ * A brand's Google creatives that ran ALWAYS_ON_DAYS+ days and are no longer live at the pull (the
+ * "stopped long-runners" the reenable action counts), longest-served first. Same rule as buildGoogleAds.
+ */
+export function stoppedLongRunners(ds: Dataset, brandId: string): GoogleAdCreativeRow[] {
+  const all = ds.googleAdCreatives ?? [];
+  const capturedAt = all.map((r) => iso(r.captured_at)).sort().at(-1) ?? ds.asOf;
+  const liveAt = capturedAt < ds.asOf ? capturedAt : ds.asOf;
+  return all
+    .filter((r) => r.brand_id === brandId && r.served_days >= ALWAYS_ON_DAYS && !isLive(r, liveAt))
+    .sort((a, b) => b.served_days - a.served_days || (a.creative_id < b.creative_id ? -1 : 1));
 }

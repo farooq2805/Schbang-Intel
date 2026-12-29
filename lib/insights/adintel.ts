@@ -6,10 +6,11 @@
  * No brand names in code: every name comes from BrandRow.
  */
 import type { BrandRow, Dataset, GoogleAdCreativeRow, MetaAdRow } from "@/lib/model/rows";
-import type { BrandSeries } from "@/lib/model/dashboard";
+import type { BrandSeries, CreativeGroupView, Exemplar } from "@/lib/model/dashboard";
 import type { AdIntelBrand, AdIntelChannel, AdIntelView, IntelAd, IntelHook, IntelShare } from "@/lib/model/social-intel";
 import { ownAds } from "./ads";
-import { daysBetween, median } from "./format";
+import { buildCreativeGroups } from "./creativeGroups";
+import { dayMonYear, daysBetween, median } from "./format";
 import { brandColorMap } from "./palette";
 
 /** Below this many ads a brand's numbers are flagged "small sample". */
@@ -206,8 +207,26 @@ export function soWhatFor(b: Omit<AdIntelBrand, "soWhat">, channel: "meta" | "go
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
 }
 
-function crossInsights(brands: AdIntelBrand[], channel: "meta" | "google"): { h: string; p: string }[] {
-  const out: { h: string; p: string }[] = [];
+/** A creative group as the item behind a claim. */
+export function groupExemplar(g: CreativeGroupView): Exemplar {
+  return {
+    kind: g.src === "google" ? "google-ad" : g.src === "ig" ? "ig-post" : "meta-ad",
+    id: g.ids[0],
+    brand: g.brand,
+    me: g.me,
+    img: g.img,
+    hash: g.hash,
+    title: g.t,
+    num: g.catalogue ? `${g.ads} ${g.ads === 1 ? "ad" : "ads"}` : g.days != null ? `${g.days} days` : "",
+    date: g.start ? `since ${dayMonYear(g.start)}` : "",
+    link: g.link,
+    ...(g.ads > 1 ? { variants: g.ads } : {}),
+    format: g.format,
+  };
+}
+
+function crossInsights(brands: AdIntelBrand[], channel: "meta" | "google", groups: CreativeGroupView[]): { h: string; p: string; exemplars?: Exemplar[] }[] {
+  const out: { h: string; p: string; exemplars?: Exemplar[] }[] = [];
   const me = brands.find((b) => b.me);
   const rivals = brands.filter((b) => !b.me && b.n >= SMALL_SAMPLE);
   if (!me) return out;
@@ -232,11 +251,18 @@ function crossInsights(brands: AdIntelBrand[], channel: "meta" | "google"): { h:
       p: `${fresh.new30} of its ${fresh.n} ads started in the last 30 days (${fresh.new7} in the last 7). ${fresh.me ? "Keep the winners running: rivals’ oldest ads are what they trust most." : "Expect its message to shift; watch which of these new ads survive past 30 days."}`,
     });
   }
-  // longevity
-  const old = [...brands].filter((b) => b.longestDays !== null && b.n > 0).sort((a, b) => (b.longestDays ?? 0) - (a.longestDays ?? 0))[0];
-  if (old && old.longestDays !== null && old.longestDays >= 60) {
+  // longevity: the longest-running real creatives (product-feed tiles stay live because the feed does), shown
+  const real = groups.filter((g) => g.src === channel && !g.catalogue && g.active && g.days != null);
+  const maxDays = real.length ? Math.max(...real.map((g) => g.days!)) : 0;
+  const lead = real.filter((g) => g.days === maxDays).sort((a, b) => b.ads - a.ads || (a.key < b.key ? -1 : 1));
+  const oldBrand = lead[0] ? brands.find((b) => b.brand === lead[0].brandId || b.short === lead[0].brand) : undefined;
+  const longest = lead.filter((g) => g.brandId === lead[0]?.brandId);
+  if (oldBrand && maxDays >= 60) {
+    const since = longest.map((g) => g.start).filter((x): x is string => !!x).sort()[0];
+    const n = longest.length;
     out.push({
-      h: `${old.short} has the longest-running ad: ${old.longestDays} days`,
+      h: `${oldBrand.short} has kept ${n === 1 ? "1 creative" : `${n} creatives`} ${channel === "meta" ? "live" : "served"} for ${maxDays} days${since ? `, since ${dayMonYear(since)}` : ""}`,
+      exemplars: longest.slice(0, 4).map(groupExemplar),
       p:
         channel === "meta"
           ? "Meta shows no spend or results, but brands rarely pay to keep a losing ad live for months. Its oldest ads are the best public clue to what converts."
@@ -259,24 +285,25 @@ function metaText(a: MetaAdRow): string {
   return [a.title, a.body].filter(Boolean).join("\n");
 }
 
-function buildMeta(ds: Dataset): AdIntelChannel {
+function buildMeta(ds: Dataset, groups: CreativeGroupView[]): AdIntelChannel {
   const brands: AdIntelBrand[] = seriesOf(ds).map(({ row, ...s }) => {
     const xs = ownAds(ds, row).filter((a) => a.is_active);
     const ages = xs.map((a) => metaDays(a, ds.asOf)).filter((d): d is number => d !== null);
     const new7 = ages.filter((d) => d <= 7).length;
     const new30 = ages.filter((d) => d <= 30).length;
     const { readable, hooks } = hookStats(xs.map(metaText));
-    const top: IntelAd[] = xs
-      .map((a, i) => ({ a, i, d: metaDays(a, ds.asOf) ?? -1 }))
-      .sort((p, q) => q.d - p.d || p.i - q.i)
+    // Top ads: distinct creatives (no two tiles share an image or copy), own page, product-feed tiles left out.
+    const top: IntelAd[] = groups
+      .filter((g) => g.src === "meta" && g.brandId === row.id && !g.catalogue && g.active)
+      .sort((p, q) => (q.days ?? -1) - (p.days ?? -1) || (p.key < q.key ? -1 : 1))
       .slice(0, TOP_N)
-      .map(({ a, d }) => ({
-        id: a.ad_archive_id,
-        days: Math.max(d, 0),
-        img: a.image_path && a.image_path.startsWith("/demo/") ? a.image_path : null,
-        link: a.library_url,
-        format: META_FMT[a.display_format] ?? a.display_format,
-        t: isReadable(metaText(a)) ? exampleLine(a.title || a.body, /./) : "Catalogue ad (copy filled from the product feed)",
+      .map((g) => ({
+        id: g.ids[0],
+        days: Math.max(g.days ?? 0, 0),
+        img: g.img && g.img.startsWith("/demo/") ? g.img : null,
+        link: g.link ?? "",
+        format: g.format,
+        t: g.t,
       }));
     const base = {
       ...s,
@@ -305,11 +332,11 @@ function buildMeta(ds: Dataset): AdIntelChannel {
     empty: brands.every((b) => b.n === 0),
     source: "Meta Ad Library, India, active ads from each brand’s own page",
     pickRule:
-      "Top ads = the brand’s longest-running active ads. Meta shows no spend, reach or results, so how long a brand keeps paying for an ad is the best public signal that it works. “Top performer” = live 90 days or more.",
+      "Top ads = the brand’s longest-running distinct creatives from its own page; product-feed tiles are left out. Meta shows no spend, reach or results, so how long a brand keeps paying for an ad is the best public signal that it works. Proven = live 90 days or more.",
     formatKeys: META_FMT_ORDER.map((k) => ({ k, label: META_FMT[k] })),
     hookRules: HOOK_RULES.map(({ k, label, rule }) => ({ k, label, rule })),
     brands,
-    insights: crossInsights(brands, "meta"),
+    insights: crossInsights(brands, "meta", groups),
     notes: [
       "Sample: the active ads the Ad Library returned for each brand’s own page; retailer ads that name a brand are left out.",
       "Hooks are counted only on ads whose copy we could read. Catalogue templates fill their text from the product feed at serve time.",
@@ -334,7 +361,7 @@ export function googleTopOrder(a: GoogleAdCreativeRow, b: GoogleAdCreativeRow): 
   return shown(b) - shown(a) || b.served_days - a.served_days || b.platforms.length - a.platforms.length || b.variations - a.variations || a.creative_id.localeCompare(b.creative_id);
 }
 
-function buildGoogle(ds: Dataset): AdIntelChannel {
+function buildGoogle(ds: Dataset, groups: CreativeGroupView[]): AdIntelChannel {
   const all = ds.googleAdCreatives ?? [];
   const brands: AdIntelBrand[] = seriesOf(ds).map(({ row, ...s }) => {
     const xs = all.filter((r) => r.brand_id === row.id);
@@ -344,7 +371,10 @@ function buildGoogle(ds: Dataset): AdIntelChannel {
     const days = xs.map((r) => r.served_days);
     const { readable, hooks } = hookStats(xs.map(gText));
     const surf = xs.flatMap((r) => r.platforms);
+    // One tile per creative: copies of one image or one headline + description are folded first.
+    const firsts = new Set(groups.filter((g) => g.src === "google" && g.brandId === row.id).map((g) => g.ids[0]));
     const top: IntelAd[] = [...xs]
+      .filter((r) => firsts.has(r.creative_id))
       .sort(googleTopOrder)
       .slice(0, TOP_N)
       .map((r) => ({
@@ -389,7 +419,7 @@ function buildGoogle(ds: Dataset): AdIntelChannel {
     formatKeys: G_FMT_ORDER.map((k) => ({ k, label: G_FMT[k] })),
     hookRules: HOOK_RULES.map(({ k, label, rule }) => ({ k, label, rule })),
     brands,
-    insights: crossInsights(brands, "google"),
+    insights: crossInsights(brands, "google", groups),
     notes: [
       "Counts are a sample (Google returns up to 30 creatives per brand per surface), not totals.",
       "New = first shown in the last 7 or 30 days before the capture date. Ad life = Google’s own days-served count.",
@@ -399,7 +429,8 @@ function buildGoogle(ds: Dataset): AdIntelChannel {
 }
 
 export function buildAdIntel(ds: Dataset): AdIntelView {
-  const meta = buildMeta(ds);
-  const google = buildGoogle(ds);
+  const groups = buildCreativeGroups(ds);
+  const meta = buildMeta(ds, groups);
+  const google = buildGoogle(ds, groups);
   return { empty: meta.empty && google.empty, meta, google };
 }

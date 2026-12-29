@@ -115,8 +115,11 @@ test("system: the demo's leak, top 3 and blocker", () => {
   assert.equal(s.leak, "discover");
   assert.deepEqual(
     s.top.map((a) => a.id),
-    ["shelf-stock", "gads-reenable", "proof-protein-claim"],
+    // By severity: the Buy risk first, then the Gap stages by how far you trail the leader (5% vs 45%, then 8% vs 44%).
+    ["shelf-stock", "proof-protein-claim", "gads-reenable"],
   );
+  assert.deepEqual(s.top.map((a) => a.stage), ["buy", "consider", "discover"]);
+  assert.deepEqual(s.stages.map((x) => x.verdict), ["gap", "gap", "gap", "risk"]);
   const buy = s.stages.find((x) => x.key === "buy")!;
   assert.ok(buy.blocker, "buy has a blocker");
   assert.equal(buy.state, "close");

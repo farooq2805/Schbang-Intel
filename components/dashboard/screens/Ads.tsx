@@ -8,18 +8,16 @@
  * More detail list; this file decides how each evidence id is drawn. The
  * client brand is `d.client` (or the `me` row of `d.comp`), never a name.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { SCREEN_TITLES, type Dashboard, type GadCreativeView, type Item, type Leg, type Seg } from "@/lib/model/dashboard";
 import CreativeCard from "../CreativeCard";
 import { FormatMix, HookAnalysis, LaunchTimeline, Longevity, PlatformMatrix } from "../google-ads/charts";
 import { Gallery, GadModal, SearchCopy } from "../google-ads/creatives";
 import AdIntel, { IconTitle, PickRule } from "./ads/AdIntel";
 import { AdsEvidence } from "./ads/AdsEvidence";
-import { ScreenFrame } from "../kit/ScreenFrame";
-import { KpiRow } from "../kit/KpiRow";
-import { WhatToDo } from "../kit/ActionCard";
+import { AuditScreen } from "../audit/AuditScreen";
+import { dedupeItems, groupIndex } from "../audit/dedupe";
 import { EvidenceList } from "../kit/Evidence";
-import { MoreDetail } from "../kit/MoreDetail";
 import { EmptyScreen } from "../kit/EmptyScreen";
 import type { ScreenProps } from "../types";
 import {
@@ -176,7 +174,7 @@ export function googleFootnote(d: Pick<Dashboard, "gstat">): string {
 
 /** More detail, Meta: how each brand advertises, what each runs, every ad (with the pick rule) and where the click lands. */
 function MetaMore({ d, open, brand, setBrand }: { d: Dashboard; open: ScreenProps["open"]; brand: string; setBrand: (b: string) => void }) {
-  const al = metaAdList(d.items, brand);
+  const al = dedupeItems(metaAdList(d.items, brand), d.creativeGroups);
   const foot = d.comp.some((c) => c.meta.trim().endsWith("*")) ? metaFootnote(d) : "";
   const fmtMap = paletteFor(d.legF, FORMAT_PALETTE);
   const destMap = paletteFor(d.legD, DEST_PALETTE);
@@ -262,7 +260,7 @@ function MetaMore({ d, open, brand, setBrand }: { d: Dashboard; open: ScreenProp
       <AdIntel ch={d.adIntel?.meta} />
       <section style={SECTION} id="ads-every-meta">
         <H2 title={<IconTitle icon="win">Every Meta ad, longest running first</IconTitle>} sub="Pick a brand to see its ads. Your own longest-running ads are your proven ones." />
-        <PickRule text={d.adIntel?.meta.pickRule ?? "Sorted by days live, longest first. “Top performer” = live 90 days or more."} />
+        <PickRule text={d.adIntel?.meta.pickRule ?? "Sorted by days live, longest first. Proven = live 90 days or more."} />
         <div style={{ display: "flex", flexWrap: "wrap", gap: SP.m, alignItems: "center" }}>
           <span style={FILTER_LABEL}>Brand</span>
           <Chips label="Filter ads by brand" options={brandChipOptions(d.brands, { all: true })} value={brand} onChange={setBrand} />
@@ -306,6 +304,8 @@ function GoogleMore({ d, open }: { d: Dashboard; open: ScreenProps["open"] }) {
   const v = d.gads;
   const [sel, setSel] = useState<GadCreativeView | null>(null);
   const close = useCallback(() => setSel(null), []);
+  const idx = useMemo(() => groupIndex(d.creativeGroups?.filter((g) => g.src === "google")), [d.creativeGroups]);
+  const groupOf = useCallback((id: string) => idx.get(id)?.key, [idx]);
   if (!v || v.empty) return <GoogleTab d={d} open={open} />;
   return (
     <div style={COL}>
@@ -319,7 +319,7 @@ function GoogleMore({ d, open }: { d: Dashboard; open: ScreenProps["open"] }) {
       <AdIntel ch={d.adIntel?.google} matrix={false} />
       {d.adIntel?.google.pickRule ? <PickRule text={d.adIntel.google.pickRule} /> : null}
       <SearchCopy v={v} onOpen={setSel} />
-      <Gallery v={v} onOpen={setSel} />
+      <Gallery v={v} onOpen={setSel} groupOf={idx.size ? groupOf : undefined} />
       <aside aria-label="About this data" style={{ display: "flex", flexDirection: "column", gap: SP.xs, padding: `${SP.m}px ${SP.l}px`, borderRadius: R.m, background: "#EDEBE6" }}>
         <span style={{ ...T.meta, fontWeight: 700 }}>About this data</span>
         {v.notes.map((n, i) => (
@@ -397,7 +397,7 @@ function GoogleTab({ d, open }: { d: Dashboard; open: ScreenProps["open"] }) {
         </Card>
       ) : null}
       <div style={GRID4} className={GRID4_CLASS}>
-        {gList.map((it) => (
+        {dedupeItems(gList, d.creativeGroups).map((it) => (
           <CreativeCard key={it.id} item={it} open={open} media={css("aspect-ratio: 1 / 1")} />
         ))}
       </div>
@@ -408,29 +408,38 @@ function GoogleTab({ d, open }: { d: Dashboard; open: ScreenProps["open"] }) {
 export default function AdsScreen({ d, open, initial }: ScreenProps) {
   const [tab, setTab] = useState<AdTab>("meta");
   const [brand, setBrand] = useState<string>(initial?.brand ?? clientBrand(d));
-  // Arriving with a brand to show (an older deep link): open More detail on that brand's ads.
-  useEffect(() => {
-    if (!initial?.brand) return;
-    const el = document.getElementById("ads-more") as HTMLDetailsElement | null;
-    if (el && !el.open) el.open = true;
-  }, [initial?.brand]);
+  // Arriving with a brand to show (an older deep link): Full data opens on that brand's ads.
+  const [full, setFull] = useState(Boolean(initial?.brand));
   const v = d.screens?.ads;
   if (!v || v.empty) return <EmptyScreen stage="discover" title={SCREEN_TITLES.ads} />;
+  const names = [...v.more, ...v.evidence.map((e) => e.claim.replace(/[.:].*$/, ""))];
   return (
-    <ScreenFrame stage={v.stage} title={v.title} answer={v.answer} source={v.source}>
-      <KpiRow kpis={v.kpis} clientShort={d.client.short} />
-      <WhatToDo actions={v.actions} />
-      <EvidenceList>
-        {v.evidence.map((e) => (
-          <AdsEvidence key={e.id} e={e} d={d} open={open} />
-        ))}
-        <MoreDetail id="ads-more" items={v.more}>
-          <SegTabs label="Ad platform" idPrefix="ads" options={TABS} value={tab} onChange={setTab} />
-          <div role="tabpanel" id="ads-panel" aria-labelledby={`ads-${tab}`}>
-            {tab === "meta" ? <MetaMore d={d} open={open} brand={brand} setBrand={setBrand} /> : <GoogleMore d={d} open={open} />}
-          </div>
-        </MoreDetail>
-      </EvidenceList>
-    </ScreenFrame>
+    <AuditScreen
+      d={d}
+      v={v}
+      fullOpen={full}
+      onFullToggle={setFull}
+      fullItems={names}
+      full={
+        <>
+          <ul className="v3-toc v3-label">
+            {names.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+          <EvidenceList>
+            {v.evidence.map((e) => (
+              <AdsEvidence key={e.id} e={e} d={d} open={open} />
+            ))}
+            <div id="ads-more">
+              <SegTabs label="Ad platform" idPrefix="ads" options={TABS} value={tab} onChange={setTab} />
+              <div role="tabpanel" id="ads-panel" aria-labelledby={`ads-${tab}`}>
+                {tab === "meta" ? <MetaMore d={d} open={open} brand={brand} setBrand={setBrand} /> : <GoogleMore d={d} open={open} />}
+              </div>
+            </div>
+          </EvidenceList>
+        </>
+      }
+    />
   );
 }

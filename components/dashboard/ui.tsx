@@ -721,8 +721,23 @@ export function BrandLogo({ src, size = 22, alt = "", style }: { src: string; si
  * colour fragment) is accepted for compatibility but no longer colours it,
  * since the hues carried no meaning.
  */
-export function Avatar({ ini, size = 40 }: { ini: string; av: string; size?: number }) {
+export function Avatar({ ini, size = 40, src }: { ini: string; av: string; size?: number; src?: string | null }) {
   const fs = size >= 56 ? 20 : size >= 40 ? 14 : 12;
+  const [failed, setFailed] = useState(false);
+  if (src && !failed)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        width={size}
+        height={size}
+        onError={() => setFailed(true)}
+        style={{ width: size, height: size, borderRadius: "50%", flex: "none", objectFit: "cover", background: "#F2F2F2", border: `1px solid ${BORDER}` }}
+      />
+    );
   return (
     <span
       aria-hidden="true"

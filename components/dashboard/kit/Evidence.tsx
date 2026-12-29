@@ -17,7 +17,7 @@ export interface EvidenceProps {
 export function Evidence({ ev, icon, children, label }: EvidenceProps) {
   const h = `${ev.id}-claim`;
   return (
-    <section id={ev.id} tabIndex={-1} aria-labelledby={h} className="si-k-card si-section" style={{ gap: "var(--sp-4)" }}>
+    <section id={ev.id} tabIndex={-1} aria-labelledby={h} className="si-k-card si-section" style={{ gap: "var(--sp-3)" }}>
       <div className="si-section-head" style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
         <IconTile name={icon} size={28} />
         <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: "1 1 220px", minWidth: 0 }}>

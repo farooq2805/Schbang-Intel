@@ -282,6 +282,8 @@ export interface CreatorView {
   cap: string;
   tagsClient: boolean;
   why?: string;
+  /** Stored profile picture ("/demo/..." or Storage URL); absent when none, and the initials stand in. */
+  pic?: string;
 }
 
 /** Sections that are not in the prototype's DATA object (they were inline HTML there). */
@@ -708,6 +710,8 @@ export interface Fix {
   proof?: { label: string; them: string; us: string; leader: string; usLabel?: string };
   /** Which part of the website audit it belongs to (Site screen grouping). */
   area?: "speed" | "tech" | "schema" | "onpage" | "offpage" | "ux";
+  /** Expert-review fixes: the rivals (short names) that pass the check. */
+  passBy?: string[];
 }
 
 /** A share of a whole (one brand within a channel), shares sum to 100 per channel. */
@@ -1146,7 +1150,7 @@ export interface WeekStoryBrand extends BrandSeries {
 
 export interface WeekStoriesPanel {
   empty: boolean;
-  capturedLabel: string; // "Live at 22 Dec, 15:00 UTC (last 24 h)"
+  capturedLabel: string; // "Live at 22 Dec (last 24 h)"
   brands: WeekStoryBrand[]; // every brand, client first
   leader: string; // short name with the most stories ("" when none)
   note: string; // "Instagram shows no public story views: counts, cadence and stickers only."
@@ -1976,6 +1980,10 @@ export interface Dashboard {
   niches?: import("./social-intel").NicheFinder; // Creator niches to tap (Influencers screen; not in GOLDEN_KEYS)
   screens: Partial<Record<ScreenId, ScreenView>>; // one view per stage screen: answer, KPIs, actions, evidence (lib/insights/screens.ts; not in GOLDEN_KEYS)
   system: SystemView; // Overview: journey map, the leak and the top 3 actions (lib/insights/screens.ts; not in GOLDEN_KEYS)
+  /** Distinct creatives per brand, own page only, product-feed ads folded (lib/insights/creativeGroups.ts; not in GOLDEN_KEYS). Every gallery reads this, never `items`. */
+  creativeGroups?: CreativeGroupView[];
+  /** Items that break their brand's pattern, per channel (lib/insights/outliers.ts; not in GOLDEN_KEYS). */
+  outliers?: OutliersView;
 }
 
 export const GOLDEN_KEYS = [
@@ -2102,7 +2110,7 @@ export const SCREEN_TITLES: Record<ScreenId, string> = {
   shelf: "E-com & quick commerce",
   ai: "AI visibility",
   seo: "SEO & search",
-  comp: "Competitors",
+  comp: "Proof & reputation",
   infl: "Influencers",
   web: "Website",
 };
@@ -2157,12 +2165,18 @@ export interface ActionView {
   leverageLabel: "Rule" | "Information" | "Loop" | "Structure" | "Buffer" | "More of the same";
   evidenceId?: string; // EvidenceView.id it rests on
   overviewRank?: 1 | 2 | 3; // set when it is one of the Overview top 3
+  /** The finding this recommendation answers (FindingView.id on the same screen). */
+  findingId?: string;
+  /** One line with the single number from that finding: why we recommend it. */
+  because?: string;
 }
 
 export interface EvidenceView {
   id: string; // stable: "shelf.stock"; also the DOM id for scrolling
   claim: string; // the claim title, a sentence with its number
   source: string; // one line
+  /** The items a claim names (evidence rule: a named or superlative claim shows its item). */
+  exemplars?: Exemplar[];
 }
 
 export interface ScreenView {
@@ -2177,6 +2191,34 @@ export interface ScreenView {
   more: string[]; // names of what sits in More detail
   source: string;
   empty: boolean;
+  // --- the audit frame (docs/redesign/v3-premium-spec.md section 3) ---
+  /** What we audited: sources, brands, items and this screen's own capture dates. */
+  audit?: AuditScope;
+  /** The verdict (governing thought): one sentence. Falls back to `answer`. */
+  verdict?: string;
+  /** At most 3 measures for the scoreline (kpis stays whole for the system view). */
+  scoreline?: KpiView[];
+  /** What we found: at most 3 findings, each Strength, Gap or Risk with its items. */
+  findings?: FindingView[];
+  /** Items that break their brand's pattern on this screen's channels, at most 3. */
+  outliers?: OutlierView[];
+  /** The one-line outlier rule for this screen, null when the screen has no outlier strip. */
+  outlierRule?: string | null;
+  /** Brands with too few items to call an outlier ("MuscleBlaze: 1 post, too few to call"). */
+  outlierTooFew?: string[];
+  /** Sources, rules and honesty notes, shown under "How we know". */
+  howWeKnow?: string[];
+  /** What we recommend: at most 3, each answering one finding (findingId), with a because-line. */
+  recommendations?: ActionView[];
+}
+
+/** "What we audited": one line built from the dataset. */
+export interface AuditScope {
+  sources: string; // "Meta Ad Library and Google Ads Transparency"
+  brands: number;
+  items: string; // "351 Meta ads, 145 Google ads"
+  dates: string; // "28 Dec 2026" or "21–28 Dec 2026"
+  line: string; // the whole line
 }
 
 export interface StageView {
@@ -2194,6 +2236,10 @@ export interface StageView {
   line: string; // at most 14 words
   /** One per screen in the stage: who leads that screen's primary KPI (null = you, or level). */
   leads: StageLead[];
+  /** The audit verdict for the stage: Risk when it has a blocker, Gap when behind or close, else Strength. */
+  verdict?: Verdict;
+  /** "Ahead on AI visibility" when the stage leads on another screen than its stage KPI. */
+  aside?: string | null;
 }
 
 /** Who leads a screen's primary measure, for the journey card ("Social content: Whole Truth leads posts this week"). */
@@ -2258,4 +2304,106 @@ export interface SystemView {
   /** Brands outside the tracked set that lead a measure (shelf top slots), labelled not tracked. */
   untracked: RivalView[];
   source: string;
+  /** What we audited, across every channel. */
+  audit?: AuditScope;
+  /** The verdict built from the stage verdicts and the stages the top 3 fix. */
+  verdict?: string;
+  /** The stages the verdict names as problems: exactly the stages of `top`. */
+  verdictStages?: StageKey[];
+  /** The top 3 outliers across channels. */
+  outliers?: OutlierView[];
+  outlierRule?: string;
+  howWeKnow?: string[];
+}
+
+// ---------------------------------------------------------------------------
+// The audit: findings, exemplars, outliers, creative groups (not golden).
+// docs/redesign/v3-premium-spec.md sections 4.3, 5 and 7.
+// ---------------------------------------------------------------------------
+
+/** A finding's verdict chip; the only chips in the product. */
+export type Verdict = "strength" | "gap" | "risk";
+
+export type ExemplarKind = "meta-ad" | "google-ad" | "ig-post" | "tagged-post" | "creator" | "ai-answer" | "serp-result" | "listing" | "reddit-thread" | "site-shot";
+
+/** The item behind a claim. Scraped copy sits under `title` (a free-text key for the genericity test). */
+export interface Exemplar {
+  kind: ExemplarKind;
+  id: string; // ad_archive_id, creative_id, shortcode, listing url, ...
+  brand: string; // BrandRow.short, or the platform brand for untracked shelf rows
+  me: boolean; // the client's own item
+  img: string | null; // local path only; never a CDN URL
+  hash?: string | null; // image hash, for duplicate checks
+  title: string; // caption: ad headline / first line / question / listing name
+  num: string; // the claim's number on the item: "685 days", "71.9K plays"
+  date: string; // "since 11 Feb 2025" / "posted 22 Dec 2026"
+  link: string | null;
+  variants?: number; // "runs as N ads"
+  format?: string; // plain word: "Static image", "Reel"
+  excerpt?: string; // quoted text shown in place of a picture: an AI answer, a thread, an ad's full copy (scraped)
+  /** Set when the item is also an outlier on its screen: the strip leaves it out and the finding carries its multiple. */
+  outlier?: { label: string; kind: OutlierView["kind"]; learn: string };
+}
+
+export interface FindingView {
+  id: string; // "ads.proven"
+  verdict: Verdict;
+  text: string; // <= 25 words, one idea
+  kpiId?: string;
+  exemplars: Exemplar[]; // <= 4 shown
+  more?: number; // total when a count claim names more than are shown
+  note?: string; // honesty label in plain words
+}
+
+export type OutlierChannel = "posts" | "reels" | "meta" | "google" | "tagged" | "ai" | "search" | "shelf";
+
+export interface OutlierView {
+  id: string;
+  channel: OutlierChannel;
+  screen: ScreenId;
+  kind: "copy" | "double-down" | "fix";
+  isClient: boolean;
+  item: Exemplar;
+  metric: string; // "days live", "plays", "likes + comments"
+  value: string;
+  usual: string;
+  multiple: number;
+  multipleLabel: string; // "28× usual"
+  n: number;
+  strong: boolean;
+  flags: ("collab" | "unusual" | "small-sample")[];
+  learn: string; // "Likely why: static image, number-led hook, 'no junk' claim."
+}
+
+export interface OutliersView {
+  rule: string;
+  byScreen: Partial<Record<ScreenId, OutlierView[]>>;
+  /** Every outlier on a channel, before the 3-per-screen cut (Full data). */
+  all: OutlierView[];
+  top: OutlierView[];
+  tooFew: Partial<Record<ScreenId, string[]>>;
+  rules: Partial<Record<ScreenId, string>>;
+}
+
+/** One distinct creative: ads that share an image or the same copy, from the brand's own page. */
+export interface CreativeGroupView {
+  key: string;
+  brandId: string;
+  brand: string; // short name
+  me: boolean;
+  src: "meta" | "google" | "ig";
+  img: string | null;
+  hash: string | null;
+  t: string; // caption: title, else the first line of body (<= 70 chars); never the page name
+  text: string; // the full copy, for the detail view (scraped; a free-text key)
+  ads: number; // "runs as N ads"
+  ids: string[]; // longest-running first
+  days: number | null; // max days live
+  start: string | null; // earliest start (YYYY-MM-DD)
+  lastSeen: string | null;
+  format: string; // plain word
+  catalogue: boolean; // product-feed ads folded into one card
+  proven: boolean; // own page, not product-feed, active, live 90+ days
+  active: boolean;
+  link: string | null; // library URL of the longest-running ad
 }

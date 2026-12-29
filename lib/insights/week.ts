@@ -370,7 +370,7 @@ export function buildWeek(ds: Dataset): WeekView {
   const capAt = storyRows.reduce((m, r) => (r.captured_at > m ? r.captured_at : m), "");
   const stories: WeekStoriesPanel = {
     empty: storyRows.length === 0,
-    capturedLabel: capAt ? `Live at ${dayMon(capAt.slice(0, 10))}, ${capAt.slice(11, 16)} UTC (last 24 h)` : "",
+    capturedLabel: capAt ? `Live at ${dayMon(capAt.slice(0, 10))} (last 24 h)` : "",
     brands: storyBrands,
     leader: storyLeader && storyLeader.n > 0 ? storyLeader.short : "",
     note: "Instagram shows no public story views: counts, cadence and stickers only.",

@@ -56,7 +56,7 @@ function MetaVolume({ d, open }: { d: Dashboard; open: Open }) {
   const item = pic ? d.items.find((i) => i.image === pic.img) : undefined;
   const starred = d.comp.filter((c) => c.meta.trim().endsWith("*")).map((c) => c.short);
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--sp-5)", alignItems: "flex-start" }}>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--sp-4)", alignItems: "flex-start" }}>
       <div style={{ flex: "1 1 360px", minWidth: 0 }}>
         <BarList
           rows={rows}
@@ -143,7 +143,7 @@ function VoiceVsSearch({ d }: { d: Dashboard }) {
         Voice is your share of the ads and posts counted; search is your share of Google searches for the tracked brands&apos; names. Brands whose voice runs ahead of their search tend to grow
         (a published benchmark, not measured here).
       </span>
-      <ul aria-label="Share of voice and share of search by brand" className="si-g12" style={{ listStyle: "none", margin: 0, padding: 0, rowGap: "var(--sp-4)" }}>
+      <ul aria-label="Share of voice and share of search by brand" className="si-g12" style={{ listStyle: "none", margin: 0, padding: 0, rowGap: "var(--sp-3)" }}>
         {sorted.map((r) => (
           <li key={r.brand} className="si-span-6" aria-label={`${r.short}: voice ${r.sov}%, search ${r.sos}%, gap ${r.excessLabel}`} style={{ display: "flex", flexDirection: "column", gap: "var(--sp-1)", minWidth: 0 }}>
             <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--sp-2)" }}>

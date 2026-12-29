@@ -182,7 +182,15 @@ export async function refreshClient(slug: string, opts: RefreshOptions = {}): Pr
     let failed = 0;
     await mapLimit(refs, opts.mediaConcurrency ?? 6, async (ref) => {
       try {
-        ref.row[ref.field] = await media.save({ client: client.slug, source, id: ref.id, url: ref.url });
+        const req = { client: client.slug, source, id: ref.id, url: ref.url };
+        if (media.saveHashed && ref.field === "image_path") {
+          // The hash lets insights fold repeats of one creative (catalogue ads share an image).
+          const { url, hash } = await media.saveHashed(req);
+          ref.row[ref.field] = url;
+          ref.row.image_hash = hash;
+        } else {
+          ref.row[ref.field] = await media.save(req);
+        }
         saved++;
       } catch (e) {
         failed++;

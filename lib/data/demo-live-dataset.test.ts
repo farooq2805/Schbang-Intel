@@ -24,6 +24,8 @@ function imagePaths(d: Dataset): string[] {
     ...d.siteShots.flatMap((s) => [s.fold_path, s.full_path]),
     ...d.shelf.map((s) => s.image_path),
     ...d.prospects.flatMap((p) => [p.pic_path, p.surfaced_post?.thumb_path, ...p.recent_posts.map((x) => x.thumb_path)]),
+    ...d.taggedPosts.map((t) => t.image_path),
+    ...d.creators.map((c) => c.pic_path),
   ].filter((p): p is string => Boolean(p));
 }
 
@@ -63,4 +65,12 @@ test("live demo dataset: every image path is a local /demo/ file, no CDN URLs", 
   }
   const cdn = JSON.stringify(d).match(/https?:\/\/[^"]*(cdninstagram|fbcdn|googlesyndication)[^"]*/);
   assert.equal(cdn, null, "no expiring CDN URLs");
+});
+
+test("live demo dataset: every Meta and Google creative with an image carries its image_hash", async () => {
+  const d = (await live.getDataset("yogabar"))!;
+  for (const r of [...d.metaAds, ...d.googleAdCreatives]) {
+    if (!r.image_path) continue;
+    assert.match(String(r.image_hash ?? ""), /^[0-9a-f]{40}$/, `${"ad_archive_id" in r ? r.ad_archive_id : r.creative_id}: image_hash`);
+  }
 });

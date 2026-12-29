@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchPublic, readCapped, type Fetcher, type UrlGuard } from "./http";
 
@@ -24,6 +25,13 @@ export interface MediaRequest {
 
 export interface MediaSaver {
   save(req: MediaRequest): Promise<string>;
+  /** Same as save, plus the SHA-1 (hex) of the stored bytes, so rows can carry `image_hash` (creative dedupe). */
+  saveHashed?(req: MediaRequest): Promise<{ url: string; hash: string }>;
+}
+
+/** SHA-1 of image bytes, hex: the `image_hash` stored with a row (same bytes = same creative). */
+export function imageHash(bytes: Uint8Array): string {
+  return createHash("sha1").update(bytes).digest("hex");
 }
 
 export interface MediaOptions {
@@ -49,6 +57,11 @@ export class MediaError extends Error {
 
 /** Download `req.url` (deadline, 5 MB cap, image/* only) and upload it; returns the public URL. */
 export async function saveImage(req: MediaRequest, o: MediaOptions): Promise<string> {
+  return (await saveImageHashed(req, o)).url;
+}
+
+/** saveImage, also returning the SHA-1 of the stored bytes. */
+export async function saveImageHashed(req: MediaRequest, o: MediaOptions): Promise<{ url: string; hash: string }> {
   const res = await fetchPublic(req.url, {
     fetcher: o.fetcher,
     assertUrl: o.assertUrl,
@@ -68,11 +81,11 @@ export async function saveImage(req: MediaRequest, o: MediaOptions): Promise<str
   if (!bytes.byteLength) throw new MediaError(`image ${req.id}: empty body`);
   const path = mediaPath(req);
   await o.storage.upload(path, bytes, type);
-  return o.storage.publicUrl(path);
+  return { url: o.storage.publicUrl(path), hash: imageHash(bytes) };
 }
 
 export function createMediaSaver(o: MediaOptions): MediaSaver {
-  return { save: (req) => saveImage(req, o) };
+  return { save: (req) => saveImage(req, o), saveHashed: (req) => saveImageHashed(req, o) };
 }
 
 /** Supabase Storage adapter for the `media` bucket (service-role client). */

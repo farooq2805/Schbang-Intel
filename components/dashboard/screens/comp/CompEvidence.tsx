@@ -119,14 +119,14 @@ function Threat({ d }: { d: Dashboard }) {
             {t.short}
           </b>
         </span>
-        <ul className="si-t-body" style={{ margin: 0, paddingLeft: "var(--sp-5)", display: "flex", flexDirection: "column", gap: "var(--sp-1)" }}>
+        <ul className="si-t-body" style={{ margin: 0, paddingLeft: "var(--sp-4)", display: "flex", flexDirection: "column", gap: "var(--sp-1)" }}>
           {t.facts.map((f) => (
             <li key={f}>{f}</li>
           ))}
         </ul>
       </div>
       {t.question ? (
-        <div className="si-span-6" style={{ display: "flex", flexDirection: "column", gap: "var(--sp-1)", padding: "var(--sp-3) var(--sp-4)", borderRadius: "var(--radius-inner)", background: "var(--bg)" }}>
+        <div className="si-span-6" style={{ display: "flex", flexDirection: "column", gap: "var(--sp-1)", padding: "var(--sp-3) var(--sp-3)", borderRadius: "var(--radius-inner)", background: "var(--bg)" }}>
           <span className="si-t-meta si-muted" style={{ fontWeight: 600 }}>
             The question for you
           </span>
@@ -172,7 +172,7 @@ export function Profile({ d, rival, setRival }: { d: Dashboard; rival: string; s
                 alignItems: "center",
                 gap: "var(--sp-2)",
                 minHeight: 44,
-                padding: "0 var(--sp-4) 0 var(--sp-2)",
+                padding: "0 var(--sp-3) 0 var(--sp-2)",
                 borderRadius: "var(--radius-chip)",
                 border: `1px solid ${on ? "var(--ink)" : "var(--border-strong)"}`,
                 background: on ? "var(--ink)" : "var(--surface)",
@@ -194,7 +194,7 @@ export function Profile({ d, rival, setRival }: { d: Dashboard; rival: string; s
           {notes.length ? (
             <div className="si-g12">
               {notes.map((n) => (
-                <div key={n.l} className="si-span-6" style={{ display: "flex", flexDirection: "column", gap: "var(--sp-1)", padding: "var(--sp-3) var(--sp-4)", borderRadius: "var(--radius-inner)", background: "var(--bg)" }}>
+                <div key={n.l} className="si-span-6" style={{ display: "flex", flexDirection: "column", gap: "var(--sp-1)", padding: "var(--sp-3) var(--sp-3)", borderRadius: "var(--radius-inner)", background: "var(--bg)" }}>
                   <span className="si-t-meta si-muted" style={{ fontWeight: 600 }}>
                     {n.l}
                   </span>

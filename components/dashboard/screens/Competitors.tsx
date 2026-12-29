@@ -1,17 +1,16 @@
 "use client";
 
 /**
- * Competitors (Consider): how a shopper compares you with the rival next to
- * you. One template: the answer, the scorecard, up to 3 actions, the evidence
- * they rest on (the proof line rivals use, what Reddit says, the rival to
- * watch, the rival profile you pick), then one closed "More detail" with the
- * side-by-side table of every brand, the head to head, the rival's best
- * creatives and every Reddit thread. The view (d.screens.comp) decides the
- * words and the order; this file decides how each evidence id is drawn.
+ * Proof & reputation (Consider; the screen key stays "comp"), as an audit section
+ * (docs/redesign/v3-premium-spec.md 6.7): what we audited, the verdict, the scoreline, what we found (the thread
+ * quotes and the proof ads themselves), what we recommend. Reddit has too few threads for an outlier rule, so the
+ * most-upvoted thread is shown inside its finding. Full data, closed, holds the evidence blocks, every brand side
+ * by side, the rival profiles, the head to head, the rival's best creatives and every Reddit thread.
  */
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { SCREEN_TITLES, type Comp, type Dashboard, type H2HRow, type Item } from "@/lib/model/dashboard";
 import CreativeCard from "../CreativeCard";
+import { dedupeItems } from "../audit/dedupe";
 import type { ScreenProps } from "../types";
 import {
   BAD,
@@ -42,11 +41,8 @@ import { metaFootnote } from "./Ads";
 import { IconTitle } from "./ads/AdIntel";
 import { CompEvidence, Profile } from "./comp/CompEvidence";
 import { RedditPulse } from "../reddit/RedditPulse";
-import { ScreenFrame } from "../kit/ScreenFrame";
-import { KpiRow } from "../kit/KpiRow";
-import { WhatToDo } from "../kit/ActionCard";
+import { AuditScreen } from "../audit/AuditScreen";
 import { EvidenceList } from "../kit/Evidence";
-import { MoreDetail } from "../kit/MoreDetail";
 import { EmptyScreen } from "../kit/EmptyScreen";
 
 const TH: CSSProperties = { ...TH0, verticalAlign: "bottom" };
@@ -322,7 +318,7 @@ function HeadToHead({ d, rival }: { d: Dashboard; rival: string }) {
 /** More detail: the rival's top posts and longest-running ads. */
 function BestCreatives({ d, rival, open }: { d: Dashboard; rival: string; open: ScreenProps["open"] }) {
   const cp = d.comp.find((c) => c.brand === rival);
-  const list = useMemo(() => competitorCreatives(d.items, rival), [d.items, rival]);
+  const list = useMemo(() => dedupeItems(competitorCreatives(d.items, rival), d.creativeGroups), [d.items, rival, d.creativeGroups]);
   return (
     <>
       {cp ? (
@@ -361,33 +357,40 @@ export default function CompetitorsScreen({ d, open, initial }: ScreenProps) {
     const want = initial?.compBrand ?? initial?.brand;
     return want && rivals.some((r) => r.brand === want) ? want : (d.board?.threat?.brand && rivals.some((r) => r.brand === d.board.threat!.brand) ? d.board.threat.brand : (rivals[0]?.brand ?? ""));
   });
-  // Arriving for a named rival (an older deep link): open More detail, where its head to head and creatives sit.
-  useEffect(() => {
-    if (!initial?.compBrand) return;
-    const el = document.getElementById("comp-more") as HTMLDetailsElement | null;
-    if (el && !el.open) el.open = true;
-  }, [initial?.compBrand]);
+  // Arriving for a named rival (an older deep link): open Full data, where its head to head and creatives sit.
+  const [full, setFull] = useState(!!initial?.compBrand);
   const v = d.screens?.comp;
   if (!v || v.empty) return <EmptyScreen stage="consider" title={SCREEN_TITLES.comp} />;
+  const names = [...v.more.filter((n) => /Reddit/.test(n)), ...v.evidence.map((e) => e.claim.replace(/[.:;].*$/, "")), ...v.more.filter((n) => !/Reddit/.test(n))];
   return (
-    <ScreenFrame stage={v.stage} title={v.title} answer={v.answer} source={v.source}>
-      <KpiRow kpis={v.kpis} clientShort={d.client.short} />
-      <WhatToDo actions={v.actions} />
-      <EvidenceList>
-        {v.evidence.map((e) => (
-          <CompEvidence key={e.id} e={e} d={d} />
-        ))}
-        <MoreDetail id="comp-more" items={v.more}>
-          <SideBySide d={d} />
-          <section style={{ display: "flex", flexDirection: "column", gap: "var(--sp-4)" }}>
-            <H2 title={<IconTitle icon="creators">Rival profiles</IconTitle>} sub="Pick a rival: what they do better, what you can borrow, where they are weak. Analyst notes." />
-            <Profile d={d} rival={rival} setRival={setRival} />
-          </section>
-          <HeadToHead d={d} rival={rival} />
-          <BestCreatives d={d} rival={rival} open={open} />
-          <RedditPulse d={d} />
-        </MoreDetail>
-      </EvidenceList>
-    </ScreenFrame>
+    <AuditScreen
+      d={d}
+      v={v}
+      fullOpen={full}
+      onFullToggle={setFull}
+      fullItems={names}
+      full={
+        <>
+          <ul className="v3-toc v3-label">
+            {names.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+          <EvidenceList>
+            <RedditPulse d={d} />
+            {v.evidence.map((e) => (
+              <CompEvidence key={e.id} e={e} d={d} />
+            ))}
+            <SideBySide d={d} />
+            <section style={{ display: "flex", flexDirection: "column", gap: "var(--sp-3)" }}>
+              <H2 title={<IconTitle icon="creators">Rival profiles</IconTitle>} sub="Pick a rival: what they do better, what you can borrow, where they are weak. Analyst notes." />
+              <Profile d={d} rival={rival} setRival={setRival} />
+            </section>
+            <HeadToHead d={d} rival={rival} />
+            <BestCreatives d={d} rival={rival} open={open} />
+          </EvidenceList>
+        </>
+      }
+    />
   );
 }

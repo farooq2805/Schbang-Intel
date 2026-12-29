@@ -32,13 +32,13 @@ const CSS = `
 .si-sv-area{position:relative;height:160px}
 .si-sv-area svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .si-sv-months{grid-column:2;display:flex;justify-content:space-between;padding-top:4px}
-.si-sv-legend{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;column-gap:var(--sp-4);row-gap:var(--sp-1)}
+.si-sv-legend{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;column-gap:var(--sp-3);row-gap:var(--sp-1)}
 .si-sv-legend li{display:inline-flex;align-items:center;gap:6px}
 .si-sv-swatch{width:16px;height:4px;border-radius:2px;flex:none}
 .si-sv-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap-cards)}
-.si-sv-fact{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-4);border-radius:var(--radius-inner);background:var(--bg);min-width:0}
+.si-sv-fact{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-3);border-radius:var(--radius-inner);background:var(--bg);min-width:0}
 .si-kt-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.si-kt-row{display:grid;grid-template-columns:minmax(180px,1.1fr) minmax(120px,0.7fr) minmax(0,2fr);gap:var(--sp-4);padding:var(--sp-3) 0;border-top:1px solid var(--border);align-items:start}
+.si-kt-row{display:grid;grid-template-columns:minmax(180px,1.1fr) minmax(120px,0.7fr) minmax(0,2fr);gap:var(--sp-3);padding:var(--sp-3) 0;border-top:1px solid var(--border);align-items:start}
 .si-kt-row:first-child{border-top:none;padding-top:0}
 .si-kt-head{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:var(--sp-2);row-gap:2px;align-items:baseline}
 .si-kt-n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:12px;background:var(--bg);font-weight:600;align-self:start}
@@ -49,7 +49,7 @@ const CSS = `
 .si-kt-big{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-2)}
 .si-kt-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1)}
 .si-kt-list li{display:flex;flex-wrap:wrap;column-gap:var(--sp-2);align-items:baseline}
-.si-kt-gap{padding:var(--sp-3) var(--sp-4);border-radius:var(--radius-inner);background:var(--bg);display:flex;flex-direction:column;gap:var(--sp-1)}
+.si-kt-gap{padding:var(--sp-3) var(--sp-3);border-radius:var(--radius-inner);background:var(--bg);display:flex;flex-direction:column;gap:var(--sp-1)}
 @media (max-width:899px){.si-kt-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:var(--sp-3)}.si-kt-detail{grid-column:1/-1}.si-kt-vol{align-items:flex-end;text-align:right}}
 @media (max-width:599px){.si-kt-row{grid-template-columns:minmax(0,1fr)}.si-kt-vol{align-items:flex-start;text-align:left;padding-left:32px}.si-kt-detail{grid-column:auto}.si-kt-brand{grid-template-columns:20px minmax(0,1.3fr) minmax(40px,0.7fr) 92px}.si-kt-val{flex-direction:column;align-items:flex-end;gap:0}}
 @media (max-width:599px){.si-sv-facts{grid-template-columns:minmax(0,1fr)}.si-sv-share{grid-template-columns:20px minmax(0,1.3fr) minmax(40px,1fr) 40px}}
@@ -201,13 +201,14 @@ function TrendLines({ t }: { t: ShareTrend }) {
   );
 }
 
-export function SearchShare({ ms }: { ms: BoardView["marketShare"] }) {
+export function SearchShare({ ms, averageOnly }: { ms: BoardView["marketShare"]; averageOnly?: boolean }) {
   const t = ms.sosTrend;
-  const hasTrend = t.months.length > 1;
+  // The proof shows the 12-month average only, the number the screen quotes; the month-by-month lines live in Full data.
+  const hasTrend = !averageOnly && t.months.length > 1;
   return (
     <div className="si-g12">
       <div className={`${hasTrend ? "si-span-6" : "si-span-12"} si-sv-col`}>
-        <span className="si-t-meta si-muted">Share of search, average month (the screen&apos;s headline number)</span>
+        {averageOnly ? null : <span className="si-t-meta si-muted">Share of search, average month (the screen&apos;s headline number)</span>}
         <ShareBars cells={ms.shareOfSearch.cells} />
         <span className="si-t-meta si-muted">{ms.shareOfSearch.basis}</span>
       </div>
@@ -351,7 +352,7 @@ function TierKeywords({ t }: { t: KeywordTierRow }) {
 export function KeywordTiers({ kt }: { kt: KeywordTiersView }) {
   if (kt.empty || !kt.tiers.length) return null;
   return (
-    <div className="si-sv-col" style={{ gap: "var(--sp-4)" }}>
+    <div className="si-sv-col" style={{ gap: "var(--sp-3)" }}>
       <ol className="si-kt-rows" aria-label="Keyword tiers">
         {kt.tiers.map((t) => (
           <li key={t.k} className="si-kt-row">

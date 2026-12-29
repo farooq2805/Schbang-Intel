@@ -15,10 +15,7 @@ import type { ScreenProps } from "../types";
 import GoodFit from "../GoodFit";
 import { EmptyScreen } from "../kit/EmptyScreen";
 import { Evidence, EvidenceList } from "../kit/Evidence";
-import { KpiRow } from "../kit/KpiRow";
-import { MoreDetail } from "../kit/MoreDetail";
-import { ScreenFrame } from "../kit/ScreenFrame";
-import { WhatToDo } from "../kit/ActionCard";
+import { AuditScreen } from "../audit/AuditScreen";
 import type { SectionIconName } from "../icons";
 import { IconExternal } from "../goodfit/parts";
 import { NicheRest, NicheTop } from "./infl/CreatorNiches";
@@ -166,7 +163,7 @@ function EveryCreator({ d, initialBrand }: { d: Dashboard; initialBrand: string 
               <tr key={c.u}>
                 <td style={TD}>
                   <a href={c.link} target="_blank" rel="noopener noreferrer" className="si-link si-tap-inline" style={{ display: "inline-flex", alignItems: "center", gap: "var(--sp-3)", color: INK, textDecoration: "none" }}>
-                    <Avatar ini={c.ini} av={c.av} size={32} />
+                    <Avatar ini={c.ini} av={c.av} src={c.pic} size={32} />
                     <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
                       <span className="si-t-body" style={{ fontWeight: 600 }}>
                         {c.u}
@@ -213,7 +210,7 @@ function EveryCreator({ d, initialBrand }: { d: Dashboard; initialBrand: string 
         </Button>
       ) : null}
       <span className="si-t-meta si-muted">
-        Creator type is read from each creator’s bio and caption. Profile photos are not stored; initials stand in.
+        Creator type is read from each creator’s bio and caption. Initials stand in where no profile photo was captured.
         {!showDeal && list.length ? ` Every creator shown is ${list[0].paid.toLowerCase()}, so the deal column is hidden.` : ""}
       </span>
     </Topic>
@@ -281,7 +278,7 @@ function BrandTable({ d, perBrand }: { d: Dashboard; perBrand: number }) {
           </tbody>
         </table>
       </ScrollTable>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--sp-2) var(--sp-6)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--sp-2) var(--sp-5)" }}>
         <div style={{ display: "flex", gap: "var(--sp-3)", alignItems: "center" }}>
           <span className="si-t-meta si-muted" style={{ fontWeight: 600 }}>
             Type
@@ -307,7 +304,7 @@ function Recruit({ d }: { d: Dashboard }) {
       <ul className="si-g12" style={{ listStyle: "none", margin: 0, padding: 0, gap: "var(--gap-cards)" }}>
         {d.recruit.map((c) => (
           <li key={c.u} className="si-span-6" style={{ display: "flex", gap: "var(--sp-3)", alignItems: "flex-start", padding: "var(--sp-3)", borderRadius: "var(--radius-inner)", background: "var(--bg)", minWidth: 0 }}>
-            <Avatar ini={c.ini} av={c.av} />
+            <Avatar ini={c.ini} av={c.av} src={c.pic} />
             <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: "1 1 auto", minWidth: 0 }}>
               <b className="si-t-body">{c.u}</b>
               <span className="si-t-meta si-muted si-num">
@@ -359,6 +356,7 @@ const ICON: Record<string, SectionIconName> = {
 };
 
 export default function InfluencersScreen({ d, initial }: ScreenProps) {
+  const [full, setFull] = useState(false);
   const v = d.screens?.infl;
   if (!v || v.empty) return <EmptyScreen stage="discover" title={SCREEN_TITLES.infl} />;
   const cl = clientRef(d);
@@ -372,24 +370,33 @@ export default function InfluencersScreen({ d, initial }: ScreenProps) {
     if (e.id === "infl.niches") return <NicheTop v={d.niches} client={cl.short} />;
     return null;
   };
+  const blocks = v.evidence.map((e) => ({ e, b: body(e) })).filter((x) => x.b);
+  const names = [...v.more, ...blocks.map((x) => x.e.claim.replace(/[.:].*$/, ""))];
 
   return (
-    <ScreenFrame stage={v.stage} title={v.title} answer={v.answer} source={v.source}>
-      <KpiRow kpis={v.kpis} clientShort={d.client.short} />
-      <WhatToDo actions={v.actions} />
-      <EvidenceList>
-        {v.evidence.map((e) => {
-          const b = body(e);
-          return b ? (
-            <Evidence key={e.id} ev={e} icon={ICON[e.id] ?? "creators"}>
-              {b}
-            </Evidence>
-          ) : null;
-        })}
-        <MoreDetail items={v.more}>
-          <InflMore d={d} initialBrand={initialBrand} perBrand={perBrand} />
-        </MoreDetail>
-      </EvidenceList>
-    </ScreenFrame>
+    <AuditScreen
+      d={d}
+      v={v}
+      fullOpen={full}
+      onFullToggle={setFull}
+      fullItems={names}
+      full={
+        <>
+          <ul className="v3-toc v3-label">
+            {names.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+          <EvidenceList>
+            {blocks.map(({ e, b }) => (
+              <Evidence key={e.id} ev={e} icon={ICON[e.id] ?? "creators"}>
+                {b}
+              </Evidence>
+            ))}
+            <InflMore d={d} initialBrand={initialBrand} perBrand={perBrand} />
+          </EvidenceList>
+        </>
+      }
+    />
   );
 }

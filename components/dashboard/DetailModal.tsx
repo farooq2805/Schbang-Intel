@@ -249,7 +249,7 @@ export default function DetailModal({
                   fontWeight: 600,
                 }}
               >
-                Top performer
+                {sel.src === "ig" ? "Well above its usual" : "Live 90+ days"}
               </span>
             ) : null}
 

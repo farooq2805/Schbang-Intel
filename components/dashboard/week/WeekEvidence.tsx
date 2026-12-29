@@ -57,7 +57,7 @@ export function WinnerEvidence({ w, onOpen }: { w: WeekView; onOpen: (p: WeekPos
   const unusual = w.brands.some((b) => b.thisWeek.engClean != null && b.thisWeek.engClean !== b.thisWeek.eng);
   const p = w.dominant?.post ?? null;
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--sp-5)", alignItems: "flex-start" }}>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--sp-4)", alignItems: "flex-start" }}>
       <div style={{ flex: "1 1 360px", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--sp-3)" }}>
         <span className="si-t-meta si-muted">
           Share of likes + comments on each brand&apos;s own posts, {w.thisWeek.label}
@@ -125,13 +125,13 @@ export function FormatEvidence({ w }: { w: WeekView }) {
   const missing = totals.filter((f) => f.posts === 0);
   const cols = `minmax(120px, 1.4fr) repeat(${used.length}, minmax(64px, 1fr))`;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-4)" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-3)" }}>
       <div className="si-g12" style={{ gap: "var(--gap-cards)" }}>
         {totals.map((f) => (
           <div
             key={f.k}
             className="si-span-4"
-            style={{ background: "var(--bg)", borderRadius: "var(--radius-inner)", padding: "var(--sp-3) var(--sp-4)", display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}
+            style={{ background: "var(--bg)", borderRadius: "var(--radius-inner)", padding: "var(--sp-3) var(--sp-3)", display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}
           >
             <span className="si-t-meta si-muted" style={{ fontWeight: 600 }}>
               {f.label}
@@ -183,7 +183,7 @@ export function FormatEvidence({ w }: { w: WeekView }) {
         const one = f.k === "image" ? "single-image post" : f.label.toLowerCase().replace(/s$/, "");
         const collabs = w.posts.filter((p) => p.thisWeek && p.collab && p.format === f.k);
         return (
-          <p key={f.k} className="si-t-body" style={{ margin: 0, padding: "var(--sp-3) var(--sp-4)", borderRadius: "var(--radius-inner)", background: "var(--bg)" }}>
+          <p key={f.k} className="si-t-body" style={{ margin: 0, padding: "var(--sp-3) var(--sp-3)", borderRadius: "var(--radius-inner)", background: "var(--bg)" }}>
             <b>No brand posted a {one} this week.</b>{" "}
             <span className="si-muted">
               {collabs.length
@@ -218,7 +218,7 @@ function StoryRow({ s, max }: { s: WeekStoryBrand; max: number }) {
   const pics = s.thumbs.filter((t) => t.img).slice(0, THUMBS);
   const extra = s.n - pics.length;
   return (
-    <li style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--sp-3) var(--sp-4)", padding: "var(--sp-3) 0", borderTop: "1px solid var(--border)" }}>
+    <li style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--sp-3) var(--sp-3)", padding: "var(--sp-3) 0", borderTop: "1px solid var(--border)" }}>
       <span style={{ flex: "0 0 200px", display: "grid", gridTemplateColumns: "minmax(0, 1fr) 32px", alignItems: "center", gap: "var(--sp-2)", minWidth: 0 }}>
         <BrandName b={s} />
         <b className="si-t-title si-num" style={{ textAlign: "right", color: s.n ? "var(--ink)" : "var(--muted)" }}>

@@ -48,7 +48,9 @@
  *   bundle's media/ dir has it (copied as JPEG), or when the same post / ad /
  *   prospect post already has a local file from an earlier capture; else it stays
  *   empty (igPosts: "", others: null). Google text ads get no image. Every path
- *   written is checked to exist. Tagged posts and creators have no image field.
+ *   written is checked to exist. Tagged posts get /demo/<slug>/tagged/<shortCode>.jpg
+ *   (media key tag_<shortCode>) and creators /demo/<slug>/creators/<username>.jpg
+ *   (media key creator_<username>_pic), else null.
  * - asOf = the date of the newest refreshed run.
  *
  * Bundle files are untrusted third-party content: parsed as data (JSON.parse),
@@ -85,6 +87,7 @@ import type { IngestContext, MediaRef } from "@/lib/ingest/types";
 import { normHandle } from "@/lib/ingest/util";
 import { GAD_CAP } from "@/lib/insights/gads";
 import { spliceKey } from "./dataset-file";
+import { HASHED_KEYS, withImageHashes } from "./image-hash";
 import { buildGadCreatives, ERROR_PREVIEW_SHA256, GAD_PLATFORMS, majorityAdvertiser, searchedHost, type GadPull } from "./gad-creatives";
 
 const CAPTION_MAX = 500;
@@ -314,6 +317,33 @@ function main() {
     }
   } else kept.push("creators", "prospects");
 
+  // ---- tagged-post thumbnails and creator profile pictures: bundle media (tag_<shortCode>,
+  // creator_<username>_pic), else the earlier local file. Applied to the rows in use; a kept table
+  // is rewritten only when an image is new.
+  {
+    const tagImg = new Map<string, string>();
+    const creatorPic = new Map<string, string>();
+    for (const o of older) {
+      for (const t of o.taggedPosts ?? []) if (t.short_code && known(t.image_path) && !tagImg.has(t.short_code)) tagImg.set(t.short_code, t.image_path!);
+      for (const c of o.creators ?? []) if (known(c.pic_path) && !creatorPic.has(normHandle(c.username))) creatorPic.set(normHandle(c.username), c.pic_path!);
+    }
+    const safe = (s: string) => /^[A-Za-z0-9._-]+$/.test(s) && !s.startsWith(".");
+    const tagRows = (out.taggedPosts ?? ds.taggedPosts).map((t) => {
+      const sc = t.short_code;
+      const img = sc && safe(sc) ? (fromBundle(`tag_${sc}`, `demo/${slug}/tagged/${sc}.jpg`) ?? tagImg.get(sc) ?? known(`/demo/${slug}/tagged/${sc}.jpg`)) : null;
+      return { ...t, image_path: img };
+    });
+    const creatorRows = (out.creators ?? ds.creators).map((c) => {
+      const u = normHandle(c.username);
+      const pic = u && safe(u) ? (fromBundle(`creator_${c.username}_pic`, `demo/${slug}/creators/${u}.jpg`) ?? fromBundle(`creator_${u}_pic`, `demo/${slug}/creators/${u}.jpg`) ?? creatorPic.get(u) ?? known(`/demo/${slug}/creators/${u}.jpg`)) : null;
+      return { ...c, pic_path: pic };
+    });
+    const changed = <T,>(a: T[], b: T[], k: keyof T) => a.some((x, i) => (x[k] ?? null) !== (b[i]?.[k] ?? null));
+    if (out.taggedPosts || changed(tagRows, ds.taggedPosts, "image_path")) out.taggedPosts = tagRows;
+    if (out.creators || changed(creatorRows, ds.creators, "pic_path")) out.creators = creatorRows;
+    report.push(`tagged-post images ${imgCount(tagRows.map((t) => t.image_path))}; creator pictures ${imgCount(creatorRows.map((c) => c.pic_path))}`);
+  }
+
   // ---- Meta ads
   const meta = itemsOf("04_meta_ads");
   if (meta) {
@@ -458,6 +488,12 @@ function main() {
   if (missingImg.length && !dry) throw new Error(`image paths missing under public/: ${missingImg.slice(0, 5).join(", ")}`);
   const cdn = JSON.stringify(out).match(/https?:\/\/[^"]*(cdninstagram|fbcdn|googlesyndication)[^"]*/);
   if (cdn) throw new Error(`CDN URL in refreshed rows: ${cdn[0].slice(0, 80)}`);
+
+  // ---- image_hash on every refreshed creative row (the demo has no ingest to write it)
+  for (const k of HASHED_KEYS) {
+    const rows = (out as Record<string, unknown>)[k];
+    if (Array.isArray(rows)) (out as Record<string, unknown>)[k] = withImageHashes(rows as { image_path?: string | null }[], pub);
+  }
 
   let text = raw0;
   for (const [k, v] of Object.entries(out)) text = spliceKey(text, k, v);
@@ -620,6 +656,8 @@ function imagePaths(d: Dataset): string[] {
     ...(d.siteShots ?? []).flatMap((s) => [s.fold_path, s.full_path]),
     ...(d.shelf ?? []).map((s) => s.image_path),
     ...(d.prospects ?? []).flatMap((p) => [p.pic_path, p.surfaced_post?.thumb_path, ...p.recent_posts.map((x) => x.thumb_path)]),
+    ...(d.taggedPosts ?? []).map((t) => t.image_path),
+    ...(d.creators ?? []).map((c) => c.pic_path),
   ].filter((p): p is string => Boolean(p));
 }
 

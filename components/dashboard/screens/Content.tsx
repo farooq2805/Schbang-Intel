@@ -16,10 +16,8 @@ import CreativeCard from "../CreativeCard";
 import DetailModal from "../DetailModal";
 import { EmptyScreen } from "../kit/EmptyScreen";
 import { Evidence, EvidenceList } from "../kit/Evidence";
-import { KpiRow } from "../kit/KpiRow";
-import { MoreDetail } from "../kit/MoreDetail";
-import { ScreenFrame } from "../kit/ScreenFrame";
-import { WhatToDo } from "../kit/ActionCard";
+import { AuditScreen } from "../audit/AuditScreen";
+import { dedupeItems } from "../audit/dedupe";
 import type { SectionIconName } from "../icons";
 import type { ScreenProps } from "../types";
 import { weekPostItem } from "../week/toItem";
@@ -101,7 +99,7 @@ const ICON: Record<string, SectionIconName> = {
 function Topic({ title, sub, children, aside }: { title: string; sub?: string; children: ReactNode; aside?: ReactNode }) {
   return (
     <section className="si-section" style={{ gap: "var(--sp-3)" }}>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "var(--sp-2) var(--sp-4)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "var(--sp-2) var(--sp-3)" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: "1 1 auto", minWidth: 0 }}>
           <h3 className="si-t-title" style={{ margin: 0 }}>
             {title}
@@ -116,7 +114,7 @@ function Topic({ title, sub, children, aside }: { title: string; sub?: string; c
 }
 
 /** A light tile inside More detail (no card inside a card). */
-const TILE = { background: "var(--bg)", borderRadius: "var(--radius-inner)", padding: "var(--sp-4)", display: "flex", flexDirection: "column", gap: "var(--sp-3)", minWidth: 0 } as const;
+const TILE = { background: "var(--bg)", borderRadius: "var(--radius-inner)", padding: "var(--sp-3)", display: "flex", flexDirection: "column", gap: "var(--sp-3)", minWidth: 0 } as const;
 
 /** Themes, comment pulse and posting days for one brand. */
 function BrandSocial({ d, initialBrand }: { d: Dashboard; initialBrand: string }) {
@@ -216,7 +214,7 @@ function EveryPost({ d, open, initialBrand }: { d: Dashboard; open: (i: Item) =>
         </span>
       </div>
       <div style={GRID4} className={GRID4_CLASS}>
-        {list.map((it) => (
+        {dedupeItems(list, d.creativeGroups).map((it) => (
           <CreativeCard key={it.id} item={it} open={open} />
         ))}
       </div>
@@ -227,7 +225,7 @@ function EveryPost({ d, open, initialBrand }: { d: Dashboard; open: (i: Item) =>
 /** The closed rest of the screen. Mounted only when More detail opens. */
 function ContentMore({ d, open, onPost, initialBrand }: { d: Dashboard; open: (i: Item) => void; onPost: (p: WeekPostView) => void; initialBrand: string }) {
   const client = clientBrand(d);
-  const best = bestCreatives(d.items, client).filter((i) => i.src === "ig");
+  const best = dedupeItems(bestCreatives(d.items, client).filter((i) => i.src === "ig"), d.creativeGroups);
   return (
     <>
       {!d.week.empty ? (
@@ -277,6 +275,7 @@ function ContentMore({ d, open, onPost, initialBrand }: { d: Dashboard; open: (i
 
 export default function ContentScreen({ d, open, initial }: ScreenProps) {
   const [sel, setSel] = useState<Item | null>(null);
+  const [full, setFull] = useState(false);
   const v = d.screens?.content;
   if (!v || v.empty) return <EmptyScreen stage="discover" title={SCREEN_TITLES.content} />;
   const w = d.week;
@@ -291,24 +290,35 @@ export default function ContentScreen({ d, open, initial }: ScreenProps) {
     if (e.id === "content.stories" && !w.stories.empty) return <StoriesEvidence w={w} />;
     return null;
   };
+  const blocks = v.evidence.map((e) => ({ e, b: body(e) })).filter((x) => x.b);
+  const names = [...v.more, ...blocks.map((x) => x.e.claim.replace(/[.:].*$/, ""))];
 
   return (
-    <ScreenFrame stage={v.stage} title={v.title} answer={v.answer} source={v.source}>
-      <KpiRow kpis={v.kpis} clientShort={d.client.short} />
-      <WhatToDo actions={v.actions} />
-      <EvidenceList>
-        {v.evidence.map((e) => {
-          const b = body(e);
-          return b ? (
-            <Evidence key={e.id} ev={e} icon={ICON[e.id] ?? "chart"}>
-              {b}
-            </Evidence>
-          ) : null;
-        })}
-        <MoreDetail items={v.more}>
-          <ContentMore d={d} open={open} onPost={onPost} initialBrand={known} />
-        </MoreDetail>
-      </EvidenceList>
+    <>
+      <AuditScreen
+        d={d}
+        v={v}
+        fullOpen={full}
+        onFullToggle={setFull}
+        fullItems={names}
+        full={
+          <>
+            <ul className="v3-toc v3-label">
+              {names.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+            <EvidenceList>
+              {blocks.map(({ e, b }) => (
+                <Evidence key={e.id} ev={e} icon={ICON[e.id] ?? "chart"}>
+                  {b}
+                </Evidence>
+              ))}
+              <ContentMore d={d} open={open} onPost={onPost} initialBrand={known} />
+            </EvidenceList>
+          </>
+        }
+      />
       <DetailModal
         item={sel}
         items={d.items}
@@ -318,7 +328,6 @@ export default function ContentScreen({ d, open, initial }: ScreenProps) {
         }}
         onClose={() => setSel(null)}
       />
-    </ScreenFrame>
+    </>
   );
 }
-

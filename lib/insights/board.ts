@@ -160,7 +160,7 @@ function shareOfSearch(ser: Ser[], p: BoardInputs): ShareProxy {
   return proxy(
     "search",
     "Share of search",
-    `Monthly Google searches for each brand's name and product terms, among the ${ser.length} tracked brands (${kfmt(total)} in all). Les Binet links share of search to future market share; it is a proxy, not market share.`,
+    `Monthly Google searches for each brand's name and product terms, among the ${ser.length} tracked brands (${kfmt(total)} in all). It is a proxy, not market share.`,
     "measured",
     ser,
     largestRemainder(vols),
@@ -476,7 +476,7 @@ function moveSeo(ws: WhiteSpaceKeyword[]): Draft | null {
     tag: "open category searches",
     title: more ? `Rank for "${top.keyword}" and ${more} more open searches` : `Rank for "${top.keyword}"`,
     gap: `No tracked brand and no marketplace is in Google's top 3 for ${ws.length === 1 ? `"${top.keyword}"` : `${ws.length} searches`} (${kfmt(vol)} a month); ${top.holders.slice(0, 2).join(" and ")} hold "${top.keyword}".`,
-    proof: { label: "Searches a month with no brand in Google's top 3", them: kfmt(vol), us: "0 top-3 spots", leader: "Open" },
+    proof: { label: "Searches a month with no tracked brand in Google's top 3", them: kfmt(vol), us: "0 top-3 spots", leader: "Open" },
     do: `Publish one guide per search (buying guide, comparison or FAQ) with product schema, starting with "${top.keyword}"; the same pages answer the questions shoppers put to AI assistants.`,
     outcome: "Top-3 ranks on these searches on the next page-one capture (benchmark CTR, an estimate, for reach).",
     timeToImpact: "2-3 months",
@@ -931,7 +931,7 @@ export function buildBoard(ds: Dataset, parts: BoardInputs): BoardView {
   }
 
   const notes = [
-    "Les Binet links share of search to future market share. Brand-term searches from Google Keyword Planner: a proxy, not market share.",
+    "Brand-term searches from Google Keyword Planner: a proxy for future market share, not market share.",
     voice.basis,
     "Excess share of voice = share of voice minus share of search. Binet & Field link excess share of voice (spend) to growth; we only see counts, so read the chart as a question, not a forecast.",
     trend.changeBasis ? `Search-share change = ${trend.changeBasis}, so one unusual month does not set the trend.` : "",

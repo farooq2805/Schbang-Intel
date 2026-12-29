@@ -350,6 +350,7 @@ export function mapTaggedPost(r: Raw): TaggedPostRow {
     caption: str(r.caption),
     url: str(r.url),
     captured_at: iso(r.captured_at),
+    image_path: strOrNull(r.image_path),
   };
 }
 
@@ -362,6 +363,7 @@ export function mapCreator(r: Raw): CreatorRow {
     business_category: strOrNull(r.business_category),
     verified: bool(r.verified),
     updated_at: iso(r.updated_at),
+    pic_path: strOrNull(r.pic_path),
   };
 }
 

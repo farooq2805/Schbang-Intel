@@ -105,7 +105,7 @@ function NicheTile({ n, rank, client }: { n: NicheView; rank: number; client: st
     <article
       className="si-span-4"
       aria-labelledby={`si-niche-${n.k}`}
-      style={{ display: "flex", flexDirection: "column", gap: "var(--sp-3)", padding: "var(--sp-4)", borderRadius: "var(--radius-inner)", background: "var(--bg)", minWidth: 0 }}
+      style={{ display: "flex", flexDirection: "column", gap: "var(--sp-3)", padding: "var(--sp-3)", borderRadius: "var(--radius-inner)", background: "var(--bg)", minWidth: 0 }}
     >
       <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--sp-2)" }}>
         <b className="si-t-body si-num" aria-hidden="true" style={{ flex: "none", width: 24, height: 24, borderRadius: 6, background: INK, color: "#FFFFFF", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
@@ -201,7 +201,7 @@ export function NicheTop({ v, client }: { v: NicheFinder | undefined; client: st
 export function NicheRest({ v }: { v: NicheFinder | undefined }) {
   if (!v || v.empty) return null;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-4)" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-3)" }}>
       <RankList niches={v.niches.slice(3)} start={4} />
       <div className="si-t-meta si-muted" style={{ display: "flex", flexDirection: "column", gap: "var(--sp-1)" }}>
         <span>

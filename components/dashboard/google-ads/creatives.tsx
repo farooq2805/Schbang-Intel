@@ -119,7 +119,7 @@ export function SearchCopy({ v, onOpen }: { v: GoogleAdsView; onOpen: (c: GadCre
 
 type Opt = { key: string; label: string; logo?: string };
 
-export function Gallery({ v, onOpen }: { v: GoogleAdsView; onOpen: (c: GadCreativeView) => void }) {
+export function Gallery({ v, onOpen, groupOf }: { v: GoogleAdsView; onOpen: (c: GadCreativeView) => void; groupOf?: (id: string) => string | undefined }) {
   const [brand, setBrand] = useState("all");
   const [plat, setPlat] = useState("all");
   const [fmt, setFmt] = useState("all");
@@ -138,9 +138,19 @@ export function Gallery({ v, onOpen }: { v: GoogleAdsView; onOpen: (c: GadCreati
   const sorted = useMemo(
     () => {
       const shown = (c: GadCreativeView) => Number(Boolean(c.image || c.title)); // nothing captured goes last
-      return [...list].sort((a, b) => shown(b) - shown(a) || b.days - a.days || b.platforms.length - a.platforms.length || b.variations - a.variations || a.id.localeCompare(b.id));
+      const out = [...list].sort((a, b) => shown(b) - shown(a) || b.days - a.days || b.platforms.length - a.platforms.length || b.variations - a.variations || a.id.localeCompare(b.id));
+      if (!groupOf) return out;
+      // One tile per distinct creative (same image or same headline and description).
+      const seen = new Set<string>();
+      return out.filter((c) => {
+        const k = groupOf(c.id);
+        if (!k) return true;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
     },
-    [list],
+    [list, groupOf],
   );
   const shown = all ? sorted : sorted.slice(0, 12);
   const brandOpts: Opt[] = [{ key: "all", label: "All brands" }, ...v.brands.filter((b) => !b.empty).map((b) => ({ key: b.brand, label: b.short, logo: b.logo }))];

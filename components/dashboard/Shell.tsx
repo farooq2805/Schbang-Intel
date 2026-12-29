@@ -9,7 +9,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Compo
 import { SCREEN_TITLES, type Dashboard, type Item } from "@/lib/model/dashboard";
 import DetailModal from "./DetailModal";
 import type { GoOpts, LockedInfo, ScreenKey, ScreenProps } from "./types";
-import { DEFAULT_THEME, INK, Live, MUTED, ORANGE, T, ThemeContext, type Theme } from "./ui";
+import { DEFAULT_THEME, INK, T, ThemeContext, type Theme } from "./ui";
 import OverviewScreen from "./screens/Overview";
 import ContentScreen from "./screens/Content";
 import AdsScreen from "./screens/Ads";
@@ -52,7 +52,7 @@ export const LOCKED: LockedInfo[] = [
   {
     key: "sentiment",
     title: "Sentiment & CSAT",
-    what: "What people say in Instagram comments and marketplace reviews, for you and every rival: positive vs negative share, top complaints, top praise, by product. (Reddit for your brand is already on Competitors.)",
+    what: "What people say in Instagram comments and marketplace reviews, for you and every rival: positive vs negative share, top complaints, top praise, by product. (Reddit for your brand is already on Proof & reputation.)",
     src: "Apify comment and review scrapers, tagged by AI",
   },
 ];
@@ -69,15 +69,6 @@ const SCREENS: Record<ScreenKey, ComponentType<ScreenProps>> = {
   web: WebScreen,
   locked: LockedScreen,
 };
-
-function LockIcon() {
-  return (
-    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <rect x="5" y="11" width="14" height="10" rx="2" />
-      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-    </svg>
-  );
-}
 
 function MenuIcon({ open }: { open: boolean }) {
   return (
@@ -103,7 +94,6 @@ const NAV_BTN = {
   gap: 12,
 };
 
-const SECTION_LABEL = { fontSize: 12, lineHeight: "16px", fontWeight: 600, color: "#A3A3A3" };
 
 const NAV_KEYS = new Set<string>(NAV.map((n) => n.key));
 
@@ -174,15 +164,6 @@ export default function Shell({ d }: { d: Dashboard }) {
     [show],
   );
 
-  const openLocked = useCallback(
-    (key: string) => {
-      show("locked", key);
-      writeUrl("locked", key);
-      setSheet(false);
-    },
-    [show],
-  );
-
   // Open the screen named in the URL, and follow Back / Forward.
   useEffect(() => {
     const sync = () => {
@@ -235,15 +216,7 @@ export default function Shell({ d }: { d: Dashboard }) {
   const sel = selId ? (d.items.find((i) => i.id === selId) ?? null) : null;
   const Screen = SCREENS[screen];
   const client = d.client;
-  const asOf = client.asOfLabel;
   const mailto = `mailto:?subject=${encodeURIComponent(`Schbang Intel: ${client.name}`)}`;
-  // Sources the analyst note predates: keyword volumes and the digital shelf.
-  const extraSources = [
-    d.kw && !d.kw.empty ? "Google Keyword Planner (search volumes)" : "",
-    d.shelf && !d.shelf.empty && d.shelf.byPlatform.length ? `${d.shelf.byPlatform.map((p) => p.label).join(", ")} (search results)` : "",
-  ].filter(Boolean);
-  // Authority comes from the source, not the tooling: drop scraper names from the client-facing line.
-  const sourcesLine = [client.sources.replace(/\s*\(via [^)]*\)|\s+via Apify\b/gi, "").replace(/\.\s*$/, ""), ...extraSources].filter(Boolean).join("; ");
 
   return (
     <ThemeContext.Provider value={theme}>
@@ -331,7 +304,6 @@ export default function Shell({ d }: { d: Dashboard }) {
               />
               <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
                 <b style={{ fontSize: 14, lineHeight: "20px", fontWeight: 600 }}>{client.name}</b>
-                <span style={{ fontSize: 12, lineHeight: "16px", color: "#A3A3A3" }}>Data as of {asOf}</span>
               </div>
             </div>
 
@@ -357,7 +329,6 @@ export default function Shell({ d }: { d: Dashboard }) {
                     }}
                   >
                     <span style={{ flex: "1 1 auto" }}>{n.label}</span>
-                    {n.stage ? <span className="si-sr">, {n.stage} stage</span> : null}
                   </button>
                   </Fragment>
                 );
@@ -366,18 +337,19 @@ export default function Shell({ d }: { d: Dashboard }) {
 
             <a
               href={mailto}
-              className="si-cta"
+              className="si-nav"
               style={{
                 marginTop: "auto",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 textAlign: "center",
-                minHeight: 48,
+                minHeight: 44,
                 padding: "8px 16px",
                 borderRadius: 999,
-                background: ORANGE,
-                color: INK,
+                border: "1px solid #3A3A3A",
+                background: "transparent",
+                color: "#E5E5E5",
                 fontWeight: 600,
                 fontSize: 14,
                 lineHeight: "20px",
@@ -388,25 +360,6 @@ export default function Shell({ d }: { d: Dashboard }) {
               Talk to your Schbang team
             </a>
 
-            <nav aria-label="Not connected yet" style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <span style={{ ...SECTION_LABEL, padding: "0 12px 4px" }}>Not connected yet</span>
-              {LOCKED.map((l) => {
-                const cur = screen === "locked" && lock === l.key;
-                return (
-                  <button
-                    key={l.key}
-                    type="button"
-                    onClick={() => openLocked(l.key)}
-                    aria-current={cur ? "page" : undefined}
-                    className={cur ? undefined : "si-nav"}
-                    style={{ ...NAV_BTN, fontSize: 13, minHeight: 40, padding: "8px 12px", ...(cur ? { background: "#262626", color: "#FFFFFF" } : { background: "transparent", color: "#A3A3A3" }) }}
-                  >
-                    <LockIcon />
-                    <span>{l.title}</span>
-                  </button>
-                );
-              })}
-            </nav>
           </div>
         </aside>
 
@@ -414,28 +367,10 @@ export default function Shell({ d }: { d: Dashboard }) {
           <div className="si-main-inner">
             <header className="si-shell-head" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
               <h1 style={{ margin: 0, flex: "1 1 320px", ...T.h1 }}>{title}</h1>
-              <Live>Data as of {asOf}, refreshed weekly</Live>
             </header>
 
             <Screen key={`${screen}-${lock ?? ""}-${seq}`} d={d} go={go} open={open} initial={initial} lock={screen === "locked" ? lockInfo : undefined} />
 
-            <footer
-              style={{
-                borderTop: "1px solid #E6E6E6",
-                paddingTop: 16,
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 8,
-                alignItems: "center",
-                fontSize: 12,
-                lineHeight: "16px",
-                color: MUTED,
-              }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={SCHBANG_MARK} alt="" width={16} height={16} style={{ width: 16, height: 16 }} />
-              <span style={{ flex: "1 1 0", minWidth: 0 }}>Schbang Intel, prepared by Schbang. {sourcesLine ? `${sourcesLine}.` : ""}</span>
-            </footer>
           </div>
         </main>
       </div>

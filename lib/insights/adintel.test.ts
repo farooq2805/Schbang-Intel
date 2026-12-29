@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Dataset } from "@/lib/model/rows";
+import { buildCreativeGroups } from "./creativeGroups";
 import { buildAdIntel, destinationOf, hooksIn, hostOf, isReadable } from "./adintel";
 import { ownAds } from "./ads";
 import { daysBetween } from "./format";
@@ -47,9 +48,12 @@ test("meta intel counts reconcile with the dataset", () => {
     assert.equal(b.dests.reduce((a, f) => a + f.n, 0), b.n);
     assert.equal(b.ctas.reduce((a, f) => a + f.n, 0), b.n);
     assert.ok(b.new7 <= b.new30 && b.new30 <= b.n);
-    // top ads are the longest-running ones
-    const ages = ads.map((a) => (a.start_date ? daysBetween(a.start_date, demo.asOf) : -1)).sort((x, y) => y - x);
+    // top ads are the longest-running distinct creatives (own page, product-feed tiles left out), one tile each
+    const groups = buildCreativeGroups(demo).filter((g) => g.src === "meta" && g.brandId === row.id && !g.catalogue && g.active);
+    const ages = groups.map((g) => g.days ?? -1).sort((x, y) => y - x);
     assert.deepEqual(b.top.map((t) => t.days), ages.slice(0, b.top.length).map((x) => Math.max(0, x)));
+    assert.equal(new Set(b.top.map((t) => t.img ?? t.id)).size, b.top.length, "no two top tiles share a picture");
+    void daysBetween;
     for (const h of b.hooks) assert.ok(h.n <= b.readable && h.n > 0);
     for (const t of b.top) if (t.img) assert.ok(t.img.startsWith("/demo/"));
     assert.ok(b.soWhat.length > 10);

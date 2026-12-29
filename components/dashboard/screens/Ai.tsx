@@ -1,13 +1,10 @@
 "use client";
 
 /**
- * AI visibility (Search stage). The screen template from
- * docs/redesign/system-spec.md section 3: the answer, the scorecard, what to
- * do (at most 3 actions), the evidence each action rests on, then one closed
- * "More detail" (question table, the captured answers, brand counts, untracked
- * brands, which chatbots send visits). Words and order come from
- * d.screens.ai (lib/insights/screens.ts); the parts read d.eng, d.qrows,
- * d.lost, d.aiDeep and d.domains. The client comes from d.client.
+ * AI visibility (Search stage), as an audit section (docs/redesign/v3-premium-spec.md 6.5): what we audited, the
+ * verdict, the scoreline, what we found (with the answers themselves), the outliers and what we recommend, from
+ * d.screens.ai (lib/insights/audit.ts). Full data, closed, holds the evidence blocks, the question table, the
+ * captured answers, brand counts, untracked brands and which chatbots send visits.
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { SCREEN_TITLES, type Dashboard, type EvidenceView } from "@/lib/model/dashboard";
@@ -17,10 +14,7 @@ import { BAD, BAD_BG, BG, BORDER, BORDER_STRONG, INK, LABEL, MUTED, NUM, R, SP, 
 import { BrandMark, PlatformLogo, type SectionIconName } from "../icons";
 import { EmptyScreen } from "../kit/EmptyScreen";
 import { Evidence, EvidenceList } from "../kit/Evidence";
-import { KpiRow } from "../kit/KpiRow";
-import { MoreDetail } from "../kit/MoreDetail";
-import { ScreenFrame } from "../kit/ScreenFrame";
-import { WhatToDo } from "../kit/ActionCard";
+import { AuditScreen } from "../audit/AuditScreen";
 import { PlatformShare } from "../ai/PlatformShare";
 import { EngineScorecard, WeightedView } from "../ai/EngineScorecard";
 import { AnswerTranscripts, type QSel } from "../ai/AnswerTranscripts";
@@ -39,7 +33,7 @@ function cellStyle(label: string, style: string) {
 const SCREEN_CSS = `
 @media (max-width: 760px) { .si-ai-lost { grid-template-columns: minmax(0, 1fr) !important; gap: 8px !important; } }
 .si-scr-ai .si-seg, .si-scr-ai .si-chip, .si-scr-ai .si-tap { font-size: var(--fs-body) !important; line-height: var(--lh-body) !important; }
-.si-scr-ai .si-more-sec { display: flex; flex-direction: column; gap: var(--sp-4); }
+.si-scr-ai .si-more-sec { display: flex; flex-direction: column; gap: var(--sp-3); }
 .si-scr-ai .si-more-sec + .si-more-sec { padding-top: var(--gap-blocks); border-top: 1px solid var(--border); }
 .si-scr-ai .si-more-sec h3 { margin: 0; }
 `;
@@ -105,19 +99,18 @@ function MoreSec({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const ANSWERS_ID = "ai-answers";
-const MORE_ID = "ai-more";
+const MORE_ID = "full-data";
 
 export default function AiScreen({ d }: ScreenProps) {
   const theme = useTheme();
   const [qSel, setQSel] = useState<QSel>("missing");
   const [jump, setJump] = useState(0);
+  const [full, setFull] = useState(false);
   const deep = d.aiDeep;
 
   // "Read the answers": open More detail (its children mount on open), then scroll to the transcripts.
   useEffect(() => {
     if (!jump) return;
-    const more = document.getElementById(MORE_ID) as HTMLDetailsElement | null;
-    if (more && !more.open) more.open = true;
     let tries = 0;
     let raf = 0;
     const go = () => {
@@ -149,6 +142,7 @@ export default function AiScreen({ d }: ScreenProps) {
 
   const pickQuestion = (i: number) => {
     setQSel(`q${i}`);
+    setFull(true);
     setJump((n) => n + 1);
   };
 
@@ -229,19 +223,30 @@ export default function AiScreen({ d }: ScreenProps) {
     }
   };
 
+  const names = [...v.evidence.map((e) => e.claim.replace(/[.:;].*$/, "")), ...v.more];
+
   return (
     <div className="si-scr-ai">
       <style>{SCREEN_CSS}</style>
-      <ScreenFrame stage={v.stage} title={v.title} answer={v.answer} source={v.source}>
-        <KpiRow kpis={v.kpis} clientShort={name} />
-        <WhatToDo actions={v.actions} />
+      <AuditScreen
+        d={d}
+        v={v}
+        fullOpen={full}
+        onFullToggle={setFull}
+        fullItems={names}
+        full={
         <EvidenceList>
+          <ul className="v3-toc v3-label">
+            {names.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
           {v.evidence.map((e) => (
             <Evidence key={e.id} ev={e} icon={ICON[e.id] ?? "ai"}>
               {body(e)}
             </Evidence>
           ))}
-          <MoreDetail items={v.more} id={MORE_ID}>
+          <>
             {has("Question by question") ? (
               <MoreSec title="Question by question">
                 <span style={{ ...T.meta, color: MUTED }}>{canRead ? "Pick a question to read what each AI said." : "Where each engine ranked you, question by question."}</span>
@@ -355,9 +360,10 @@ export default function AiScreen({ d }: ScreenProps) {
                 {deep.weighted ? <WeightedView weighted={deep.weighted} win={deep.platforms?.months.length ?? 12} clientName={name} /> : null}
               </MoreSec>
             ) : null}
-          </MoreDetail>
+          </>
         </EvidenceList>
-      </ScreenFrame>
+        }
+      />
     </div>
   );
 }

@@ -20,7 +20,7 @@ export function CompactScoreboard({ rows, go, titles }: { rows: SystemView["scor
         </h2>
         <span className="si-t-meta si-muted">Each screen&apos;s main measure, the same number the screen opens with: you against the leader, or the next best where you lead.</span>
       </div>
-      <div className="si-k-card" style={{ paddingTop: "var(--sp-4)", paddingBottom: "var(--sp-2)" }}>
+      <div className="si-k-card" style={{ paddingTop: "var(--sp-3)", paddingBottom: "var(--sp-2)" }}>
         <table className="si-k-sb">
           <thead>
             <tr>

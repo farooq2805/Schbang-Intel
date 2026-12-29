@@ -5,10 +5,13 @@ import { buildAdIntel } from "./adintel";
 import { buildAi } from "./ai";
 import { buildAiDeep } from "./ai-deep";
 import { buildAttention } from "./attention";
+import { buildAudit } from "./audit";
 import { buildBoard } from "./board";
 import { buildClient } from "./client";
 import { buildCompetitors } from "./competitors";
 import { buildCreatives } from "./creatives";
+import { buildCreativeGroups } from "./creativeGroups";
+import { buildOutliers } from "./outliers";
 import { buildGoogleAds } from "./gads";
 import { buildInfluencers } from "./influencers";
 import { buildKeywords } from "./keywords";
@@ -73,6 +76,10 @@ export function buildDashboard(ds: Dataset): Dashboard {
   const board = buildBoard(ds, { ...base, versus });
   const tabs = buildTabs(ds, { ...base, versus, board });
   const taggedAt = ds.taggedPosts.reduce<string | null>((a, t) => (a && a > t.captured_at ? a : t.captured_at), null);
-  const { screens, system } = buildScreens(ds, { ...base, versus, board, tabs, taggedAt });
-  return { ...base, versus, board, tabs, screens, system };
+  const creativeGroups = buildCreativeGroups(ds);
+  const outliers = buildOutliers(ds, creativeGroups);
+  const { screens, system } = buildScreens(ds, { ...base, versus, board, tabs, taggedAt, creativeGroups, outliers });
+  const dash: Dashboard = { ...base, versus, board, tabs, screens, system, creativeGroups, outliers };
+  buildAudit(ds, dash);
+  return dash;
 }

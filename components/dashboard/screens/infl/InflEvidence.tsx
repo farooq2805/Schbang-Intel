@@ -49,7 +49,7 @@ export function CategoriesEvidence({ rows, leg, clientBrand }: { rows: InflRow[]
           const me = r.brand === clientBrand;
           const n = r.cats.reduce((s, z) => s + (Number(z.p) || 0), 0);
           return (
-            <li key={r.brand} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--sp-2) var(--sp-4)", padding: "var(--sp-3) 0", borderTop: i ? "1px solid var(--border)" : undefined }}>
+            <li key={r.brand} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--sp-2) var(--sp-3)", padding: "var(--sp-3) 0", borderTop: i ? "1px solid var(--border)" : undefined }}>
               <span style={{ flex: "1 0 150px", maxWidth: 200, display: "inline-flex", alignItems: "center", gap: "var(--sp-2)", minWidth: 0 }}>
                 <BrandLogo src={r.logo} size={24} />
                 <span className="si-t-body" style={{ fontWeight: me ? 600 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -71,7 +71,7 @@ export function CategoriesEvidence({ rows, leg, clientBrand }: { rows: InflRow[]
                   </span>
                 ) : null}
               </span>
-              <span style={{ order: 2, flex: "0 0 auto", display: "flex", gap: "var(--sp-4)", marginLeft: "auto" }}>
+              <span style={{ order: 2, flex: "0 0 auto", display: "flex", gap: "var(--sp-3)", marginLeft: "auto" }}>
                 <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", minWidth: 56 }}>
                   <b className="si-t-body si-num">{r.plays}</b>
                   <span className="si-t-meta si-muted">plays</span>
@@ -87,7 +87,7 @@ export function CategoriesEvidence({ rows, leg, clientBrand }: { rows: InflRow[]
           );
         })}
       </ul>
-      <div className="si-t-meta" style={{ display: "flex", flexWrap: "wrap", gap: "var(--sp-1) var(--sp-4)" }}>
+      <div className="si-t-meta" style={{ display: "flex", flexWrap: "wrap", gap: "var(--sp-1) var(--sp-3)" }}>
         {leg.map((l) => (
           <span key={l.k} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 2, background: col.get(l.k) }} />
@@ -108,7 +108,7 @@ export function SharedEvidence({ shared }: { shared: CreatorView[] }) {
     <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }}>
       {rows.map((c, i) => (
         <li key={c.u} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--sp-2) var(--sp-3)", padding: "var(--sp-3) 0", borderTop: i ? "1px solid var(--border)" : undefined }}>
-          <Avatar ini={c.ini} av={c.av} size={40} />
+          <Avatar ini={c.ini} av={c.av} src={c.pic} size={40} />
           <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: "1 1 200px", minWidth: 0 }}>
             <b className="si-t-body">{c.u}</b>
             <span className="si-t-meta si-muted si-num">

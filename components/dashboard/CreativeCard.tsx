@@ -3,7 +3,7 @@
 /** Creative card used in every grid. Clicking it opens the detail modal. */
 import type { CSSProperties } from "react";
 import type { Item } from "@/lib/model/dashboard";
-import { BORDER, INK, MUTED, css, useTheme } from "./ui";
+import { BORDER, MUTED, css } from "./ui";
 
 export function PlayIcon({ size = 20, color = "#0B0A0B" }: { size?: number; color?: string }) {
   return (
@@ -23,7 +23,6 @@ export default function CreativeCard({
   /** CSS fragment or style for the media box size (prototype `h` argument), default "aspect-ratio: 4 / 5". */
   media?: string | CSSProperties;
 }) {
-  const theme = useTheme();
   const mediaStyle = typeof media === "string" ? css(media) : media;
   const pill: CSSProperties = {
     position: "absolute",
@@ -61,16 +60,8 @@ export default function CreativeCard({
         ) : (
           <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: 12, textAlign: "center", fontSize: 12, color: MUTED }}>Image not captured</span>
         )}
-        {/* One row for both badges so they never overlap on narrow (2-up phone) cards: "Top performer" truncates first. */}
+        {/* One badge per tile (v3 spec R8): the format. */}
         <span style={{ position: "absolute", top: 8, left: 8, right: 8, display: "flex", gap: 4, alignItems: "flex-start", pointerEvents: "none" }}>
-          {item.top ? (
-            <span
-              title="Top performer"
-              style={{ ...pill, position: "static", minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: theme.accent, color: INK, fontWeight: 600 }}
-            >
-              Top performer
-            </span>
-          ) : null}
           <span style={{ ...pill, position: "static", flex: "none", marginLeft: "auto", whiteSpace: "nowrap", background: "rgba(11,10,11,0.78)", fontWeight: 600 }}>{item.kind}</span>
         </span>
         {item.isVideo ? (

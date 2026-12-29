@@ -908,6 +908,7 @@ export function buildSite(ds: Dataset): SiteView {
           source: "estimate",
           page: def.page,
           proof: { label: `"${c.label}", expert review`, them: `${who.length} of ${rivals.length}`, us: "not yet", leader: "Rivals passing" },
+          passBy: who,
         });
       }
     }
