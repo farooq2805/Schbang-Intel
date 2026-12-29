@@ -9,10 +9,10 @@ Schbang Intel: a competitive-intelligence app Schbang (Indian creative, media an
 
 - Repo: https://github.com/farooq2805/Schbang-Intel (main)
 - Live demo (GitHub Pages, static export): https://farooq2805.github.io/Schbang-Intel/c/yogabar/?s=overview
-- Live version = commit `bff5287` "Audit-style rebuild": every screen reads What we audited → verdict → ≤3 numbers → findings (Strength / Gap / Risk, with the actual ad/post/listing) → outliers (≥3× the brand's usual AND top quarter of all brands, brands with ≥5 items) → recommendations → full data. 525 tests pass.
+- Previous live version = commit `bff5287` "Audit-style rebuild" (still the React screens): every screen reads What we audited → verdict → ≤3 numbers → findings (Strength / Gap / Risk, with the actual ad/post/listing) → outliers (≥3× the brand's usual AND top quarter of all brands, brands with ≥5 items) → recommendations → full data. 525 tests pass.
 - Data: served demo `data/demo/yogabar/dataset.json` = Apify capture of 28 Dec 2026; frozen fixture = 21 Dec 2026 (never edit it or golden.json).
 
-## The task for the next chat (open)
+## The redesign task (done 29 Dec 2026, see "The live design")
 The user wants a **very premium UI/UX redesign** of the whole app, aimed at any user seeing instantly **what's working and what's not working** for them, with premium buttons, states and interactions.
 
 1. **Research visually** (needs the user's computer): the user has Pinterest and X/Twitter open in the **Dia browser** (Schbang tab). With computer use, skim/deep-dive there for premium dashboard and competitive-intelligence designs, and look up competitor products (Similarweb, Semrush, Pathmatics, Crayon, Klue, Brandwatch, Talkwalker, Meltwater, Sprout Social, Rival IQ, Profound, Peec AI, Pacvue, Profitero, DataWeave; Indian: Unbox Social, Konnect Insights, Locobuzz, Simplify360).
@@ -41,8 +41,13 @@ The user wants a **very premium UI/UX redesign** of the whole app, aimed at any 
 - Commit to main and deploy to GitHub Pages are approved. Open a PR only if asked. No model names in commits or code.
 - Don't put the user's personal emails in any external request.
 
-## Deploying to GitHub Pages (static export of the demo)
-The app has server parts (`app/admin`, `app/api`, `proxy.ts`) that a static export can't include. To deploy: copy the repo to a temp folder, delete `app/admin`, `app/api`, `proxy.ts`, `app/c/[slug]/not-found.tsx` and any file importing `@/app/api` or `@/app/admin`; prefix `"/schbang_mark.png"` with `/Schbang-Intel`; set `next.config.ts` to `output: "export"`, `basePath: "/Schbang-Intel"`, `images.unoptimized`, `trailingSlash: true`; make `app/c/[slug]/page.tsx` use `generateStaticParams` (slug `yogabar`) and `app/page.tsx` redirect to `/c/yogabar/`; `npx next build`; push the `out/` folder (with a `.nojekyll` file) to the `gh-pages` branch. Check the Pages deployment status on GitHub afterwards.
+## The live design (29 Dec 2026)
+- The user approved the thirteenth design round and asked to deploy it. It lives in `public/dash/yogabar/`: plain HTML, CSS and JS with nine tabs (`app.js` views, `data.js` computed data, `images.js` picture list, `india.js` map).
+- In demo mode `/c/yogabar` redirects there. With Supabase configured, clients still get the older React screens in `components/dashboard`, because files in `public/` skip the share-token check.
+- `data.js` is a snapshot of `buildDashboard` for the 28 Dec capture, and some sentences in `app.js` are written for Yoga Bar. A new capture or another client does not update it on its own.
+
+## Deploying to GitHub Pages
+Run `scripts/deploy-pages.sh "Deploy: what changed"`. It publishes `public/dash/yogabar` to the `gh-pages` branch at `/c/yogabar/`. Old `?s=<screen>` links still open the right tab. Check the Pages deployment status on GitHub afterwards.
 
 ## Other open items
 - Keyword Planner CSVs (from the user's Google Ads account via the Claude Chrome extension) can be imported with `npx tsx scripts/import-keyword-planner.ts <files> [--tier]`.

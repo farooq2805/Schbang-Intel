@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Third-party agent skills (see .claude/skills/THIRD_PARTY.md):
     ".claude/**",
+    // Published dashboard design, plain browser scripts:
+    "public/dash/**",
     
     
     
