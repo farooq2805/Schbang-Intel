@@ -1,4 +1,0 @@
-:HL["/Schbang-Intel/_next/static/chunks/37js8oaec8rsi.css","style"]
-2:[["children",{"s":"__PAGE__","h":160}]]
-1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"9KHeY0l5DG3lNIuTyVWuc","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
