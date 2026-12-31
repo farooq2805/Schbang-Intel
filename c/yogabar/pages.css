@@ -78,3 +78,30 @@ img.pw{object-fit:contain!important;object-position:50% 50%!important;background
 @media(prefers-reduced-motion:reduce){.ghc{animation:none}}
 @media(prefers-reduced-motion:no-preference){.mo1 .ghr li{animation:rowin var(--sp-soft-t) var(--sp-soft) calc(var(--i)*70ms) backwards}@keyframes rowin{from{opacity:0;transform:translateY(14px)}}.mo1 .ahu{animation:rowin .4s var(--ease) backwards}.mo1 .ahb{animation:rowin .45s var(--ease) .14s backwards}.mo1 :is(.rpx li a,.jqc a,.nrw a) .ic{transition:transform var(--sp-snap-t) var(--sp-snap)}.mo1 :is(.rpx li a,.jqc a,.nrw a):hover .ic{transform:translateX(5px)}.mo1 .jqp .tk>i{animation:grow var(--sp-soft-t) var(--sp-soft) .1s backwards}@keyframes grow{from{transform:scaleX(0)}}}
 @media(max-width:380px){.ahe button{padding:9px 8px;font-size:13px;letter-spacing:-.02em}.ahe b{font-size:17px}.pvw{padding:14px}.vn>span{padding:8px 11px;font-size:13px}}
+
+/* Overview hero (31 Dec): funnel comparison bars + legible verdicts, labelled creator cards */
+.top .pv{gap:13px;grid-template-columns:minmax(0,1fr)!important}
+.top .pv>span{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;align-items:baseline}
+.top .pv small{grid-column:1;font-size:13px;line-height:1.25;color:var(--mute)}
+.top .pv strong{grid-column:2;justify-self:end;font-size:16px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.top .pv .u strong{color:var(--you)}
+.top .pv .tk{grid-column:1/-1;height:7px;border-radius:4px;background:#ffffff26;overflow:hidden;margin-top:1px}
+.top .pv .tk i{display:block;height:100%;border-radius:4px;background:#ffffff94}
+.top .pv .u .tk i{background:var(--you)}
+.top .path b{min-height:2.4em}
+.top .path .tag{align-self:flex-start;margin-top:auto;font-weight:600;background:#f6b74a!important;color:#3a2600!important}
+.top .path .tag.risk{background:#f58d6b!important;color:#3a1200!important}
+.top .path .tag.strength{background:#8fe3ab!important;color:#0c3a1f!important}
+.top .hxw{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.top .hxw .hx{flex:0 1 auto}
+.top .hxc{font-size:13px;color:var(--mute);text-align:center;padding:12px 20px 0;line-height:1.4;max-width:34ch;margin:0 auto}
+.top .hc .hcn{font-size:13px;font-weight:700;letter-spacing:-.01em;line-height:1.1;margin-bottom:1px}
+.top .hc.me{box-shadow:0 16px 36px #00000057,0 0 0 2.5px var(--you)}
+/* ranked card row: flatten the podium so order reads left-to-right by engagement */
+.top .hxw .hx{align-items:end;gap:10px;padding:30px 34px 30px}
+.top .hxw .hc{width:100%!important;margin:0!important;rotate:0deg!important;scale:1!important;z-index:auto!important;animation:hin .7s var(--ease) calc(.08s*var(--i) + .05s) backwards!important}
+.top .hxw .hc:hover,.top .hxw .hc:focus-visible{scale:1.05!important;z-index:3!important}
+.top .hxw .hc.me{box-shadow:0 14px 30px #0000004d,0 0 0 2.5px var(--you)}
+.top .hxw .hc{aspect-ratio:1/1.28}
+.top .hxw .hc img{aspect-ratio:auto!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover}
+@media(max-width:1180px){.top.ov{grid-template-columns:minmax(0,1fr)!important}.top.ov .hxw .hx{max-width:600px;margin:0 auto;padding:24px 20px 20px}}
