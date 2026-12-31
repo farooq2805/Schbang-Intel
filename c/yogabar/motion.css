@@ -1,0 +1,22 @@
+/* Motion layer: springs come from motion.js. Nothing here runs when the device asks for reduced motion. */
+.sliding{position:relative;isolation:isolate}.sliding>.sld{position:absolute;left:0;top:0;z-index:-1;margin:0!important;padding:0!important;border:0!important;pointer-events:none;max-width:none!important;display:block!important;flex:none!important}
+.sliding>[aria-pressed],.sliding>a[href]{background-color:transparent!important;transition:color .18s!important}
+.dg{display:inline-block}
+.rg8{display:block;width:62px;height:62px;margin-bottom:4px}.rg8 path{fill:none;stroke-width:5}.rg8 .o{stroke:#1a102022}.rg8 .f{stroke:var(--hb)}
+@supports(interpolate-size:allow-keywords){html{interpolate-size:allow-keywords}}
+@media(prefers-reduced-motion:no-preference){
+.mo1 .rv{transform:translateY(16px)}.mo1 .rv.in{transform:none;transition:opacity .35s ease-out var(--d),transform var(--sp-soft-t) var(--sp-soft) var(--d)}
+.mo1 .rv.in .tk>i,.mo1 .rv.in .fill,.mo1 .rv.in .bar i:not(.lo),.mo1 .rv.in .sb i:not(.lo),.mo1 .rv.in .eb>div>i{transition:transform var(--sp-soft-t) var(--sp-soft) calc(var(--d) + .16s)}.mo1 .tk{overflow:hidden}
+.mo1 .hx>*{animation:deal var(--sp-soft-t) var(--sp-soft) calc(.09s*var(--i) + .12s) backwards!important}@keyframes deal{from{transform:translateY(34px);opacity:0}30%{opacity:1}}
+.mo1 .rg8 .f{animation:seg .24s ease-out calc(.5s + .09s*var(--n)) backwards}@keyframes seg{from{opacity:0}}
+.mo1 .zb.in svg,.mo1 .rv.in .zb svg{animation:wipe 1.1s cubic-bezier(.3,0,.2,1) .15s backwards}@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.mo1 :is(.goto,.nx,.go,.btn2,.more,.nr,.hc,.ra,#cw button,.flt button,.kp button){transition-property:background-color,border-color,color,scale,opacity;transition-duration:.2s,.2s,.2s,var(--sp-snap-t),.2s;transition-timing-function:ease,ease,ease,var(--sp-snap),ease}
+.mo1 :is(.goto,.nx,.go,.btn2,.more,.hc,.ra,#cw button,.flt button):active{scale:.965;transition-duration:.08s}.mo1 .kp button:active{scale:.985}
+.mo1 :is(.goto,.nx,.rpx a,.nr) .ic{transition:transform var(--sp-snap-t) var(--sp-snap)}
+.mo1 #th::before{transition:transform var(--sp-snap-t) var(--sp-snap)}
+.mo1 .how::details-content{height:0;overflow:clip;opacity:0;transition:height .32s cubic-bezier(.22,1,.36,1),opacity .2s,content-visibility .32s allow-discrete}.mo1 .how[open]::details-content{height:auto;opacity:1}
+.mo1 #dlg{transition:transform .26s cubic-bezier(.4,0,.6,1),overlay .26s allow-discrete,display .26s allow-discrete;transform:translateX(100%)}.mo1 #dlg[open]{transform:none;transition:transform .42s cubic-bezier(.16,1,.3,1),overlay .42s allow-discrete,display .42s allow-discrete}
+@starting-style{.mo1 #dlg[open]{transform:translateX(100%)}}
+.vt-pic #dlg[open]{transition:none!important}
+.vt-pic::view-transition-group(pic){animation-duration:var(--sp-soft-t);animation-timing-function:var(--sp-soft)}.vt-pic::view-transition-old(pic),.vt-pic::view-transition-new(pic){height:100%;width:100%;object-fit:contain;animation-duration:.25s}
+}
